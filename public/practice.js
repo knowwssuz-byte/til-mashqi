@@ -2,6 +2,7 @@
 const form = document.getElementById('practice');
 const download = document.getElementById('download');
 const statusText = document.getElementById('status');
+const pdfLink = document.getElementById('pdf-link');
 const breakdown = document.getElementById('breakdown');
 const skills = ['Listening', 'Reading', 'Writing', 'Speaking'];
 let result;
@@ -11,23 +12,29 @@ form.addEventListener('input', () => {
   if (!result) return;
   result = undefined;
   download.disabled = true;
+  pdfLink.hidden = true;
   statusText.textContent = 'Yangilangan ballarni qayta hisoblang.';
 });
 
 form.addEventListener('submit', event => {
   event.preventDefault();
   const data = new FormData(form);
-  const name = String(data.get('name')).trim().replace(/\s+/gu, ' ');
-  if (!/^(?=.*\p{L})[\p{L}\p{M} .'’‘ʻʼ-]{1,70}$/u.test(name)) {
-    statusText.textContent = 'Ism va familiyani harflarda yozing.';
-    form.elements.namedItem('name').focus();
-    return;
+  const names = {};
+  for (const field of ['firstName', 'lastName', 'patronymic']) {
+    const value = String(data.get(field)).normalize('NFC').trim().replace(/\s+/gu, ' ');
+    if ((value || field !== 'patronymic') && !/^(?=.*\p{L})[\p{L}\p{M} .'’‘ʻʼ-]{1,55}$/u.test(value)) {
+      statusText.textContent = 'Ism maydonlarini tekshiring.';
+      form.elements.namedItem(field).focus();
+      return;
+    }
+    names[field] = value;
   }
   const scores = skills.map(skill => Number(data.get(skill.toLowerCase())));
   const average = Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length);
   const level = average >= 65 ? 'C1' : average >= 51 ? 'B2' : average >= 38 ? 'B1' : 'B1 dan quyi';
-  result = {name, scores};
-  document.getElementById('person').textContent = name;
+  result = {...names, scores};
+  pdfLink.hidden = true;
+  document.getElementById('person').textContent = Object.values(names).filter(Boolean).join(' ');
   document.getElementById('average').textContent = average + ' / 75';
   document.getElementById('level').textContent = level;
   breakdown.replaceChildren(...skills.map((skill, i) => {
@@ -66,12 +73,19 @@ download.addEventListener('click', async () => {
     const url = URL.createObjectURL(await response.blob());
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'CEFR-mashq-natijasi.pdf';
+    link.download = 'CEFR-namuna.pdf';
     document.body.append(link);
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
-    if (result === requested) statusText.textContent = 'PDF yuklandi.';
+    if (result === requested) {
+      const shareUrl = response.headers.get('X-Practice-Url');
+      if (shareUrl) {
+        pdfLink.href = shareUrl;
+        pdfLink.hidden = false;
+      }
+      statusText.textContent = 'QR kodli PDF yuklandi.';
+    }
   } catch (error) {
     if (result === requested) statusText.textContent = error.name === 'TimeoutError'
       ? 'Javob vaqti tugadi. Qayta urinib ko‘ring.'

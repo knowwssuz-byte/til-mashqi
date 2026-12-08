@@ -10,7 +10,7 @@
     },
     "api/practice.py": {
       "maxDuration": 20,
-      "includeFiles": "assets/fonts/**"
+      "includeFiles": "assets/**"
     }
   },
   "rewrites": [

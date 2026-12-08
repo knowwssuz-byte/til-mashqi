@@ -69,23 +69,24 @@ el('logout').onclick = async () => {
   try { await api('logout', {method:'POST'}); showLogin(); }
   catch (error) { note('sample-status', error.message, true); }
 };
-el('sample').onchange = resetCandidate;
+el('sample').onchange = el('sample-mode').onchange = resetCandidate;
 
 async function upload(op) {
   if (busy) return;
   const file = el('sample').files[0];
+  const mode = el('sample-mode').value;
   if (!file || file.size > 4000000) return note('sample-status', '4 MB gacha PDF tanlang.', true);
-  if (op === 'publish' && candidate?.file !== file) return;
+  if (op === 'publish' && (candidate?.file !== file || candidate.mode !== mode)) return;
   busy = true;
-  el('sample').disabled = el('preview').disabled = el('publish').disabled = true;
+  el('sample').disabled = el('sample-mode').disabled = el('preview').disabled = el('publish').disabled = true;
   note('sample-status', op === 'preview' ? 'PDF ochilmoqda…' : 'Namuna saqlanmoqda…');
   try {
     const response = await api(op, {method:'POST', body:file, headers:{
       'Content-Type':'application/pdf', 'X-Revision':sample.revision, 'X-File-Name':encodeURIComponent(file.name)
-    }}, {mode:'sample'});
+    }}, {mode});
     if (op === 'preview') {
       resetCandidate();
-      candidate = {file,url:URL.createObjectURL(await response.blob())};
+      candidate = {file,mode,url:URL.createObjectURL(await response.blob())};
       el('candidate').src = candidate.url;
       el('candidate').hidden = false;
       note('sample-status', 'Namuna tayyor. Tekshirib, e’lon qiling.');
@@ -98,7 +99,7 @@ async function upload(op) {
   } catch (error) { note('sample-status', error.message, true); }
   finally {
     busy = false;
-    el('sample').disabled = el('preview').disabled = false;
+    el('sample').disabled = el('sample-mode').disabled = el('preview').disabled = false;
     el('publish').disabled = !candidate;
   }
 }

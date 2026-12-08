@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#eef5f1">
   <meta name="description" content="To‘rtta CEFR ko‘nikma balingizdan mashq natijasini hisoblang va PDF yuklab oling.">
   <title>Til mashqi · CEFR natija varaqasi</title>
-  <link rel="stylesheet" href="/practice.css?v=1">
-  <script src="/practice.js?v=1" defer></script>
+  <link rel="stylesheet" href="/practice.css?v=2">
+  <script src="/practice.js?v=2" defer></script>
 </head>
 <body>
 <header class="site-header"><div class="shell header-inner">
@@ -23,8 +23,11 @@
   <div class="workspace">
     <form id="practice" class="panel">
       <h2>Ballaringizni kiriting</h2>
-      <label class="name-label" for="name">Ism va familiya</label>
-      <input id="name" name="name" autocomplete="name" maxlength="70" required placeholder="Masalan, Aziza Aliyeva">
+      <div class="scores">
+        <label>Ism<input name="firstName" autocomplete="given-name" maxlength="55" required placeholder="Aziza"></label>
+        <label>Familiya<input name="lastName" autocomplete="family-name" maxlength="55" required placeholder="Aliyeva"></label>
+      </div>
+      <label class="optional">Otasining ismi <span>ixtiyoriy</span><input name="patronymic" maxlength="55" placeholder="Anvar qizi"></label>
       <fieldset><legend>Ko‘nikmalar <span>0–75 ball</span></legend>
         <div class="scores">
           <label>Listening<input name="listening" type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="—" required></label>
@@ -43,7 +46,9 @@
         <div><dt>Taxminiy daraja</dt><dd id="level">—</dd></div>
       </dl>
       <ul id="breakdown" aria-label="Ko‘nikmalar bo‘yicha natija"></ul>
-      <button id="download" class="download" type="button" disabled>PDF yuklab olish <span aria-hidden="true">↓</span></button>
+      <button id="download" class="download" type="button" disabled>QR kodli PDF yuklab olish <span aria-hidden="true">↓</span></button>
+      <a id="pdf-link" class="pdf-link" target="_blank" rel="noopener" hidden>QR havolasini ochish ↗</a>
+      <p class="link-note">PDFdagi QR kod shu namunani ochadi. Havolaga ega odam undagi ism va ballarni ko‘ra oladi.</p>
       <p id="status" role="status" aria-live="polite"></p>
     </section>
   </div>

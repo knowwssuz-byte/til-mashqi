@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="uz">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Admin panel · Til mashqi</title><link rel="stylesheet" href="/studio.css"><script src="/admin.js?v=website" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Admin panel · Til mashqi</title><link rel="stylesheet" href="/studio.css"><script src="/admin.js?v=template" defer></script></head>
 <body>
 <header class="top"><div class="wrap bar"><a class="brand" href="/"><span class="monogram" aria-hidden="true">T</span>Til mashqi</a><nav aria-label="Sayt menyusi"><a href="/">Asosiy sayt</a><button id="logout" class="linkbtn" hidden>Chiqish</button></nav></div></header>
 <main class="wrap">
@@ -16,6 +16,8 @@
       <article class="active-card"><h2>Amaldagi namuna</h2><a class="thumbnail" href="/namuna.pdf" target="_blank" rel="noopener"><img id="cover" width="400" height="566" alt="Amaldagi namunaning ko‘rinishi"></a><p id="sample-name"></p><a class="textlink" href="/namuna.pdf" target="_blank" rel="noopener">PDFni ochish ↗</a></article>
       <form class="upload-card" id="sample-form">
         <h2>Namunani almashtirish</h2>
+        <label for="sample-mode">PDF turi</label>
+        <select id="sample-mode"><option value="sample">Saytdagi ko‘rgazmali namuna</option><option value="blank">Forma to‘ldiradigan shablon</option></select>
         <label for="sample">A4 PDF · bir sahifa, 4 MB gacha</label><input id="sample" type="file" accept=".pdf,application/pdf" required>
         <div class="actions"><button id="preview" class="btn secondary" type="submit">Ko‘rib chiqish</button><button id="publish" class="btn primary" type="button" disabled>E’lon qilish</button></div>
         <img id="candidate" width="400" height="566" alt="Yuklangan namunaning ko‘rinishi" hidden>

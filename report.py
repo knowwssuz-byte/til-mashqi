@@ -178,7 +178,7 @@ def add_qr(c, height, url):
     c.drawImage(ImageReader(pixels), x1, height-y2, x2-x1, y2-y1)
 
 
-def fill_page(data, photo, url, width, height):
+def fill_page(data, photo, url, width, height, *, practice=False):
     output = io.BytesIO()
     c = canvas.Canvas(output, pagesize=(width,height), pageCompression=1, invariant=1)
     overall = mean_score(data["scores"])
@@ -195,8 +195,13 @@ def fill_page(data, photo, url, width, height):
         field_text(c,height,x,y,score)
     field_text(c,height,498.75,550.85,overall)
     field_text(c,height,150,665.13,display_date(data["issued"]))
-    field_text(c,height,450,664.32,display_date(expiration_date(data["issued"])))
-    field_text(c,height,393.75,714.68,"M.KARIMOV")
+    if practice:
+        field_text(c,height,450,664.32,"—")
+        field_text(c,height,380,714.68,"NAMUNA")
+        field_text(c,height,46,height-21,"NAMUNA · Til mashqi · Rasmiy hujjat emas",10)
+    else:
+        field_text(c,height,450,664.32,display_date(expiration_date(data["issued"])))
+        field_text(c,height,393.75,714.68,"M.KARIMOV")
     add_portrait(c,height,photo,data)
     add_qr(c,height,url)
     c.showPage()
@@ -204,7 +209,7 @@ def fill_page(data, photo, url, width, height):
     return output.getvalue()
 
 
-def render(data, photo, url, *, base=None):
+def render(data, photo, url, *, base=None, practice=False):
     # The original page remains the base page of the output PDF. Only the variable
     # fields are merged. The large mark belongs to the existing background image.
     with _pdf_lock:
@@ -212,7 +217,7 @@ def render(data, photo, url, *, base=None):
         writer = PdfWriter()
         source = PdfReader(io.BytesIO(base if base is not None else bundled)).pages[0]
         page = writer.add_page(source)
-        fields = PdfReader(io.BytesIO(fill_page(data, photo, url, width, height))).pages[0]
+        fields = PdfReader(io.BytesIO(fill_page(data, photo, url, width, height, practice=practice))).pages[0]
         page.merge_page(fields)
         x1,y1,x2,y2 = QR
         writer.add_annotation(0, Link(rect=(x1,height-y2,x2,height-y1),url=url))
