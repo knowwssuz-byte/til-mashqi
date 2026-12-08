@@ -16,3 +16,7 @@ legend span{color:var(--muted);font-weight:500;font-size:.8rem;margin-left:8px}b
 
 .optional{display:block;margin-top:14px}.optional span,.link-note{font-size:.8rem;font-weight:500}.optional span{color:var(--muted);margin-left:4px}
 .results .link-note{line-height:1.45;margin:11px 0 0}.pdf-link{display:inline-block;margin-top:10px;color:#c3f4e3;font-weight:700}.pdf-link[hidden]{display:none}
+
+.document-fields{display:grid;gap:14px;margin-top:15px}.portrait-field{position:relative;padding:12px;border:1px dashed #a8c9bc;border-radius:11px;background:#f6fbf8}.portrait-field span,#portrait-help{color:var(--muted);font-size:.8rem;font-weight:500}
+.portrait-field input{margin-bottom:6px;padding:7px;border:0;background:transparent}.portrait-field input::file-selector-button{font:inherit;font-size:.83rem;background:#dbf1e8;border:0;border-radius:8px;color:var(--ink);padding:8px;margin-right:7px;cursor:pointer}
+#portrait-preview{display:block;margin-top:10px;border-radius:7px;object-fit:cover}#portrait-preview[hidden]{display:none}.results .validity{font-size:.82rem;margin:-7px 0 16px}

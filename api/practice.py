@@ -1,17 +1,24 @@
 """Create and publish a marked CEFR practice PDF with a QR link."""
+import base64
+import binascii
 import json
+import re
+import secrets
 import os
 import sys
 import unicodedata
-from datetime import datetime, timedelta, timezone
+from datetime import date
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from cert_config import SITE, new_key, pdf_url
 from cloud_store import PrivateStore, StorageError
-from report import render
+from report import prepare_photo, render
 from samples import SampleCatalog
+
+MAX_REQUEST_BYTES = 1_000_000
+MAX_PORTRAIT_BYTES = 700_000
 
 
 def normalize_name(value, optional=False):
@@ -33,7 +40,30 @@ def normalize(payload):
     scores = payload.get('scores')
     if not isinstance(scores, list) or len(scores) != 4 or any(type(x) is not int or not 0 <= x <= 75 for x in scores):
         raise ValueError('To‘rtta butun ballni 0 dan 75 gacha kiriting.')
+    issued = payload.get('issued')
+    if not isinstance(issued, str) or not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', issued):
+        raise ValueError('Boshlanish sanasini kiriting.')
+    try:
+        start = date.fromisoformat(issued)
+    except ValueError:
+        raise ValueError('Boshlanish sanasi noto‘g‘ri.') from None
+    if not 1900 <= start.year <= 2097:
+        raise ValueError('Boshlanish yili 1900–2097 oralig‘ida bo‘lsin.')
+    encoded = payload.get('portrait')
+    photo = None
+    if encoded is not None:
+        if not isinstance(encoded, str) or len(encoded) > 4 * ((MAX_PORTRAIT_BYTES + 2) // 3):
+            raise ValueError('Surat hajmi juda katta.')
+        try:
+            raw = base64.b64decode(encoded, validate=True)
+        except (binascii.Error, ValueError):
+            raise ValueError('Surat ochilmadi. Boshqa fayl tanlang.') from None
+        if len(raw) > MAX_PORTRAIT_BYTES:
+            raise ValueError('Surat hajmi juda katta.')
+        photo = prepare_photo(raw)
     return {
+        'issued': start.isoformat(),
+        'photo': photo,
         'first_name': normalize_name(payload.get('firstName')),
         'last_name': normalize_name(payload.get('lastName')),
         'patronymic': normalize_name(payload.get('patronymic', ''), optional=True),
@@ -44,12 +74,13 @@ def normalize(payload):
 def build_report(form, store, origin):
     key = new_key()
     url = pdf_url(origin, key)
-    date = datetime.now(timezone(timedelta(hours=5))).date().isoformat()
-    values = {**form, 'passport': '—', 'student_id': 'TM-' + key[:8].upper(), 'issued': date}
+    issued = date.fromisoformat(form['issued'])
+    student_id = f'{issued.year % 100:02d}BBA{secrets.randbelow(10_000_000):07d}XN'
+    values = {**form, 'passport': '—', 'student_id': student_id}
     catalog = SampleCatalog(store, origin)
     active, _ = catalog.current()
     template = catalog.asset(active['template'], 'base.pdf')
-    document = render(values, None, url, base=template, practice=True)
+    document = render(values, form['photo'], url, base=template, practice=True)
     published = store.publish_pdf(key, document)
     if published != document:
         raise StorageError('Practice document key conflict.')
@@ -74,7 +105,7 @@ class handler(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             size = int(self.headers.get('Content-Length', '0'))
-            if not 0 < size <= 4096 or self.headers.get_content_type() != 'application/json':
+            if not 0 < size <= MAX_REQUEST_BYTES or self.headers.get_content_type() != 'application/json':
                 return self.error(400, 'Forma ma’lumotlarini tekshiring.')
             form = normalize(json.loads(self.rfile.read(size)))
         except (json.JSONDecodeError, UnicodeError):

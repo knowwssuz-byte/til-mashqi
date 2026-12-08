@@ -33,6 +33,7 @@ MAX_PHOTO_BYTES = 10 * 1024 * 1024
 # Coordinates are PDF points measured on the uploaded page, from the top left.
 PHOTO = (471.0, 360.277, 546.0, 456.742)
 QR = (207.0, 656.0, 343.0, 792.0)
+PRACTICE_QR = (225.0, 674.0, 325.0, 774.0)
 SCORE_ORIGINS = ((225.0, 550.04), (345.0, 550.16),
                  (226.5, 601.96), (345.0, 603.52))
 _pdf_lock = threading.RLock()
@@ -159,8 +160,8 @@ def add_portrait(c, height, photo, data):
         c.restoreState()
 
 
-def add_qr(c, height, url):
-    x1,y1,x2,y2 = QR
+def add_qr(c, height, url, bounds):
+    x1,y1,x2,y2 = bounds
     code = qrencoder.QRCode(None, qrencoder.QRErrorCorrectLevel.L)
     code.addData(url)
     code.make()
@@ -195,15 +196,12 @@ def fill_page(data, photo, url, width, height, *, practice=False):
         field_text(c,height,x,y,score)
     field_text(c,height,498.75,550.85,overall)
     field_text(c,height,150,665.13,display_date(data["issued"]))
+    field_text(c,height,450,664.32,display_date(expiration_date(data["issued"])))
+    field_text(c,height,393.75,714.68,"M.KARIMOV")
     if practice:
-        field_text(c,height,450,664.32,"—")
-        field_text(c,height,380,714.68,"NAMUNA")
         field_text(c,height,46,height-21,"NAMUNA · Til mashqi · Rasmiy hujjat emas",10)
-    else:
-        field_text(c,height,450,664.32,display_date(expiration_date(data["issued"])))
-        field_text(c,height,393.75,714.68,"M.KARIMOV")
     add_portrait(c,height,photo,data)
-    add_qr(c,height,url)
+    add_qr(c,height,url,PRACTICE_QR if practice else QR)
     c.showPage()
     c.save()
     return output.getvalue()
@@ -219,7 +217,7 @@ def render(data, photo, url, *, base=None, practice=False):
         page = writer.add_page(source)
         fields = PdfReader(io.BytesIO(fill_page(data, photo, url, width, height, practice=practice))).pages[0]
         page.merge_page(fields)
-        x1,y1,x2,y2 = QR
+        x1,y1,x2,y2 = PRACTICE_QR if practice else QR
         writer.add_annotation(0, Link(rect=(x1,height-y2,x2,height-y1),url=url))
         writer.add_metadata({"/Title": "NAMUNA · sertifikat", "/Author": "Til mashqi",
                              "/CertificateFilename": document_filename(data)})
