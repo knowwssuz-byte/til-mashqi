@@ -6,18 +6,11 @@ import os
 import re
 import secrets
 import time
-from contextlib import contextmanager
-import httpx
 from http.cookies import SimpleCookie, CookieError
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from card_trial import card_number, set_card
-from chat_admin import admin_id, set_admin_id
 from cloud_store import Conflict, StorageError
 from samples import BUILTIN, MAX_UPLOAD, VERSION, InvalidSample, SampleCatalog
-from statistics_cefr import summarize
-from payments import Payments
-from wallet import WalletError
 
 COOKIE = 'testgabot_admin'
 TTL = 8 * 3600
@@ -75,87 +68,6 @@ class AdminRoutes:
         secure = '; Secure' if self.site_origin().startswith('https://') else ''
         return [('Set-Cookie',f'{COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={age}{secure}')]
 
-    @contextmanager
-    def telegram_client(self):
-        from bot import Telegram
-        token = os.environ.get('BOT_TOKEN','')
-        if not token:
-            raise RuntimeError('Telegram connection is unavailable.')
-        with httpx.Client(timeout=httpx.Timeout(9, connect=4)) as client:
-            yield Telegram(token,client)
-
-    def payment_action(self, payments, op, get):
-        if op == 'settings' and get:
-            uid = admin_id(payments)
-            settings = {'admin_id':str(uid) if uid is not None else None,
-                        'stars':payments.rate(), 'test_server':self.test_server}
-            if self.test_server:
-                settings['test_card'] = card_number(payments)
-            return self.json_result(200,settings)
-        if op == 'payments' and get:
-            return self.json_result(200,payments.dashboard())
-        if op == 'tickets' and get:
-            return self.json_result(200,{'tickets':payments.tickets()})
-        if get or self.headers.get_content_type() != 'application/json':
-            return self.admin_error(405,'Bu amal uchun tasdiqlangan so‘rov kerak.')
-        raw = self.read_body(8192)
-        if raw is None:
-            return
-        try:
-            data = json.loads(raw)
-            if not isinstance(data,dict): raise ValueError()
-        except (ValueError,UnicodeError):
-            return self.admin_error(400,'So‘rovni tekshirib, qayta urining.')
-        if op in ('wallet-lookup', 'wallet-credit'):
-            uid = data.get('uid')
-            if not isinstance(uid, str) or not re.fullmatch(r'[0-9]{1,16}', uid):
-                return self.admin_error(422,'Telegram ID raqamini kiriting.')
-            uid = int(uid)
-            if op == 'wallet-credit':
-                account = payments.wallet.manual_credit(uid, data.get('request_id'),
-                                                        data.get('amount'), data.get('reason'))
-            else:
-                account = payments.wallet.account(uid)
-            history = sorted((row for row in account['entries'].values() if row['kind'] == 'admin_credit'),
-                             key=lambda row: row['at'], reverse=True)[:10]
-            return self.json_result(200, {'uid':str(uid), 'balance':account['balance'], 'credits':history})
-        if op == 'telegram-admin':
-            if 'admin_id' not in data or 'previous_admin_id' not in data:
-                return self.admin_error(400,'Admin ID maydoni yetishmayapti. Sahifani yangilang.')
-            try:
-                uid = set_admin_id(payments,data['admin_id'],data['previous_admin_id'])
-            except ValueError as err:
-                return self.admin_error(422,str(err))
-            return self.json_result(200,{'admin_id':str(uid) if uid is not None else None})
-        if op == 'test-card':
-            if not self.test_server:
-                return self.admin_error(404,'Amal topilmadi.')
-            if 'previous_card' not in data:
-                return self.admin_error(400,'Sahifani yangilang.')
-            try:
-                number = set_card(payments,data.get('number'),data['previous_card'])
-            except ValueError as err:
-                return self.admin_error(422,str(err))
-            return self.json_result(200,{'test_card':number})
-        if op == 'rate':
-            try:
-                stars = payments.set_rate(data.get('stars'),data.get('previous_stars'))
-            except WalletError as err:
-                return self.admin_error(422,str(err))
-            return self.json_result(200,{'stars':stars})
-        if op not in ('decision','reply'):
-            return self.admin_error(405,'Bu amal uchun so‘rov turi noto‘g‘ri.')
-        with self.telegram_client() as api:
-            if op == 'decision':
-                receipt = payments.decide(data.get('id'),data.get('decision'),api)
-                return self.json_result(200,{'id':receipt['id'], 'state':receipt['state']})
-            if op == 'reply':
-                uid = data.get('uid')
-                payments.wallet.path(uid)
-                payments.reply(uid,data.get('at'),data.get('message'),api)
-                return self.json_result(200,{'ok':True})
-        return self.admin_error(404,'Amal topilmadi.')
-
     def serve_admin(self):
         path = urlsplit(self.path)
         query = parse_qs(path.query)
@@ -195,13 +107,7 @@ class AdminRoutes:
         if op == 'session' and get:
             return self.json_result(200, {'ok':True})
         store = self.get_archive()
-        if op in ('settings','telegram-admin','test-card','payments','tickets','rate','decision','reply','wallet-lookup','wallet-credit'):
-            return self.payment_action(Payments(store,self.bot_identity()),op,get)
         catalog = SampleCatalog(store,self.site_origin())
-        if get and op == 'stats':
-            days = val('days','7')
-            if days not in ('7','30'): return self.admin_error(400,'Davrni tanlang.')
-            return self.json_result(200,summarize(store,self.bot_identity(),int(days)))
         if get and op == 'info':
             return self.json_result(200,catalog.current()[0])
         if not get and op in ('preview','publish'):
@@ -235,17 +141,10 @@ class AdminRoutes:
     def guarded_admin(self):
         try:
             return self.serve_admin()
-        except WalletError as exc:
-            return self.admin_error(409,str(exc))
         except InvalidSample as exc:
             return self.admin_error(422,str(exc))
         except Conflict:
             return self.admin_error(409,'Ma’lumot boshqa oynada yangilangan. Ro‘yxatni yangilab, yana urining.')
-        except (StorageError,OSError,RuntimeError,ValueError,KeyError,httpx.HTTPError) as exc:
+        except (StorageError,OSError,RuntimeError,ValueError,KeyError) as exc:
             print('Admin request:',type(exc).__name__,flush=True)
             return self.admin_error(503,'Aloqa vaqtincha uzildi. Ro‘yxatni yangilang va kerak bo‘lsa amalni takrorlang.')
-        except Exception as exc:
-            from bot import TelegramError
-            if not isinstance(exc,TelegramError):
-                raise
-            return self.admin_error(502,'Telegram amalni hali tasdiqlamadi. Holatni yangilab, yana urining.')
