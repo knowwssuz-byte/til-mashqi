@@ -199,7 +199,7 @@ def fill_page(data, photo, url, width, height, *, practice=False):
     field_text(c,height,450,664.32,display_date(expiration_date(data["issued"])))
     field_text(c,height,393.75,714.68,"M.KARIMOV")
     if practice:
-        field_text(c,height,46,height-21,"NAMUNA · Til mashqi · Rasmiy hujjat emas",10)
+        field_text(c,height,46,height-21," ",10)
     add_portrait(c,height,photo,data)
     add_qr(c,height,url,PRACTICE_QR if practice else QR)
     c.showPage()
@@ -259,6 +259,6 @@ def preview_jpeg(image):
 
 def demo_data():
     issued = "2026-12-02"
-    return {"first_name":"AZIZA", "last_name":"NAMUNA", "passport":"AB0012345",
-            "patronymic":"ANVAR QIZI", "student_id":DEMO_STUDENT_ID, "scores":[62,59,54,61],
+    return {"first_name":"ALI", "last_name":"VALIYEV", "passport":"AB0012345",
+            "patronymic":"AVAZ O'GLI", "student_id":DEMO_STUDENT_ID, "scores":[62,59,54,61],
             "issued":issued, "expires":expiration_date(issued)}
