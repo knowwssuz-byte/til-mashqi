@@ -66,7 +66,8 @@ def normalize_login(value):
 
 
 def password_bytes(value, *, new=False):
-    if not isinstance(value, str) or not (15 if new else 1) <= len(value) <= 128:
+    minimum, maximum = (15, 128) if new else (1, 160)
+    if not isinstance(value, str) or not minimum <= len(value) <= maximum:
         if new:
             raise AccountError(400, 'Parol 15–128 belgidan iborat bo‘lsin.')
         raise AccountError(400, 'Parolni kiriting.')

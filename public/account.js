@@ -107,6 +107,7 @@ function authMode(register) {
   el('auth-toggle').textContent = registering ? 'Kirish' : 'Hisob yaratish';
   el('password-hint').hidden = !registering;
   password.minLength = registering ? 15 : 1;
+  password.maxLength = registering ? 128 : 160;
   password.autocomplete = registering ? 'new-password' : 'current-password';
   note(el('auth-status'), '');
 }
