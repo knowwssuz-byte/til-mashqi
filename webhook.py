@@ -45,6 +45,18 @@ class CloudDialog(Dialog):
         self.draft = None
 
 
+def save_owned_chat(store, key, lock, version, value):
+    try:
+        store.put(key, value, version)
+    except Conflict:
+        current, current_version = store.read(key)
+        if current == value:
+            return
+        if current is None or current.get("owner") != lock["owner"]:
+            raise
+        store.put(key, value, current_version)
+
+
 def process_update(update, api, store, bot_id, origin=None):
     payments = Payments(store, bot_id)
     if financial_update(update, api, payments):
@@ -84,12 +96,13 @@ def process_update(update, api, store, bot_id, origin=None):
                     api.message(chat_id, "Yuborish amalga oshmadi. /yangi yoki /pdfs orqali qayta urining.")
                 except TelegramError as notice:
                     if notice.code not in (400,403):
-                        store.put(key, previous, owned)
+                        save_owned_chat(store, key, lock, owned, previous)
                         raise
         else:
-            store.put(key, previous, owned)
+            save_owned_chat(store, key, lock, owned, previous)
             raise
     except Exception:
-        store.put(key, previous, owned)
+        save_owned_chat(store, key, lock, owned, previous)
         raise
-    store.put(key, {"last": number, "draft": dialog.draft, "navigation": dialog.navigation, "wallet": True}, owned)
+    completed = {"last": number, "draft": dialog.draft, "navigation": dialog.navigation, "wallet": True}
+    save_owned_chat(store, key, lock, owned, completed)
