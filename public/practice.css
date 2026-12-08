@@ -20,3 +20,23 @@ legend span{color:var(--muted);font-weight:500;font-size:.8rem;margin-left:8px}b
 .document-fields{display:grid;gap:14px;margin-top:15px}.portrait-field{position:relative;padding:12px;border:1px dashed #a8c9bc;border-radius:11px;background:#f6fbf8}.portrait-field span,#portrait-help{color:var(--muted);font-size:.8rem;font-weight:500}
 .portrait-field input{margin-bottom:6px;padding:7px;border:0;background:transparent}.portrait-field input::file-selector-button{font:inherit;font-size:.83rem;background:#dbf1e8;border:0;border-radius:8px;color:var(--ink);padding:8px;margin-right:7px;cursor:pointer}
 #portrait-preview{display:block;margin-top:10px;border-radius:7px;object-fit:cover}#portrait-preview[hidden]{display:none}.results .validity{font-size:.82rem;margin:-7px 0 16px}
+[hidden]{display:none!important}
+.catalog{padding:clamp(38px,8vw,100px) 0 45px;isolation:isolate;position:relative}
+.catalog::before{content:"";position:absolute;z-index:-1;inset:0 8% 18%;background:radial-gradient(ellipse at 18% 20%,#b8e9d8a8,transparent 52%),radial-gradient(ellipse at 90% 38%,#d9d3f2a1,transparent 55%);filter:blur(32px);pointer-events:none}
+.catalog-intro{max-width:690px;margin-bottom:clamp(22px,4vw,42px)}
+.catalog-intro>p:last-child{color:var(--muted);line-height:1.6}
+.catalog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;perspective:1100px}
+.course-card{display:flex;flex-direction:column;align-items:flex-start;text-align:left;justify-content:flex-start;gap:10px;min-height:270px;padding:24px;position:relative;isolation:isolate;overflow:hidden;border:1px solid #fff;border-radius:23px;text-decoration:none;color:var(--ink);background:linear-gradient(155deg,#fff 25%,var(--tint));box-shadow:0 12px 30px #122d2314;transition:transform .32s ease,box-shadow .32s ease;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));font-weight:400}
+.course-card:hover,.course-card:focus-visible{box-shadow:0 18px 44px #122d2327}.course-card img{margin:-7px 0 0 -9px;filter:drop-shadow(0 12px 12px #16263a23);transition:transform .35s ease}
+.course-card:hover img,.course-card:focus-visible img{transform:translateY(-5px) rotate(-5deg)}.cefr-card{--tint:#d2f1e5;--accent:#006254}.ielts-card{--tint:#e7dff7;--accent:#533789}.national-card{--tint:#fae8d3;--accent:#853e1e}
+.course-card h2,.card-title{margin:0;font-size:1.4rem;font-weight:800;line-height:1.2}.course-card p,.card-description{margin:0 0 10px;color:var(--muted);font-size:.9rem;line-height:1.5}
+.card-action{color:var(--accent);font-weight:800;font-size:.88rem;margin-top:auto;padding:8px 12px;background:#ffffffb3;border-radius:9px}.card-action span{margin-left:5px}
+.wallet-button{width:auto;border-radius:10px;padding:4px 10px;color:var(--ink);background:#e4f2ed;font-size:.88rem;gap:3px}.header-inner nav{align-items:center}
+.section-nav{display:flex;justify-content:space-between;gap:10px;padding-top:22px}.section-nav a{color:var(--green);font-size:.9rem;font-weight:750}
+.document-fields label span,.document-fields small{color:var(--muted);font-size:.8rem;font-weight:500}
+#passport-help{display:block;margin:5px 0 0}
+#site-dialog{border:0;border-radius:20px;width:min(420px,calc(100% - 32px));padding:0;box-shadow:0 20px 70px #131e2450;color:var(--ink)}
+#site-dialog::backdrop{background:#17272380;backdrop-filter:blur(5px)}.dialog-inner{position:relative;padding:25px}.dialog-inner h2{margin-right:35px}.dialog-inner p{color:var(--muted);line-height:1.6}.dialog-close{position:absolute;right:12px;top:10px;width:auto;padding:5px 10px;background:#eef5f1;color:var(--ink);font-size:1.2rem}
+@media(max-width:740px){.catalog-grid{grid-template-columns:1fr}.course-card{min-height:0;display:grid;grid-template-columns:70px 1fr;column-gap:12px;row-gap:5px;padding:16px}.course-card img{width:68px;height:68px;margin:0;grid-row:span 3;align-self:center}.course-card p,.card-description{margin:0}.card-action{grid-column:2;justify-self:start;margin-top:4px}.course-card h2,.card-title{font-size:1.24rem}}
+@media(max-width:365px){.header-inner nav{gap:7px}.header-inner nav a{font-size:.8rem}.brand{font-size:.95rem;gap:5px}.wallet-button{padding-inline:6px}}
+@media(prefers-reduced-motion:reduce){.course-card,.course-card img{transition:none;transform:none!important}}

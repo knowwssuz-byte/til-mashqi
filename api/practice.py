@@ -49,6 +49,9 @@ def normalize(payload):
         raise ValueError('Boshlanish sanasi noto‘g‘ri.') from None
     if not 1900 <= start.year <= 2097:
         raise ValueError('Boshlanish yili 1900–2097 oralig‘ida bo‘lsin.')
+    passport = payload.get('passportMasked')
+    if passport is not None and (not isinstance(passport, str) or not re.fullmatch(r'[A-Z]{2} •{5}[0-9]{2}', passport)):
+        raise ValueError('Pasport maydonini tekshiring.')
     encoded = payload.get('portrait')
     photo = None
     if encoded is not None:
@@ -63,6 +66,7 @@ def normalize(payload):
         photo = prepare_photo(raw)
     return {
         'issued': start.isoformat(),
+        'passport': passport or '—',
         'photo': photo,
         'first_name': normalize_name(payload.get('firstName')),
         'last_name': normalize_name(payload.get('lastName')),
@@ -76,7 +80,7 @@ def build_report(form, store, origin):
     url = pdf_url(origin, key)
     issued = date.fromisoformat(form['issued'])
     student_id = f'{issued.year % 100:02d}BBA{secrets.randbelow(10_000_000):07d}XN'
-    values = {**form, 'passport': '—', 'student_id': student_id}
+    values = {**form, 'student_id': student_id}
     catalog = SampleCatalog(store, origin)
     active, _ = catalog.current()
     template = catalog.asset(active['template'], 'base.pdf')

@@ -89,7 +89,9 @@ form.addEventListener('submit', event => {
   const average = Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length);
   const level = average >= 65 ? 'C1' : average >= 51 ? 'B2' : average >= 38 ? 'B1' : 'B1 dan quyi';
   const issued = String(data.get('issued'));
-  result = {...names, scores, issued, photo:portraitInput.files[0]};
+  const passport = String(data.get('passport')).replace(/ /g, '').toUpperCase();
+  const passportMasked = passport ? passport.slice(0, 2) + ' •••••' + passport.slice(-2) : null;
+  result = {...names, scores, issued, passportMasked, photo:portraitInput.files[0]};
   validity.textContent = 'Sana · ' + validityText(issued);
   validity.hidden = false;
   pdfLink.hidden = true;
@@ -159,3 +161,46 @@ download.addEventListener('click', async () => {
     download.disabled = !result;
   }
 });
+
+const catalog = document.getElementById('catalog');
+const cefr = document.getElementById('cefr-view');
+function selectSection() {
+  const open = location.hash === '#cefr';
+  catalog.hidden = open;
+  cefr.hidden = !open;
+}
+window.addEventListener('hashchange', () => {
+  selectSection();
+  window.scrollTo(0, 0);
+});
+selectSection();
+
+const dialog = document.getElementById('site-dialog');
+function openDialog(title, message) {
+  document.getElementById('dialog-title').textContent = title;
+  document.getElementById('dialog-text').textContent = message;
+  dialog.showModal();
+}
+document.querySelectorAll('[data-coming]').forEach(button => {
+  button.addEventListener('click', () => openDialog(button.dataset.coming + ' · Tez orada',
+    'Bu bo‘lim tayyor bo‘lgach, mashqlar va natijalar shu yerda ochiladi.'));
+});
+document.getElementById('balance-open').addEventListener('click', () =>
+  openDialog('Balans', '0 so‘m. CEFR PDF namunasini bepul yuklab olishingiz mumkin. Hisobni to‘ldirish hali yoqilmagan.'));
+dialog.addEventListener('click', event => {
+  if (event.target === dialog) dialog.close();
+});
+
+if (window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) {
+  document.querySelectorAll('.course-card').forEach(card => {
+    card.addEventListener('pointermove', event => {
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty('--ry', ((event.clientX - rect.left) / rect.width - 0.5) * 9 + 'deg');
+      card.style.setProperty('--rx', (0.5 - (event.clientY - rect.top) / rect.height) * 9 + 'deg');
+    });
+    card.addEventListener('pointerleave', () => {
+      card.style.removeProperty('--rx');
+      card.style.removeProperty('--ry');
+    });
+  });
+}

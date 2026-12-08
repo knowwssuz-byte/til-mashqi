@@ -6,15 +6,44 @@
   <meta name="theme-color" content="#eef5f1">
   <meta name="description" content="To‘rtta CEFR ko‘nikma balingizdan mashq natijasini hisoblang va PDF yuklab oling.">
   <title>Til mashqi · CEFR natija varaqasi</title>
-  <link rel="stylesheet" href="/practice.css?v=3">
-  <script src="/practice.js?v=3" defer></script>
+  <link rel="stylesheet" href="/practice.css?v=4">
+  <script src="/practice.js?v=4" defer></script>
 </head>
 <body>
 <header class="site-header"><div class="shell header-inner">
-  <a class="brand" href="/"><span aria-hidden="true">T</span>Til mashqi</a>
-  <nav aria-label="Asosiy menyu"><a href="/namuna.pdf">Namuna PDF</a><a href="/admin">Admin panel</a></nav>
+  <a class="brand" href="#"><span aria-hidden="true">T</span>Til mashqi</a>
+  <nav aria-label="Asosiy menyu">
+    <button id="balance-open" class="wallet-button" type="button"><img src="/icons/wallet.png" alt="" width="25" height="25"> Balans</button>
+    <a href="/admin">Admin panel</a>
+  </nav>
 </div></header>
 <main class="shell">
+  <section id="catalog" class="catalog">
+    <div class="catalog-intro">
+      <p class="eyebrow">TIL MASHQI</p>
+      <h1>Mashq bo‘limini tanlang</h1>
+      <p>Ballaringizni hisoblang va natijangizni PDF namuna shaklida saqlang.</p>
+    </div>
+    <div class="catalog-grid">
+      <a class="course-card cefr-card" href="#cefr">
+        <img src="/icons/cefr.png" alt="" width="96" height="96">
+        <h2>CEFR</h2><p>Ingliz tili ko‘nikma ballari va QR kodli PDF namuna.</p>
+        <span class="card-action">Boshlash <span aria-hidden="true">→</span></span>
+      </a>
+      <button class="course-card ielts-card" type="button" data-coming="IELTS">
+        <img src="/icons/ielts.png" alt="" width="96" height="96">
+        <span class="card-title">IELTS</span><span class="card-description">IELTS mashqlari va natijalar bo‘limi.</span>
+        <span class="card-action">Tez orada</span>
+      </button>
+      <button class="course-card national-card" type="button" data-coming="Milliy sertifikat">
+        <img src="/icons/national.png" alt="" width="96" height="96">
+        <span class="card-title">Milliy sertifikat</span><span class="card-description">Fanlar bo‘yicha mashqlar va natijalar bo‘limi.</span>
+        <span class="card-action">Tez orada</span>
+      </button>
+    </div>
+  </section>
+  <div id="cefr-view" hidden>
+  <div class="section-nav"><a href="#">← Bo‘limlar</a><a href="/namuna.pdf">Namuna PDF ↗</a></div>
   <section class="intro" aria-labelledby="title">
     <p class="eyebrow">INGLIZ TILI · CEFR</p>
     <h1 id="title">Mashq natijangizni<br><em>bir joyda ko‘ring.</em></h1>
@@ -29,6 +58,10 @@
       </div>
       <label class="optional">Otasining ismi <span>ixtiyoriy</span><input name="patronymic" maxlength="55" placeholder="Anvar qizi"></label>
       <div class="document-fields">
+        <label for="passport">Pasport seriyasi va raqami <span>ixtiyoriy</span>
+          <input id="passport" name="passport" placeholder="AD 3443344" maxlength="10" autocomplete="off" spellcheck="false" pattern="[A-Za-z]{2} ?[0-9]{7}" aria-describedby="passport-help">
+          <small id="passport-help">PDFda raqam AD •••••44 ko‘rinishida chiqadi.</small>
+        </label>
         <label>Boshlanish sanasi<input name="issued" type="date" min="1900-01-01" max="2097-12-31" required></label>
         <div class="portrait-field">
           <label for="portrait">Portret surat <span>ixtiyoriy</span></label>
@@ -63,6 +96,15 @@
     </section>
   </div>
   <p class="footnote">Natija mashq uchun mo‘ljallangan. U rasmiy CEFR sertifikati hisoblanmaydi.</p>
+  </div>
 </main>
+<dialog id="site-dialog" aria-labelledby="dialog-title">
+  <form method="dialog" class="dialog-inner">
+    <button class="dialog-close" aria-label="Yopish">×</button>
+    <h2 id="dialog-title"></h2>
+    <p id="dialog-text"></p>
+    <button class="primary" type="submit">Tushunarli</button>
+  </form>
+</dialog>
 </body>
 </html>
