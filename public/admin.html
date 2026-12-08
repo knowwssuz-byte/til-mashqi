@@ -1,0 +1,59 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f3ec"><meta name="robots" content="noindex,nofollow"><title>Admin panel · Til mashqi</title><link rel="stylesheet" href="/studio.css"><script src="/admin.js" defer></script></head>
+<body><header class="top"><div class="wrap bar"><a class="brand" href="/"><span class="monogram" aria-hidden="true">T</span>Til mashqi</a><nav aria-label="Sayt menyusi"><a href="/">Asosiy sayt ↗</a><button id="logout" class="linkbtn" hidden>Chiqish</button></nav></div></header>
+<main class="wrap"><p id="boot" class="loading" role="status">Panel yuklanmoqda…</p><section id="login" class="login-panel" hidden aria-labelledby="login-title"><p class="eyebrow">@testgabot</p><h1 id="login-title">Admin panel</h1><p class="hint">Bot sozlamalari, to‘lovlar va CEFR namunasini boshqarish uchun kiring.</p><form id="login-form"><label for="password">Admin paroli</label><input id="password" name="password" type="password" required autocomplete="current-password" maxlength="160"><button class="btn primary" type="submit">Kirish <span aria-hidden="true">→</span></button></form><p id="login-msg" class="status" role="status"></p></section>
+<div id="dashboard" hidden><div class="page-heading"><p class="eyebrow">@testgabot</p><h1>Admin panel</h1></div><nav class="sections" aria-label="Panel bo‘limlari"><button id="tab-stats" aria-controls="stats-panel" aria-pressed="true">Statistika</button><button id="tab-payments" aria-controls="payments-panel" aria-pressed="false">To‘lovlar</button><button id="tab-sample" aria-controls="sample-panel" aria-pressed="false">Namunani almashtirish</button><button id="tab-settings" aria-controls="settings-panel" aria-pressed="false">Sozlamalar</button></nav>
+<section id="stats-panel" aria-labelledby="stats-title"><div class="section-head"><div><h2 id="stats-title">Bot statistikasi</h2><p class="hint">Kunlar Toshkent vaqti bo‘yicha hisoblanadi.</p></div><div class="stats-actions"><div class="seg" aria-label="Statistika davri"><button data-period="7" aria-pressed="true">7 kun</button><button data-period="30" aria-pressed="false">30 kun</button></div><button id="refresh" class="smallbtn" aria-label="Statistikani yangilash">↻ Yangilash</button></div></div>
+<dl class="metrics"><div><dt>Jami foydalanuvchilar</dt><dd id="m-users">—</dd></div><div><dt>Davrdagi faol foydalanuvchilar</dt><dd id="m-active">—</dd></div><div><dt>Jami tayyorlangan PDF</dt><dd id="m-pdfs">—</dd></div><div><dt>Davrda tayyorlangan PDF</dt><dd id="m-period_pdfs">—</dd></div></dl>
+<div class="chartcard"><div class="chart-head"><h3>Tayyorlangan PDFlar</h3><span id="range" class="hint"></span></div><p id="empty-chart" class="hint chart-empty" hidden>Bu davrda PDF tayyorlanmagan.</p><div id="chart" class="chart" aria-hidden="true"></div><div class="chart-labels"><span id="chart-start"></span><span id="chart-end"></span></div><details id="chart-details"><summary>Kunlik sonlarni ko‘rish</summary><table><thead><tr><th scope="col">Sana</th><th scope="col">PDF soni</th></tr></thead><tbody id="days"></tbody></table></details></div><p id="stats-msg" class="status" role="status"></p></section>
+<section id="payments-panel" aria-labelledby="payments-title" hidden>
+<div class="section-head"><div><h2 id="payments-title">Telegram cheklari</h2><p class="hint">Chekni tasdiqlasangiz, undagi summa foydalanuvchi balansiga yoziladi.</p></div><button id="payments-refresh" class="smallbtn">↻ Yangilash</button></div>
+<div class="receipts-list"><div class="pay-filters seg" aria-label="Chek holati"><button id="show-pending" aria-pressed="true">Kutilmoqda</button><button id="show-history" aria-pressed="false">Yakunlangan</button></div>
+<p id="pay-status" class="status" aria-live="polite"></p><div id="receipts"></div></div>
+
+<div class="section-head"><div><h2>To‘lov bo‘yicha murojaatlar</h2><p class="hint">Botdagi /paysupport orqali kelgan savollarga shu yerdan javob bering.</p></div></div><div id="tickets"></div><p id="ticket-status" class="status" aria-live="polite"></p></section>
+<section id="settings-panel" aria-labelledby="settings-title" hidden>
+  <div class="section-head">
+    <h2 id="settings-title">Bot sozlamalari</h2>
+    <button id="settings-refresh" class="smallbtn" type="button">↻ Yangilash</button>
+  </div>
+  <p id="settings-status" class="status" role="status"></p>
+  <div class="settings-grid">
+    <form class="upload-card settings-card" id="admin-id-form" aria-labelledby="admin-id-title">
+      <h3 id="admin-id-title">Telegram administratori</h3>
+      <p class="hint">Cheklar shu hisobga keladi. Raqamni olish uchun botga <code>/id</code> yuboring.</p>
+      <fieldset id="admin-controls" disabled>
+        <label for="admin-id">Telegram ID</label>
+        <input id="admin-id" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,15}" maxlength="16" autocomplete="off" spellcheck="false" required aria-describedby="admin-current">
+        <p class="micro current-value" id="admin-current"></p>
+        <div class="actions"><button class="btn primary" type="submit">Adminni saqlash</button>
+          <button class="linkbtn" id="revoke-admin" type="button" hidden>Vakolatni olib tashlash</button>
+        </div>
+      </fieldset>
+      <p id="admin-id-status" class="status" role="status"></p>
+    </form>
+    <form class="upload-card settings-card" id="rate-form" aria-labelledby="rate-title">
+      <h3 id="rate-title">Stars narxi</h3>
+      <p class="hint">30 000 so‘m balans uchun olinadigan Stars miqdorini belgilang.</p>
+      <fieldset id="rate-controls" disabled>
+        <label for="stars-rate">Telegram Stars</label>
+        <input id="stars-rate" type="number" inputmode="numeric" min="1" max="10000" step="1" required>
+        <div class="actions"><button class="btn secondary" type="submit">Narxni saqlash</button></div>
+      </fieldset>
+      <p id="rate-status" class="status" role="status"></p>
+    </form>
+    <form class="upload-card settings-card" id="test-card-form" aria-labelledby="test-card-title" hidden>
+      <h3 id="test-card-title">Sinov kartasi</h3>
+      <p class="hint">Sinov botida ko‘rsatiladigan, 0000 bilan boshlanuvchi 16 xonali raqam.</p>
+      <fieldset id="test-card-controls" disabled>
+        <label for="test-card-number">Sinov karta raqami</label>
+        <input id="test-card-number" type="text" inputmode="numeric" maxlength="19" autocomplete="off" required>
+        <div class="actions"><button class="btn secondary" type="submit">Kartani saqlash</button></div>
+      </fieldset>
+      <p id="test-card-status" class="status" role="status"></p>
+    </form>
+  </div>
+</section>
+<section id="sample-panel" aria-labelledby="sample-title" hidden><div class="section-head"><div><h2 id="sample-title">Namunani almashtirish</h2><p class="hint">PDFni tanlang, ko‘rinishini tekshiring va saqlang.</p></div></div>
+<div class="sample-grid"><article class="active-card"><h3>Amaldagi namuna</h3><a href="/namuna.pdf" target="_blank" rel="noopener" class="thumbnail"><img id="current-cover" alt="Amaldagi namunaning oldindan ko‘rinishi" width="400" height="566"></a><strong id="current-name">CEFR namunasi</strong><p id="current-date" class="hint"></p><a class="textlink" href="/namuna.pdf" target="_blank" rel="noopener">PDFni ochish ↗</a></article>
+<form id="sample-form" class="upload-card"><fieldset><legend>PDFdan qanday foydalaniladi?</legend><label class="choice"><input type="radio" name="mode" value="blank" checked><span><strong>Bot uchun shablon</strong><small>Yangi sertifikatlarda ism, sana va ballar almashtiriladi. PDFdagi «NAMUNA» saqlanadi.</small></span></label><label class="choice"><input type="radio" name="mode" value="sample"><span><strong>Faqat ko‘rsatish uchun</strong><small>PDF sayt va botdagi «Namuna» tugmasida ochiladi.</small></span></label></fieldset>
+<label for="upload" id="file-label">Yangi PDF fayl</label><div class="file-picker"><input id="upload" type="file" accept="application/pdf,.pdf" aria-labelledby="file-label" aria-describedby="file-help file-name"><span class="file-button" aria-hidden="true">Faylni tanlash</span><span id="file-name">Fayl tanlanmagan</span></div><p class="hint micro" id="file-help">Bitta tik A4 sahifa · 4 MB gacha · CEFR shablonida maydonlar amaldagi joyida bo‘lsin.</p><div id="candidate" hidden><h3>Yangi ko‘rinish</h3><img id="candidate-img" alt="Saqlanadigan yangi namuna"></div><div class="actions"><button id="preview" type="button" class="btn secondary" disabled>Ko‘rib chiqish</button><button id="publish" type="submit" class="btn primary" disabled>Namunani saqlash</button></div><p id="sample-msg" class="status" role="status"></p></form></div></section></div></main></body></html>

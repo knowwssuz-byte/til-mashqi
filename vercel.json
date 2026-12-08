@@ -1,0 +1,24 @@
+{
+  "buildCommand": "python3 register.py",
+  "outputDirectory": "public",
+  "functions": {
+    "api/telegram.py": {"maxDuration": 90, "includeFiles": "assets/**"},
+    "api/certificate.py": {"maxDuration": 30},
+    "api/manage.py": {"maxDuration": 90, "includeFiles": "assets/**"}
+  },
+  "rewrites": [
+    {"source": "/admin", "destination": "/admin.html"},
+    {"source": "/namuna.pdf", "destination": "/api/manage?asset=pdf"},
+    {"source": "/namuna.webp", "destination": "/api/manage?asset=cover"},
+    {"source": "/s/:version", "destination": "/api/manage?asset=pdf&v=:version"},
+    {"source": "/c/:key", "destination": "/api/certificate?key=:key"}
+  ],
+  "headers": [
+    {"source": "/(.*)", "headers": [
+      {"key": "Referrer-Policy", "value": "no-referrer"},
+      {"key": "X-Content-Type-Options", "value": "nosniff"},
+      {"key": "X-Frame-Options", "value": "DENY"},
+      {"key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive"}
+    ]}
+  ]
+}
