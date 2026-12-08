@@ -1,16 +1,27 @@
 'use strict';
 const form = document.getElementById('practice');
-const download = document.getElementById('download');
+const calculate = document.getElementById('calculate');
+const results = document.getElementById('results');
 const statusText = document.getElementById('status');
-const pdfLink = document.getElementById('pdf-link');
 const portraitInput = document.getElementById('portrait');
 const portraitPreview = document.getElementById('portrait-preview');
+const passportInput = document.getElementById('passport');
 const validity = document.getElementById('validity');
+const summary = document.getElementById('summary');
+const skillSummary = document.getElementById('skill-summary');
+const person = document.getElementById('person');
+const download = document.getElementById('download');
+const pdfLink = document.getElementById('pdf-link');
+const previewOpen = document.getElementById('preview-open');
+const certificateImage = document.getElementById('certificate-preview');
+const previewPlaceholder = document.getElementById('preview-placeholder');
+const previewFallback = document.getElementById('preview-fallback');
+const previewDialog = document.getElementById('preview-dialog');
+const zoomImage = document.getElementById('zoom-image');
+const skills = ['listening', 'reading', 'writing', 'speaking'];
 let previewUrl;
-const breakdown = document.getElementById('breakdown');
-const skills = ['Listening', 'Reading', 'Writing', 'Speaking'];
-let result;
-let downloading = false;
+let activeRequest;
+let documentUrls;
 
 portraitInput.addEventListener('change', () => {
   if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -63,140 +74,227 @@ async function encodePortrait(file) {
   }
 }
 
+function resetDocument() {
+  if (activeRequest) activeRequest.abort();
+  activeRequest = undefined;
+  if (previewDialog.open) previewDialog.close();
+  if (documentUrls) {
+    URL.revokeObjectURL(documentUrls.pdf);
+    if (documentUrls.preview) URL.revokeObjectURL(documentUrls.preview);
+  }
+  documentUrls = undefined;
+  certificateImage.removeAttribute('src');
+  zoomImage.removeAttribute('src');
+  pdfLink.removeAttribute('href');
+  previewFallback.removeAttribute('href');
+  document.getElementById('result-actions').hidden = true;
+  previewOpen.hidden = previewFallback.hidden = pdfLink.hidden = true;
+  previewPlaceholder.hidden = false;
+  previewPlaceholder.classList.remove('loading');
+  calculate.disabled = false;
+  results.removeAttribute('aria-busy');
+}
+
 form.addEventListener('input', () => {
-  if (!result) return;
-  result = undefined;
-  download.disabled = true;
-  pdfLink.hidden = true;
-  validity.hidden = true;
-  statusText.textContent = 'O‘zgargan ma’lumotlarni qayta hisoblang.';
+  if (!activeRequest && !documentUrls && summary.hidden) return;
+  resetDocument();
+  person.hidden = summary.hidden = validity.hidden = skillSummary.hidden = true;
+  statusText.textContent = 'O‘zgargan ma’lumotlar bilan natijani qayta hisoblang.';
 });
 
-form.addEventListener('submit', event => {
-  event.preventDefault();
+function readForm() {
   const data = new FormData(form);
   const names = {};
   for (const field of ['firstName', 'lastName', 'patronymic']) {
+    const input = form.elements.namedItem(field);
     const value = String(data.get(field)).normalize('NFC').trim().replace(/\s+/gu, ' ');
     if ((value || field !== 'patronymic') && !/^(?=.*\p{L})[\p{L}\p{M} .'’‘ʻʼ-]{1,55}$/u.test(value)) {
       statusText.textContent = 'Ism maydonlarini tekshiring.';
-      form.elements.namedItem(field).focus();
-      return;
+      input.focus();
+      return null;
     }
     names[field] = value;
   }
-  const scores = skills.map(skill => Number(data.get(skill.toLowerCase())));
-  const average = Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length);
+  return {
+    ...names,
+    scores: skills.map(skill => Number(data.get(skill))),
+    issued: String(data.get('issued')),
+    passport: passportInput.value.trim().toUpperCase()
+  };
+}
+
+function showScores(payload) {
+  const average = Math.round(payload.scores.reduce((sum, score) => sum + score, 0) / skills.length);
   const level = average >= 65 ? 'C1' : average >= 51 ? 'B2' : average >= 38 ? 'B1' : 'B1 dan quyi';
-  const issued = String(data.get('issued'));
-  const passport = String(data.get('passport')).replace(/ /g, '').toUpperCase();
-  const passportMasked = passport ? passport.slice(0, 2) + ' •••••' + passport.slice(-2) : null;
-  result = {...names, scores, issued, passportMasked, photo:portraitInput.files[0]};
-  validity.textContent = 'Sana · ' + validityText(issued);
-  validity.hidden = false;
-  pdfLink.hidden = true;
-  document.getElementById('person').textContent = Object.values(names).filter(Boolean).join(' ');
+  person.textContent = [payload.firstName, payload.lastName, payload.patronymic].filter(Boolean).join(' ');
   document.getElementById('average').textContent = average + ' / 75';
   document.getElementById('level').textContent = level;
-  breakdown.replaceChildren(...skills.map((skill, i) => {
-    const item = document.createElement('li');
-    const label = document.createElement('span');
-    const bar = document.createElement('progress');
-    const value = document.createElement('strong');
+  skillSummary.replaceChildren(...skills.map((skill, index) => {
+    const item = document.createElement('div');
+    const label = document.createElement('dt');
+    const value = document.createElement('dd');
     label.textContent = skill;
-    bar.max = 75;
-    bar.value = scores[i];
-    bar.setAttribute('aria-label', skill);
-    value.textContent = scores[i];
-    item.append(label, bar, value);
+    value.textContent = payload.scores[index];
+    item.append(label, value);
     return item;
   }));
-  download.disabled = downloading;
-  statusText.textContent = 'Natija tayyor.';
-});
+  validity.textContent = 'Sana · ' + validityText(payload.issued);
+  person.hidden = summary.hidden = validity.hidden = skillSummary.hidden = false;
+}
 
-download.addEventListener('click', async () => {
-  if (!result || downloading) return;
-  const requested = result;
-  downloading = true;
-  download.disabled = true;
-  statusText.textContent = 'PDF tayyorlanmoqda…';
+async function readDocument(response) {
+  if (!response.ok) {
+    let issue;
+    try { issue = (await response.json()).error; } catch { /* Use the generic message. */ }
+    throw new Error(issue || 'Sertifikat tayyorlanmadi. Qayta urinib ko‘ring.');
+  }
+  const type = response.headers.get('Content-Type') || '';
+  if (type.startsWith('multipart/form-data')) {
+    const files = await response.formData();
+    const pdf = files.get('pdf');
+    const preview = files.get('preview');
+    if (pdf instanceof Blob && pdf.type === 'application/pdf' &&
+        preview instanceof Blob && preview.type === 'image/webp') {
+      return {pdf, preview};
+    }
+  }
+  if (type.startsWith('application/pdf')) return {pdf:await response.blob()};
+  throw new Error('Sertifikat fayli ochilmadi. Qayta urinib ko‘ring.');
+}
+
+function showDocument(files, shareUrl) {
+  documentUrls = {pdf:URL.createObjectURL(files.pdf)};
+  if (files.preview) {
+    documentUrls.preview = URL.createObjectURL(files.preview);
+    certificateImage.src = documentUrls.preview;
+    previewOpen.hidden = false;
+  } else {
+    previewFallback.href = documentUrls.pdf;
+    previewFallback.hidden = false;
+  }
+  if (shareUrl) {
+    pdfLink.href = shareUrl;
+    pdfLink.hidden = false;
+  }
+  previewPlaceholder.hidden = true;
+  document.getElementById('result-actions').hidden = false;
+}
+
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  const payload = readForm();
+  if (!payload) return;
+  resetDocument();
+  const request = new AbortController();
+  activeRequest = request;
+  calculate.disabled = true;
+  results.setAttribute('aria-busy', 'true');
+  previewPlaceholder.classList.add('loading');
+  showScores(payload);
+  statusText.textContent = 'Sertifikat ko‘rinishi tayyorlanmoqda…';
+
+  const heading = document.getElementById('results-title');
+  heading.focus({preventScroll:true});
+  if (window.matchMedia('(max-width: 780px)').matches) {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    results.scrollIntoView({behavior:reduced ? 'instant' : 'smooth', block:'start'});
+  }
+
+  let timedOut = false;
+  const timeout = setTimeout(() => { timedOut = true; request.abort(); }, 26000);
   try {
-    const {photo, ...payload} = requested;
-    if (photo) payload.portrait = await encodePortrait(photo);
-    if (result !== requested) return;
+    const portrait = portraitInput.files[0];
+    if (portrait) payload.portrait = await encodePortrait(portrait);
+    if (request.signal.aborted) {
+      if (timedOut) throw new Error('Javob vaqti tugadi. Qayta urinib ko‘ring.');
+      return;
+    }
     const response = await fetch('/api/practice', {
       method: 'POST',
-      headers: {'Content-Type': 'application/json'},
+      headers: {'Content-Type':'application/json', 'Accept':'multipart/form-data, application/pdf'},
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(20000)
+      signal: request.signal
     });
-    if (!response.ok || !response.headers.get('Content-Type')?.startsWith('application/pdf')) {
-      let issue;
-      try { issue = (await response.json()).error; } catch { /* Use the generic message below. */ }
-      throw new Error(issue || 'PDF tayyorlashda xato. Qayta urinib ko‘ring.');
-    }
-    const url = URL.createObjectURL(await response.blob());
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'CEFR-namuna.pdf';
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
-    if (result === requested) {
-      const shareUrl = response.headers.get('X-Practice-Url');
-      if (shareUrl) {
-        pdfLink.href = shareUrl;
-        pdfLink.hidden = false;
-      }
-      statusText.textContent = 'QR kodli PDF yuklandi.';
-    }
+    const files = await readDocument(response);
+    if (activeRequest !== request) return;
+    showDocument(files, response.headers.get('X-Practice-Url'));
+    statusText.textContent = files.preview ? 'Ko‘rinish tayyor.' : 'PDF tayyor. Ko‘rinishni havola orqali oching.';
   } catch (error) {
-    if (result === requested) statusText.textContent = error.name === 'TimeoutError'
-      ? 'Javob vaqti tugadi. Qayta urinib ko‘ring.'
-      : (error.name === 'Error' ? error.message : 'PDF yuklanmadi. Qayta urinib ko‘ring.');
+    if (activeRequest === request) {
+      statusText.textContent = timedOut
+        ? 'Javob vaqti tugadi. Qayta urinib ko‘ring.'
+        : error.message || 'Sertifikat tayyorlanmadi. Qayta urinib ko‘ring.';
+    }
   } finally {
-    downloading = false;
-    download.disabled = !result;
+    clearTimeout(timeout);
+    if (activeRequest === request) {
+      activeRequest = undefined;
+      calculate.disabled = false;
+      results.removeAttribute('aria-busy');
+      previewPlaceholder.classList.remove('loading');
+    }
   }
+});
+
+download.addEventListener('click', () => {
+  if (!documentUrls) return;
+  const link = document.createElement('a');
+  link.href = documentUrls.pdf;
+  link.download = 'CEFR-namuna.pdf';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  statusText.textContent = 'PDF yuklab olish boshlandi.';
+});
+
+previewOpen.addEventListener('click', () => {
+  if (!documentUrls?.preview) return;
+  zoomImage.src = documentUrls.preview;
+  previewDialog.showModal();
 });
 
 const catalog = document.getElementById('catalog');
 const cefr = document.getElementById('cefr-view');
-function selectSection() {
+function selectSection(moveFocus = false) {
   const open = location.hash === '#cefr';
   catalog.hidden = open;
   cefr.hidden = !open;
+  if (moveFocus) {
+    document.getElementById(open ? 'cefr-title' : 'catalog-title').focus({preventScroll:true});
+    window.scrollTo(0, 0);
+  }
 }
-window.addEventListener('hashchange', () => {
-  selectSection();
-  window.scrollTo(0, 0);
-});
+window.addEventListener('hashchange', () => selectSection(true));
 selectSection();
 
 const dialog = document.getElementById('site-dialog');
-function openDialog(title, message) {
-  document.getElementById('dialog-title').textContent = title;
-  document.getElementById('dialog-text').textContent = message;
-  dialog.showModal();
-}
 document.querySelectorAll('[data-coming]').forEach(button => {
-  button.addEventListener('click', () => openDialog(button.dataset.coming + ' · Tez orada',
-    'Bu bo‘lim tayyor bo‘lgach, mashqlar va natijalar shu yerda ochiladi.'));
+  button.addEventListener('click', () => {
+    document.getElementById('dialog-title').textContent = button.dataset.coming;
+    document.getElementById('dialog-text').textContent = 'Tez orada ochiladi.';
+    dialog.showModal();
+  });
 });
-document.getElementById('balance-open').addEventListener('click', () =>
-  openDialog('Balans', '0 so‘m. CEFR PDF namunasini bepul yuklab olishingiz mumkin. Hisobni to‘ldirish hali yoqilmagan.'));
-dialog.addEventListener('click', event => {
-  if (event.target === dialog) dialog.close();
+
+const walletDialog = document.getElementById('wallet-dialog');
+document.getElementById('balance-open').addEventListener('click', () => {
+  document.getElementById('wallet-value').textContent = document.getElementById('balance-value').textContent;
+  walletDialog.showModal();
 });
+for (const sheet of [dialog, walletDialog, previewDialog]) {
+  sheet.addEventListener('click', event => {
+    if (event.target === sheet) sheet.close();
+  });
+}
 
 if (window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) {
   document.querySelectorAll('.course-card').forEach(card => {
     card.addEventListener('pointermove', event => {
-      const rect = card.getBoundingClientRect();
-      card.style.setProperty('--ry', ((event.clientX - rect.left) / rect.width - 0.5) * 9 + 'deg');
-      card.style.setProperty('--rx', (0.5 - (event.clientY - rect.top) / rect.height) * 9 + 'deg');
+      const area = card.getBoundingClientRect();
+      const x = (event.clientX - area.left) / area.width;
+      const y = (event.clientY - area.top) / area.height;
+      card.style.setProperty('--ry', (x - 0.5) * 9 + 'deg');
+      card.style.setProperty('--rx', (0.5 - y) * 9 + 'deg');
     });
     card.addEventListener('pointerleave', () => {
       card.style.removeProperty('--rx');

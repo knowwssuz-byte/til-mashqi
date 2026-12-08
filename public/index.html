@@ -3,108 +3,165 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#eef5f1">
-  <meta name="description" content="To‘rtta CEFR ko‘nikma balingizdan mashq natijasini hisoblang va PDF yuklab oling.">
-  <title>Til mashqi · CEFR natija varaqasi</title>
-  <link rel="stylesheet" href="/practice.css?v=4">
-  <script src="/practice.js?v=4" defer></script>
+  <meta name="theme-color" content="#f4f7f5">
+  <meta name="description" content="Til ko‘nikmalari bo‘yicha ballaringizni hisoblang, CEFR PDF namunasini ko‘ring va yuklab oling.">
+  <title>Til mashqi · Imtihon natijalari</title>
+  <link rel="stylesheet" href="/practice.css?v=5">
+  <script src="/practice.js?v=5" defer></script>
 </head>
 <body>
-<header class="site-header"><div class="shell header-inner">
-  <a class="brand" href="#"><span aria-hidden="true">T</span>Til mashqi</a>
-  <nav aria-label="Asosiy menyu">
-    <button id="balance-open" class="wallet-button" type="button"><img src="/icons/wallet.png" alt="" width="25" height="25"> Balans</button>
-    <a href="/admin">Admin panel</a>
-  </nav>
-</div></header>
+<header class="site-header">
+  <div class="shell header-inner">
+    <a class="brand" href="#home" aria-label="Til mashqi bosh sahifasi"><span aria-hidden="true">T</span>Til mashqi</a>
+    <nav aria-label="Asosiy menyu">
+      <a class="admin-link" href="/admin">Admin panel</a>
+      <button id="balance-open" class="wallet-button" type="button" aria-haspopup="dialog">
+        <img src="/icons/wallet.png?v=2" alt="" width="34" height="34">
+        <span class="wallet-button-text"><span>Balans</span><strong id="balance-value">0 so‘m</strong></span>
+      </button>
+    </nav>
+  </div>
+</header>
 <main class="shell">
-  <section id="catalog" class="catalog">
+  <section id="catalog" class="catalog" aria-labelledby="catalog-title">
     <div class="catalog-intro">
-      <p class="eyebrow">TIL MASHQI</p>
-      <h1>Mashq bo‘limini tanlang</h1>
-      <p>Ballaringizni hisoblang va natijangizni PDF namuna shaklida saqlang.</p>
+      <h1 id="catalog-title" tabindex="-1">Imtihon bo‘limini <span>tanlang.</span></h1>
+      <p>Ko‘nikma ballaringizni hisoblang, natijani ko‘rib chiqing va PDF shaklida saqlang.</p>
     </div>
     <div class="catalog-grid">
       <a class="course-card cefr-card" href="#cefr">
-        <img src="/icons/cefr.png" alt="" width="96" height="96">
-        <h2>CEFR</h2><p>Ingliz tili ko‘nikma ballari va QR kodli PDF namuna.</p>
-        <span class="card-action">Boshlash <span aria-hidden="true">→</span></span>
+        <div class="course-visual"><img src="/icons/cefr.png?v=2" alt="" width="180" height="180"></div>
+        <div class="course-copy">
+          <h2>CEFR</h2>
+          <p>To‘rtta ko‘nikma, taxminiy daraja va QR kodli sertifikat namunasi.</p>
+          <span class="card-action">Boshlash <span aria-hidden="true">→</span></span>
+        </div>
       </a>
-      <button class="course-card ielts-card" type="button" data-coming="IELTS">
-        <img src="/icons/ielts.png" alt="" width="96" height="96">
-        <span class="card-title">IELTS</span><span class="card-description">IELTS mashqlari va natijalar bo‘limi.</span>
-        <span class="card-action">Tez orada</span>
+      <button class="course-card ielts-card" type="button" data-coming="IELTS" aria-haspopup="dialog">
+        <span class="course-visual"><img src="/icons/ielts.png?v=2" alt="" width="180" height="180"></span>
+        <span class="course-copy">
+          <span class="card-title">IELTS</span>
+          <span class="card-description">Band hisoblash va IELTS natijalari.</span>
+          <span class="card-action coming-action">Tez orada</span>
+        </span>
       </button>
-      <button class="course-card national-card" type="button" data-coming="Milliy sertifikat">
-        <img src="/icons/national.png" alt="" width="96" height="96">
-        <span class="card-title">Milliy sertifikat</span><span class="card-description">Fanlar bo‘yicha mashqlar va natijalar bo‘limi.</span>
-        <span class="card-action">Tez orada</span>
+      <button class="course-card national-card" type="button" data-coming="Milliy sertifikat" aria-haspopup="dialog">
+        <span class="course-visual"><img src="/icons/national.png?v=2" alt="" width="180" height="180"></span>
+        <span class="course-copy">
+          <span class="card-title">Milliy sertifikat</span>
+          <span class="card-description">Fanlar bo‘yicha mashqlar va natijalar.</span>
+          <span class="card-action coming-action">Tez orada</span>
+        </span>
       </button>
     </div>
   </section>
-  <div id="cefr-view" hidden>
-  <div class="section-nav"><a href="#">← Bo‘limlar</a><a href="/namuna.pdf">Namuna PDF ↗</a></div>
-  <section class="intro" aria-labelledby="title">
-    <p class="eyebrow">INGLIZ TILI · CEFR</p>
-    <h1 id="title">Mashq natijangizni<br><em>bir joyda ko‘ring.</em></h1>
-    <p>To‘rtta ko‘nikma balini kiriting. O‘rtacha ball va taxminiy darajani hisoblab, natijangizni PDF qilib yuklab oling.</p>
+
+  <section id="cefr-view" class="cefr-view" aria-labelledby="cefr-title" hidden>
+    <div class="section-nav">
+      <a href="#home">← Barcha bo‘limlar</a>
+      <a href="/namuna.pdf">Namuna PDF ↗</a>
+    </div>
+    <div class="intro">
+      <h1 id="cefr-title" tabindex="-1">CEFR natijasi</h1>
+      <p>Ma’lumotlarni kiriting va tayyor namuna sertifikatini ko‘rib chiqing.</p>
+    </div>
+    <div class="workspace">
+      <form id="practice" class="panel" method="post" autocomplete="off">
+        <h2>Ma’lumotlaringiz</h2>
+        <div class="field-grid">
+          <label>Ism<input name="firstName" autocomplete="given-name" maxlength="55" required placeholder="Aziza"></label>
+          <label>Familiya<input name="lastName" autocomplete="family-name" maxlength="55" required placeholder="Aliyeva"></label>
+        </div>
+        <label class="spaced-field">Otasining ismi <span class="optional-label">ixtiyoriy</span><input name="patronymic" maxlength="55" placeholder="Anvar qizi"></label>
+        <div class="document-fields">
+          <label for="passport">Pasport seriyasi va raqami <span class="optional-label">ixtiyoriy</span>
+            <input id="passport" placeholder="AD 3443344" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" pattern="[A-Za-z]{2} ?[0-9]{7}" aria-describedby="passport-help">
+            <small id="passport-help">Yuklanadigan PDFda raqam to‘liq chiqadi. QR havolasida seriya va oxirgi ikki raqam ko‘rinadi.</small>
+          </label>
+          <label>Boshlanish sanasi<input name="issued" type="date" min="1900-01-01" max="2097-12-31" required></label>
+          <div class="portrait-field">
+            <label for="portrait">Portret surat <span class="optional-label">ixtiyoriy</span></label>
+            <input id="portrait" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="portrait-help">
+            <small id="portrait-help">JPG, PNG yoki WebP · 10 MB gacha</small>
+            <img id="portrait-preview" alt="Yuklangan portret" width="66" height="85" hidden>
+          </div>
+        </div>
+        <fieldset>
+          <legend>Ko‘nikmalar <span class="optional-label">0–75 ball</span></legend>
+          <div class="field-grid">
+            <label>Listening<input name="listening" type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="—" required></label>
+            <label>Reading<input name="reading" type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="—" required></label>
+            <label>Writing<input name="writing" type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="—" required></label>
+            <label>Speaking<input name="speaking" type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="—" required></label>
+          </div>
+        </fieldset>
+        <p class="share-note">Natija tayyorlanganda QR havolasi yaratiladi. Havolaga ega odam ism, ballar va yuklangan suratni ko‘ra oladi.</p>
+        <button id="calculate" class="primary" type="submit">Natijani hisoblash <span aria-hidden="true">→</span></button>
+      </form>
+
+      <section id="results" class="results" aria-labelledby="results-title">
+        <div class="results-summary">
+          <h2 id="results-title" tabindex="-1">Sertifikat ko‘rinishi</h2>
+          <p id="person" class="result-person" hidden></p>
+          <dl id="summary" class="summary" hidden>
+            <div><dt>O‘rtacha ball</dt><dd id="average">—</dd></div>
+            <div><dt>Taxminiy daraja</dt><dd id="level">—</dd></div>
+          </dl>
+          <p id="validity" class="validity" hidden></p>
+          <dl id="skill-summary" class="skill-summary" hidden></dl>
+        </div>
+        <p id="status" class="result-status" role="status" aria-live="polite">Formani to‘ldirib, «Natijani hisoblash»ni bosing.</p>
+        <div id="preview-placeholder" class="preview-placeholder" aria-hidden="true">
+          <div class="paper-placeholder"><i></i><i></i><i></i><span></span></div>
+        </div>
+        <div id="result-actions" class="result-actions" hidden>
+          <button id="download" class="download" type="button">
+            <span>PDF yuklab olish <small>QR kodli CEFR namunasi</small></span><span class="download-arrow" aria-hidden="true">↓</span>
+          </button>
+          <a id="pdf-link" class="pdf-link" target="_blank" rel="noopener" hidden>QR havolasini ochish ↗</a>
+        </div>
+        <button id="preview-open" class="preview-open" type="button" aria-label="Sertifikatni kattalashtirish" aria-haspopup="dialog" hidden>
+          <img id="certificate-preview" alt="To‘ldirilgan CEFR namuna sertifikati" width="923" height="1305">
+          <span>Kattalashtirish <span aria-hidden="true">+</span></span>
+        </button>
+        <a id="preview-fallback" class="pdf-link" target="_blank" rel="noopener" hidden>PDF ko‘rinishini ochish ↗</a>
+      </section>
+    </div>
+    <p class="footnote">Bu mashq uchun yaratilgan CEFR namunasi.</p>
   </section>
-  <div class="workspace">
-    <form id="practice" class="panel">
-      <h2>Ballaringizni kiriting</h2>
-      <div class="scores">
-        <label>Ism<input name="firstName" autocomplete="given-name" maxlength="55" required placeholder="Aziza"></label>
-        <label>Familiya<input name="lastName" autocomplete="family-name" maxlength="55" required placeholder="Aliyeva"></label>
-      </div>
-      <label class="optional">Otasining ismi <span>ixtiyoriy</span><input name="patronymic" maxlength="55" placeholder="Anvar qizi"></label>
-      <div class="document-fields">
-        <label for="passport">Pasport seriyasi va raqami <span>ixtiyoriy</span>
-          <input id="passport" name="passport" placeholder="AD 3443344" maxlength="10" autocomplete="off" spellcheck="false" pattern="[A-Za-z]{2} ?[0-9]{7}" aria-describedby="passport-help">
-          <small id="passport-help">PDFda raqam AD •••••44 ko‘rinishida chiqadi.</small>
-        </label>
-        <label>Boshlanish sanasi<input name="issued" type="date" min="1900-01-01" max="2097-12-31" required></label>
-        <div class="portrait-field">
-          <label for="portrait">Portret surat <span>ixtiyoriy</span></label>
-          <input id="portrait" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="portrait-help">
-          <small id="portrait-help">JPG, PNG yoki WebP · 10 MB gacha</small>
-          <img id="portrait-preview" alt="Yuklangan portret" width="66" height="85" hidden>
-        </div>
-      </div>
-      <fieldset><legend>Ko‘nikmalar <span>0–75 ball</span></legend>
-        <div class="scores">
-          <label>Listening<input name="listening" type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="—" required></label>
-          <label>Reading<input name="reading" type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="—" required></label>
-          <label>Writing<input name="writing" type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="—" required></label>
-          <label>Speaking<input name="speaking" type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="—" required></label>
-        </div>
-      </fieldset>
-      <button class="primary" type="submit">Natijani hisoblash <span aria-hidden="true">→</span></button>
-    </form>
-    <section class="results" aria-labelledby="results-title">
-      <h2 id="results-title">Mashq natijasi</h2>
-      <p id="person">Natija shu yerda ko‘rinadi</p>
-      <dl class="summary">
-        <div><dt>O‘rtacha ball</dt><dd id="average">—</dd></div>
-        <div><dt>Taxminiy daraja</dt><dd id="level">—</dd></div>
-      </dl>
-      <p id="validity" class="validity" hidden></p>
-      <ul id="breakdown" aria-label="Ko‘nikmalar bo‘yicha natija"></ul>
-      <button id="download" class="download" type="button" disabled>QR kodli PDF yuklab olish <span aria-hidden="true">↓</span></button>
-      <a id="pdf-link" class="pdf-link" target="_blank" rel="noopener" hidden>QR havolasini ochish ↗</a>
-      <p class="link-note">PDFdagi QR kod shu namunani ochadi. Havolaga ega odam undagi ism, ballar va yuklangan suratni ko‘ra oladi.</p>
-      <p id="status" role="status" aria-live="polite"></p>
-    </section>
-  </div>
-  <p class="footnote">Natija mashq uchun mo‘ljallangan. U rasmiy CEFR sertifikati hisoblanmaydi.</p>
-  </div>
 </main>
-<dialog id="site-dialog" aria-labelledby="dialog-title">
+
+<dialog id="site-dialog" class="dialog" aria-labelledby="dialog-title" aria-describedby="dialog-text">
   <form method="dialog" class="dialog-inner">
-    <button class="dialog-close" aria-label="Yopish">×</button>
+    <button class="dialog-close" aria-label="Yopish" autofocus>×</button>
     <h2 id="dialog-title"></h2>
     <p id="dialog-text"></p>
     <button class="primary" type="submit">Tushunarli</button>
   </form>
+</dialog>
+
+<dialog id="wallet-dialog" class="dialog wallet-dialog" aria-labelledby="wallet-title">
+  <form method="dialog" class="dialog-inner">
+    <button class="dialog-close" aria-label="Yopish" autofocus>×</button>
+    <h2 id="wallet-title">Balans</h2>
+    <div class="wallet-hero">
+      <img src="/icons/wallet.png?v=2" alt="" width="112" height="112">
+      <span>Mavjud summa</span>
+      <strong id="wallet-value">0 so‘m</strong>
+    </div>
+    <dl class="wallet-details">
+      <div><dt>CEFR namuna PDF</dt><dd>Bepul</dd></div>
+      <div><dt>Hisobni to‘ldirish</dt><dd>Hozircha yopiq</dd></div>
+    </dl>
+  </form>
+</dialog>
+
+<dialog id="preview-dialog" class="dialog preview-dialog" aria-labelledby="preview-title">
+  <form method="dialog" class="preview-dialog-bar">
+    <h2 id="preview-title">CEFR namuna sertifikati</h2>
+    <button class="dialog-close" aria-label="Yopish" autofocus>×</button>
+  </form>
+  <img id="zoom-image" alt="Kattalashtirilgan CEFR namuna sertifikati">
 </dialog>
 </body>
 </html>
