@@ -16,6 +16,7 @@ from report import ASSETS, _pdfium_lock, demo_data, page_image, render
 from template_page import prepare_template
 
 BUILTIN = 'builtin'
+EXAMPLE_FORMAT = 4
 POINTER = 'cefr/samples/v1/active.json'
 MAX_UPLOAD = 4_000_000
 VERSION = re.compile(r'[a-f0-9]{40}\Z')
@@ -99,11 +100,11 @@ class SampleCatalog:
     def current_example(self, kind):
         current, _ = self.current()
         version = current['sample']
-        if version == BUILTIN or current['mode'] != 'blank' or current.get('example_format') == 3:
+        if version == BUILTIN or current['mode'] != 'blank' or current.get('example_format') == EXAMPLE_FORMAT:
             return self.asset(version, kind)
         # Refresh the demo derived from an existing admin template under its
         # own URL. Previously shared sample URLs still serve their original bytes.
-        version = hashlib.sha256(('cefr/example/v3/' + current['template']).encode()).hexdigest()[:40]
+        version = hashlib.sha256(f"cefr/example/v{EXAMPLE_FORMAT}/{current['template']}".encode()).hexdigest()[:40]
         raw, _ = self.store.read_bytes(path_for(version, kind))
         if raw is None:
             base = self.asset(current['template'], 'base.pdf')
@@ -146,7 +147,7 @@ class SampleCatalog:
 
     def prepare(self, raw, mode):
         page = prepare_page(raw, mode)
-        prefix = b'cefr/v3/' if mode == 'blank' else b'cefr/v2/'
+        prefix = f'cefr/v{EXAMPLE_FORMAT}/'.encode() if mode == 'blank' else b'cefr/v2/'
         version = hashlib.sha256(prefix + mode.encode('ascii') + b'\0' + raw).hexdigest()[:40]
         sample, cover = self.display_assets(version, page, mode)
         return version, page, sample, cover
@@ -173,7 +174,7 @@ class SampleCatalog:
         name = Path(name.replace('\\', '/')).name
         name = ''.join(c for c in name if c.isprintable())[:100].strip() or 'CEFR.pdf'
         entry = dict(sample=version, template=version if mode == 'blank' else current['template'],
-                     revision=secrets.token_hex(12), name=name, mode=mode, example_format=3,
+                     revision=secrets.token_hex(12), name=name, mode=mode, example_format=EXAMPLE_FORMAT,
                      updated=datetime.now(timezone.utc).isoformat(timespec='seconds'))
         self.store.put(POINTER, entry, etag)
         return entry

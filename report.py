@@ -259,6 +259,6 @@ def preview_jpeg(image):
 
 def demo_data():
     issued = "2026-12-02"
-    return {"first_name":"ALI", "last_name":"VALIYEV", "passport":"AB0012345",
-            "patronymic":"AVAZ O'GLI", "student_id":DEMO_STUDENT_ID, "scores":[62,59,54,61],
+    return {"first_name":"ALIYA", "last_name":"NAMUNA", "passport":"AB0012345",
+            "patronymic":"ABROR QIZI", "student_id":DEMO_STUDENT_ID, "scores":[62,59,54,61],
             "issued":issued, "expires":expiration_date(issued)}
