@@ -3,54 +3,82 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f7f5">
-  <meta name="description" content="Til ko‘nikmalari bo‘yicha ballaringizni hisoblang, CEFR PDF namunasini ko‘ring va yuklab oling.">
-  <title>Til mashqi · Imtihon natijalari</title>
-  <link rel="stylesheet" href="/practice.css?v=5">
-  <script src="/practice.js?v=5" defer></script>
+  <meta name="theme-color" content="#ecf7f3">
+  <meta name="description" content="CEFR ballaringizni hisoblang, sertifikat namunasini ko‘ring va QR kodli PDFni yuklab oling.">
+  <title>freeget · Sertifikat namunalari</title>
+  <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
+  <link rel="alternate icon" href="/brand/favicon.ico">
+  <link rel="stylesheet" href="/freeget.css?v=1">
+  <link rel="stylesheet" href="/practice.css?v=freeget">
+  <script src="/practice.js?v=freeget" defer></script>
 </head>
 <body>
 <header class="site-header">
   <div class="shell header-inner">
-    <a class="brand" href="#home" aria-label="Til mashqi bosh sahifasi"><span aria-hidden="true">T</span>Til mashqi</a>
+    <a class="brand" href="#home" aria-label="freeget bosh sahifasi">
+      <img src="/brand/freeget.png" width="159" height="53" alt="freeget">
+    </a>
     <nav aria-label="Asosiy menyu">
-      <a class="admin-link" href="/admin">Admin panel</a>
-      <button id="balance-open" class="wallet-button" type="button" aria-haspopup="dialog">
-        <img src="/icons/wallet.png?v=2" alt="" width="34" height="34">
+      <button id="balance-open" class="wallet-button header-control" type="button" aria-haspopup="dialog">
+        <img src="/icons/wallet.png?v=freeget" alt="" width="36" height="36">
         <span class="wallet-button-text"><span>Balans</span><strong id="balance-value">0 so‘m</strong></span>
       </button>
+      <a class="admin-link header-control" href="/admin" aria-label="Admin panel">
+        <img src="/icons/admin.png" alt="" width="32" height="32"><span>Admin panel</span>
+      </a>
     </nav>
   </div>
 </header>
 <main class="shell">
   <section id="catalog" class="catalog" aria-labelledby="catalog-title">
-    <div class="catalog-intro">
-      <h1 id="catalog-title" tabindex="-1">Imtihon bo‘limini <span>tanlang.</span></h1>
-      <p>Ko‘nikma ballaringizni hisoblang, natijani ko‘rib chiqing va PDF shaklida saqlang.</p>
+    <div class="hero glass">
+      <div class="hero-copy">
+        <h1 id="catalog-title" tabindex="-1">Sertifikat namunasini <span>tayyorlang.</span></h1>
+        <p>CEFR ballaringizni kiriting, natijani ko‘ring va QR kodli PDFni saqlang.</p>
+        <div class="hero-actions">
+          <a class="primary hero-start" href="#cefr">CEFR bilan boshlash <svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#arrow-right"></use></svg></a>
+          <a class="sample-link" href="/namuna.pdf">
+            <img src="/icons/sample-document.png" alt="" width="26" height="26">
+            Namuna PDF <svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#arrow-up-right"></use></svg>
+          </a>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <img src="/brand/certificate.png" alt="" width="312" height="312" fetchpriority="high">
+      </div>
+    </div>
+    <div class="catalog-heading">
+      <h2>Bo‘limlar</h2>
     </div>
     <div class="catalog-grid">
-      <a class="course-card cefr-card" href="#cefr">
-        <div class="course-visual"><img src="/icons/cefr.png?v=2" alt="" width="180" height="180"></div>
+      <a class="course-card glass cefr-card" href="#cefr">
+        <div class="course-visual">
+          <img src="/icons/cefr.png?v=freeget" alt="" width="144" height="144">
+        </div>
         <div class="course-copy">
-          <h2>CEFR</h2>
-          <p>To‘rtta ko‘nikma, taxminiy daraja va QR kodli sertifikat namunasi.</p>
-          <span class="card-action">Boshlash <span aria-hidden="true">→</span></span>
+          <h3>CEFR</h3>
+          <p>To‘rtta ko‘nikma, taxminiy daraja va QR kodli PDF namuna.</p>
+          <span class="card-action">Formani ochish <svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#arrow-right"></use></svg></span>
         </div>
       </a>
-      <button class="course-card ielts-card" type="button" data-coming="IELTS" aria-haspopup="dialog">
-        <span class="course-visual"><img src="/icons/ielts.png?v=2" alt="" width="180" height="180"></span>
+      <button class="course-card glass ielts-card" type="button" data-coming="IELTS" aria-haspopup="dialog">
+        <span class="course-visual">
+          <img src="/icons/ielts.png?v=freeget" alt="" width="144" height="144">
+        </span>
         <span class="course-copy">
           <span class="card-title">IELTS</span>
           <span class="card-description">Band hisoblash va IELTS natijalari.</span>
-          <span class="card-action coming-action">Tez orada</span>
+          <span class="card-action coming-action"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#clock-3"></use></svg> Tez orada</span>
         </span>
       </button>
-      <button class="course-card national-card" type="button" data-coming="Milliy sertifikat" aria-haspopup="dialog">
-        <span class="course-visual"><img src="/icons/national.png?v=2" alt="" width="180" height="180"></span>
+      <button class="course-card glass national-card" type="button" data-coming="Milliy sertifikat" aria-haspopup="dialog">
+        <span class="course-visual">
+          <img src="/icons/national.png?v=freeget" alt="" width="144" height="144">
+        </span>
         <span class="course-copy">
           <span class="card-title">Milliy sertifikat</span>
-          <span class="card-description">Fanlar bo‘yicha mashqlar va natijalar.</span>
-          <span class="card-action coming-action">Tez orada</span>
+          <span class="card-description">Fanlar bo‘yicha natijalar va sertifikat namunasi.</span>
+          <span class="card-action coming-action"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#clock-3"></use></svg> Tez orada</span>
         </span>
       </button>
     </div>
@@ -58,16 +86,19 @@
 
   <section id="cefr-view" class="cefr-view" aria-labelledby="cefr-title" hidden>
     <div class="section-nav">
-      <a href="#home">← Barcha bo‘limlar</a>
-      <a href="/namuna.pdf">Namuna PDF ↗</a>
+      <a href="#home"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#arrow-left"></use></svg> Barcha bo‘limlar</a>
+      <a href="/namuna.pdf">Namuna PDF <svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#arrow-up-right"></use></svg></a>
     </div>
-    <div class="intro">
-      <h1 id="cefr-title" tabindex="-1">CEFR natijasi</h1>
-      <p>Ma’lumotlarni kiriting va tayyor namuna sertifikatini ko‘rib chiqing.</p>
+    <div class="intro glass">
+      <img src="/icons/cefr.png?v=freeget" alt="" width="84" height="84">
+      <div>
+        <h1 id="cefr-title" tabindex="-1">CEFR sertifikat namunasi</h1>
+        <p>Ma’lumotlarni kiriting. Tayyor sertifikatni shu sahifada ko‘rasiz.</p>
+      </div>
     </div>
     <div class="workspace">
-      <form id="practice" class="panel" method="post" autocomplete="off">
-        <h2>Ma’lumotlaringiz</h2>
+      <form id="practice" class="panel glass" method="post" autocomplete="off">
+        <h2 class="panel-title"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#file-check"></use></svg> Ma’lumotlaringiz</h2>
         <div class="field-grid">
           <label>Ism<input name="firstName" autocomplete="given-name" maxlength="55" required placeholder="Aziza"></label>
           <label>Familiya<input name="lastName" autocomplete="family-name" maxlength="55" required placeholder="Aliyeva"></label>
@@ -80,7 +111,7 @@
           </label>
           <label>Boshlanish sanasi<input name="issued" type="date" min="1900-01-01" max="2097-12-31" required></label>
           <div class="portrait-field">
-            <label for="portrait">Portret surat <span class="optional-label">ixtiyoriy</span></label>
+            <label for="portrait" class="inline-label"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#upload"></use></svg> Portret surat <span class="optional-label">ixtiyoriy</span></label>
             <input id="portrait" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="portrait-help">
             <small id="portrait-help">JPG, PNG yoki WebP · 10 MB gacha</small>
             <img id="portrait-preview" alt="Yuklangan portret" width="66" height="85" hidden>
@@ -89,19 +120,19 @@
         <fieldset>
           <legend>Ko‘nikmalar <span class="optional-label">0–75 ball</span></legend>
           <div class="field-grid">
-            <label>Listening<input name="listening" type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="—" required></label>
-            <label>Reading<input name="reading" type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="—" required></label>
-            <label>Writing<input name="writing" type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="—" required></label>
-            <label>Speaking<input name="speaking" type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="—" required></label>
+            <label>Listening<input name="listening" type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="0–75" required></label>
+            <label>Reading<input name="reading" type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="0–75" required></label>
+            <label>Writing<input name="writing" type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="0–75" required></label>
+            <label>Speaking<input name="speaking" type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="0–75" required></label>
           </div>
         </fieldset>
-        <p class="share-note">Natija tayyorlanganda QR havolasi yaratiladi. Havolaga ega odam ism, ballar va yuklangan suratni ko‘ra oladi.</p>
-        <button id="calculate" class="primary" type="submit">Natijani hisoblash <span aria-hidden="true">→</span></button>
+        <p class="share-note"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#scan-line"></use></svg> <span>QR havolasiga ega odam ism, ballar va yuklangan suratni ko‘ra oladi.</span></p>
+        <button id="calculate" class="primary" type="submit">Natijani hisoblash <svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#arrow-right"></use></svg></button>
       </form>
 
-      <section id="results" class="results" aria-labelledby="results-title">
+      <section id="results" class="results glass" aria-labelledby="results-title">
         <div class="results-summary">
-          <h2 id="results-title" tabindex="-1">Sertifikat ko‘rinishi</h2>
+          <h2 id="results-title" class="panel-title" tabindex="-1"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#eye"></use></svg> Sertifikat ko‘rinishi</h2>
           <p id="person" class="result-person" hidden></p>
           <dl id="summary" class="summary" hidden>
             <div><dt>O‘rtacha ball</dt><dd id="average">—</dd></div>
@@ -112,19 +143,19 @@
         </div>
         <p id="status" class="result-status" role="status" aria-live="polite">Formani to‘ldirib, «Natijani hisoblash»ni bosing.</p>
         <div id="preview-placeholder" class="preview-placeholder" aria-hidden="true">
-          <div class="paper-placeholder"><i></i><i></i><i></i><span></span></div>
+          <img class="paper-placeholder" src="/icons/preview-document.png" alt="" width="130" height="130" loading="lazy">
         </div>
         <div id="result-actions" class="result-actions" hidden>
           <button id="download" class="download" type="button">
-            <span>PDF yuklab olish <small>QR kodli CEFR namunasi</small></span><span class="download-arrow" aria-hidden="true">↓</span>
+            <span>PDF yuklab olish <small>QR kodli CEFR namunasi</small></span><span class="download-arrow"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#download"></use></svg></span>
           </button>
-          <a id="pdf-link" class="pdf-link" target="_blank" rel="noopener" hidden>QR havolasini ochish ↗</a>
+          <a id="pdf-link" class="pdf-link" target="_blank" rel="noopener" hidden><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#scan-line"></use></svg> QR havolasini ochish</a>
         </div>
         <button id="preview-open" class="preview-open" type="button" aria-label="Sertifikatni kattalashtirish" aria-haspopup="dialog" hidden>
           <img id="certificate-preview" alt="To‘ldirilgan CEFR namuna sertifikati" width="923" height="1305">
-          <span>Kattalashtirish <span aria-hidden="true">+</span></span>
+          <span><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#maximize-2"></use></svg> Kattalashtirish</span>
         </button>
-        <a id="preview-fallback" class="pdf-link" target="_blank" rel="noopener" hidden>PDF ko‘rinishini ochish ↗</a>
+        <a id="preview-fallback" class="pdf-link" target="_blank" rel="noopener" hidden><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#arrow-up-right"></use></svg> PDF ko‘rinishini ochish</a>
       </section>
     </div>
     <p class="footnote">Bu mashq uchun yaratilgan CEFR namunasi.</p>
@@ -133,7 +164,8 @@
 
 <dialog id="site-dialog" class="dialog" aria-labelledby="dialog-title" aria-describedby="dialog-text">
   <form method="dialog" class="dialog-inner">
-    <button class="dialog-close" aria-label="Yopish" autofocus>×</button>
+    <button class="dialog-close" aria-label="Yopish" autofocus><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#x"></use></svg></button>
+    <img id="coming-art" class="coming-art" alt="" width="96" height="96">
     <h2 id="dialog-title"></h2>
     <p id="dialog-text"></p>
     <button class="primary" type="submit">Tushunarli</button>
@@ -142,10 +174,11 @@
 
 <dialog id="wallet-dialog" class="dialog wallet-dialog" aria-labelledby="wallet-title">
   <form method="dialog" class="dialog-inner">
-    <button class="dialog-close" aria-label="Yopish" autofocus>×</button>
+    <button class="dialog-close" aria-label="Yopish" autofocus><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#x"></use></svg></button>
     <h2 id="wallet-title">Balans</h2>
     <div class="wallet-hero">
-      <img src="/icons/wallet.png?v=2" alt="" width="112" height="112">
+      <img class="wallet-logo" src="/brand/freeget-reverse.png" alt="freeget" width="111" height="37">
+      <img class="wallet-art" src="/icons/wallet.png?v=freeget" alt="" width="120" height="120">
       <span>Mavjud summa</span>
       <strong id="wallet-value">0 so‘m</strong>
     </div>
@@ -159,7 +192,7 @@
 <dialog id="preview-dialog" class="dialog preview-dialog" aria-labelledby="preview-title">
   <form method="dialog" class="preview-dialog-bar">
     <h2 id="preview-title">CEFR namuna sertifikati</h2>
-    <button class="dialog-close" aria-label="Yopish" autofocus>×</button>
+    <button class="dialog-close" aria-label="Yopish" autofocus><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#x"></use></svg></button>
   </form>
   <img id="zoom-image" alt="Kattalashtirilgan CEFR namuna sertifikati">
 </dialog>

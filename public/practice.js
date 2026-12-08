@@ -270,6 +270,7 @@ selectSection();
 const dialog = document.getElementById('site-dialog');
 document.querySelectorAll('[data-coming]').forEach(button => {
   button.addEventListener('click', () => {
+    document.getElementById('coming-art').src = button.querySelector('img').src;
     document.getElementById('dialog-title').textContent = button.dataset.coming;
     document.getElementById('dialog-text').textContent = 'Tez orada ochiladi.';
     dialog.showModal();

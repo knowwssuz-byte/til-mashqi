@@ -1,0 +1,141 @@
+@font-face {
+  font-family: Studio;
+  src: url('/site-font.woff') format('woff');
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --ink: #102f29;
+  --muted: #48635a;
+  --green: #00664f;
+  --green-dark: #004936;
+  --line: #c7ddd3;
+  --glass-edge: #ffffffd9;
+  --glass-fill: linear-gradient(145deg, #ffffffed, #f5fcf8a8);
+  --glass-shadow: 0 18px 44px #17463310, inset 0 1px 1px #ffffffd9;
+  --page: #eef8f3;
+  font-family: Studio, system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--page);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(ellipse 620px 460px at 4% 12%, #c4f0dd, transparent 82%),
+    radial-gradient(ellipse 560px 420px at 96% 21%, #d4e5ffbc, transparent 80%),
+    radial-gradient(ellipse 640px 470px at 90% 86%, #eae0f0a8, transparent 84%),
+    var(--page);
+}
+a, button, input { -webkit-tap-highlight-color: transparent; }
+a, button { touch-action: manipulation; }
+a { color: var(--green); }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: wait; opacity: .64; }
+:focus-visible { outline: 3px solid #15866c; outline-offset: 4px; }
+svg { display: inline-block; flex: 0 0 auto; width: 1.15em; height: 1.15em; vertical-align: middle; }
+h1, h2, h3 { margin: 0; line-height: 1.12; }
+h1:focus, #results-title:focus { outline: none; }
+
+.shell { width: min(1140px, calc(100% - 52px)); margin-inline: auto; }
+.glass {
+  border: 1px solid var(--glass-edge);
+  background: var(--glass-fill);
+  box-shadow: var(--glass-shadow);
+}
+.site-header {
+  position: sticky;
+  z-index: 4;
+  top: 0;
+  border-bottom: 1px solid #d4e9df;
+  background: #f6fdf9ed;
+}
+@supports (backdrop-filter: blur(12px)) {
+  .site-header { background: #f6fdf9b8; backdrop-filter: blur(16px) saturate(135%); }
+}
+.header-inner {
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.brand { display: inline-flex; flex: 0 1 auto; align-items: center; border-radius: 10px; }
+.brand img { display: block; max-width: 100%; height: auto; }
+.header-inner nav { display: flex; align-items: center; gap: 8px; }
+.header-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 45px;
+  padding: 5px 10px;
+  white-space: nowrap;
+  border: 1px solid #dcebe3;
+  border-radius: 13px;
+  background: #ffffffad;
+  color: var(--ink);
+  font-size: .82rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+.header-control:hover { border-color: #b6d4c5; background: #fff; }
+.header-control img { object-fit: contain; }
+.wallet-button { min-width: 110px; padding-inline: 7px 12px; text-align: left; }
+.wallet-button-text { display: grid; gap: 1px; }
+.wallet-button-text > span { color: var(--muted); font-size: .67rem; }
+.wallet-button-text > strong { font-size: .93rem; font-variant-numeric: tabular-nums; }
+
+.primary, .secondary, .download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font-weight: 800;
+  text-align: left;
+  text-decoration: none;
+}
+.primary, .download {
+  border-color: #00644f;
+  background: linear-gradient(130deg, #087b60, #005540);
+  color: #fff;
+  box-shadow: 0 8px 18px #066b4a25, inset 0 1px 0 #ffffff2b;
+}
+.primary:hover:not(:disabled), .download:hover { background: linear-gradient(130deg, #00684f, #004735); }
+.secondary {
+  border-color: #c7ddd3;
+  background: #fff9;
+  color: var(--green-dark);
+}
+.secondary:hover:not(:disabled) { background: #fff; border-color: #98c7b3; }
+
+@media (max-width: 780px) {
+  .shell { width: calc(100% - 32px); }
+  .header-inner { min-height: 64px; }
+  .brand img { width: 139px; }
+}
+
+@media (max-width: 480px) {
+  .header-inner nav { gap: 6px; }
+  .brand img { width: 127px; }
+  .wallet-button { min-width: 0; }
+  .wallet-button img { width: 29px; height: 29px; }
+  .admin-link { width: 44px; padding: 5px; }
+  .admin-link img { width: 29px; height: 29px; }
+  .admin-link span { display: none; }
+}
+
+@media (max-width: 350px) {
+  .shell { width: calc(100% - 24px); }
+  .brand img { width: 112px; }
+  .header-inner { gap: 6px; }
+}

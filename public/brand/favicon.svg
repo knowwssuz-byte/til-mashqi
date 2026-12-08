@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>freeget sertifikat belgisi</title>
+  <path d="M12 9h28l13 13v23a8 8 0 0 1-8 8H12a8 8 0 0 1-8-8V17a8 8 0 0 1 8-8Z" fill="#8CF3D1" stroke="#098A6E" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M40 10v9a4 4 0 0 0 4 4h8" fill="none" stroke="#098A6E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M15 24h15m-15 8h10" fill="none" stroke="#08745E" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="46" cy="45" r="14.5" fill="#098A6E" stroke="#ECFFF8" stroke-width="2.5"/>
+  <path d="M44 51v-9a4 4 0 0 1 4-4h1m-8 6h7" fill="none" stroke="#ECFFF8" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>
