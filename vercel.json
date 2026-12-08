@@ -1,6 +1,9 @@
 {
   "outputDirectory": "public",
   "functions": {
+    "api/account.py": {
+      "maxDuration": 25
+    },
     "api/certificate.py": {
       "maxDuration": 30
     },
@@ -9,14 +12,18 @@
       "includeFiles": "assets/**"
     },
     "api/practice.py": {
-      "maxDuration": 20,
+      "maxDuration": 45,
       "includeFiles": "assets/**"
     }
   },
   "rewrites": [
     {
       "source": "/admin",
-      "destination": "/admin.html"
+      "destination": "/api/manage?op=page"
+    },
+    {
+      "source": "/admin.html",
+      "destination": "/api/manage?op=page"
     },
     {
       "source": "/namuna.pdf",

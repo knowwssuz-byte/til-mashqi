@@ -1,4 +1,6 @@
-'use strict';
+import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=1';
+import { levelFor, requestId, responseError } from './account-client.js?v=1';
+
 const form = document.getElementById('practice');
 const calculate = document.getElementById('calculate');
 const results = document.getElementById('results');
@@ -18,10 +20,12 @@ const previewPlaceholder = document.getElementById('preview-placeholder');
 const previewFallback = document.getElementById('preview-fallback');
 const previewDialog = document.getElementById('preview-dialog');
 const zoomImage = document.getElementById('zoom-image');
+const addBalance = document.getElementById('add-balance');
 const skills = ['listening', 'reading', 'writing', 'speaking'];
 let previewUrl;
 let activeRequest;
 let documentUrls;
+let lastOrder;
 
 portraitInput.addEventListener('change', () => {
   if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -88,6 +92,7 @@ function resetDocument() {
   pdfLink.removeAttribute('href');
   previewFallback.removeAttribute('href');
   document.getElementById('result-actions').hidden = true;
+  addBalance.hidden = true;
   previewOpen.hidden = previewFallback.hidden = pdfLink.hidden = true;
   previewPlaceholder.hidden = false;
   previewPlaceholder.classList.remove('loading');
@@ -125,10 +130,9 @@ function readForm() {
 
 function showScores(payload) {
   const average = Math.round(payload.scores.reduce((sum, score) => sum + score, 0) / skills.length);
-  const level = average >= 65 ? 'C1' : average >= 51 ? 'B2' : average >= 38 ? 'B1' : 'B1 dan quyi';
   person.textContent = [payload.firstName, payload.lastName, payload.patronymic].filter(Boolean).join(' ');
   document.getElementById('average').textContent = average + ' / 75';
-  document.getElementById('level').textContent = level;
+  document.getElementById('level').textContent = levelFor(average);
   skillSummary.replaceChildren(...skills.map((skill, index) => {
     const item = document.createElement('div');
     const label = document.createElement('dt');
@@ -143,11 +147,7 @@ function showScores(payload) {
 }
 
 async function readDocument(response) {
-  if (!response.ok) {
-    let issue;
-    try { issue = (await response.json()).error; } catch { /* Use the generic message. */ }
-    throw new Error(issue || 'Sertifikat tayyorlanmadi. Qayta urinib ko‘ring.');
-  }
+  if (!response.ok) throw await responseError(response);
   const type = response.headers.get('Content-Type') || '';
   if (type.startsWith('multipart/form-data')) {
     const files = await response.formData();
@@ -182,6 +182,8 @@ function showDocument(files, shareUrl) {
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
+  const pricing = checkout();
+  if (!pricing) return sessionEnded();
   const payload = readForm();
   if (!payload) return;
   resetDocument();
@@ -201,7 +203,7 @@ form.addEventListener('submit', async event => {
   }
 
   let timedOut = false;
-  const timeout = setTimeout(() => { timedOut = true; request.abort(); }, 26000);
+  const timeout = setTimeout(() => { timedOut = true; request.abort(); }, 47000);
   try {
     const portrait = portraitInput.files[0];
     if (portrait) payload.portrait = await encodePortrait(portrait);
@@ -209,18 +211,31 @@ form.addEventListener('submit', async event => {
       if (timedOut) throw new Error('Javob vaqti tugadi. Qayta urinib ko‘ring.');
       return;
     }
+    const fingerprint = JSON.stringify([pricing.login, payload]);
+    if (lastOrder?.fingerprint !== fingerprint) lastOrder = {fingerprint, id: requestId()};
     const response = await fetch('/api/practice', {
       method: 'POST',
-      headers: {'Content-Type':'application/json', 'Accept':'multipart/form-data, application/pdf'},
-      body: JSON.stringify(payload),
+      headers: {
+        'Content-Type':'application/json', 'Accept':'multipart/form-data, application/pdf',
+        'X-Freeget-Request': '1',
+      },
+      body: JSON.stringify({...payload, expectedPrice: pricing.expectedPrice, orderId: lastOrder.id}),
       signal: request.signal
     });
     const files = await readDocument(response);
     if (activeRequest !== request) return;
+    const balance = response.headers.get('X-Freeget-Balance');
+    if (balance !== null) updateBalance(Number(balance));
     showDocument(files, response.headers.get('X-Practice-Url'));
     statusText.textContent = files.preview ? 'Ko‘rinish tayyor.' : 'PDF tayyor. Ko‘rinishni havola orqali oching.';
   } catch (error) {
     if (activeRequest === request) {
+      if (error.status === 401) return sessionEnded();
+      if (error.code === 'price-changed' || error.code === 'insufficient-balance') {
+        try { await syncAccount(); } catch { /* Keep the original status text. */ }
+        if (activeRequest !== request) return;
+        addBalance.hidden = error.code !== 'insufficient-balance';
+      }
       statusText.textContent = timedOut
         ? 'Javob vaqti tugadi. Qayta urinib ko‘ring.'
         : error.message || 'Sertifikat tayyorlanmadi. Qayta urinib ko‘ring.';
@@ -253,20 +268,6 @@ previewOpen.addEventListener('click', () => {
   previewDialog.showModal();
 });
 
-const catalog = document.getElementById('catalog');
-const cefr = document.getElementById('cefr-view');
-function selectSection(moveFocus = false) {
-  const open = location.hash === '#cefr';
-  catalog.hidden = open;
-  cefr.hidden = !open;
-  if (moveFocus) {
-    document.getElementById(open ? 'cefr-title' : 'catalog-title').focus({preventScroll:true});
-    window.scrollTo(0, 0);
-  }
-}
-window.addEventListener('hashchange', () => selectSection(true));
-selectSection();
-
 const dialog = document.getElementById('site-dialog');
 document.querySelectorAll('[data-coming]').forEach(button => {
   button.addEventListener('click', () => {
@@ -277,16 +278,26 @@ document.querySelectorAll('[data-coming]').forEach(button => {
   });
 });
 
-const walletDialog = document.getElementById('wallet-dialog');
-document.getElementById('balance-open').addEventListener('click', () => {
-  document.getElementById('wallet-value').textContent = document.getElementById('balance-value').textContent;
-  walletDialog.showModal();
-});
-for (const sheet of [dialog, walletDialog, previewDialog]) {
+for (const sheet of [dialog, previewDialog]) {
   sheet.addEventListener('click', event => {
     if (event.target === sheet) sheet.close();
   });
 }
+
+window.addEventListener('freeget:session-ended', () => {
+  lastOrder = undefined;
+  if (dialog.open) dialog.close();
+  resetDocument();
+  form.reset();
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = undefined;
+  portraitPreview.removeAttribute('src');
+  portraitPreview.hidden = true;
+  portraitInput.setCustomValidity('');
+  person.textContent = '';
+  statusText.textContent = '';
+  person.hidden = summary.hidden = validity.hidden = skillSummary.hidden = true;
+});
 
 if (window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) {
   document.querySelectorAll('.course-card').forEach(card => {

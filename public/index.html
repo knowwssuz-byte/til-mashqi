@@ -9,8 +9,9 @@
   <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
   <link rel="alternate icon" href="/brand/favicon.ico">
   <link rel="stylesheet" href="/freeget.css?v=1">
-  <link rel="stylesheet" href="/practice.css?v=freeget">
-  <script src="/practice.js?v=freeget" defer></script>
+  <link rel="stylesheet" href="/practice.css?v=accounts">
+  <link rel="stylesheet" href="/account.css?v=1">
+  <script src="/practice.js?v=accounts" type="module"></script>
 </head>
 <body>
 <header class="site-header">
@@ -18,29 +19,97 @@
     <a class="brand" href="#home" aria-label="freeget bosh sahifasi">
       <img src="/brand/freeget.png" width="159" height="53" alt="freeget">
     </a>
-    <nav aria-label="Asosiy menyu">
+    <nav id="site-nav" aria-label="Asosiy menyu" hidden>
       <button id="balance-open" class="wallet-button header-control" type="button" aria-haspopup="dialog">
         <img src="/icons/wallet.png?v=freeget" alt="" width="36" height="36">
         <span class="wallet-button-text"><span>Balans</span><strong id="balance-value">0 so‘m</strong></span>
       </button>
-      <a class="admin-link header-control" href="/admin" aria-label="Admin panel">
+      <a id="profile-link" class="profile-link header-control" href="#profile" aria-label="Profil">
+        <span id="nav-avatar" class="avatar" aria-hidden="true"></span><span class="profile-link-text">Profil</span>
+      </a>
+      <a id="admin-link" class="admin-link header-control" href="/admin" aria-label="Admin panel" hidden>
         <img src="/icons/admin.png" alt="" width="32" height="32"><span>Admin panel</span>
       </a>
     </nav>
   </div>
 </header>
 <main class="shell">
-  <section id="catalog" class="catalog" aria-labelledby="catalog-title">
+  <div id="app-boot" class="boot-card glass" role="status">
+    <span id="boot-text">Yuklanmoqda…</span>
+    <button id="boot-retry" class="secondary compact" type="button" hidden>Qayta urinish</button>
+  </div>
+  <section id="auth-view" class="auth-view glass" aria-labelledby="auth-title" hidden>
+    <div class="auth-art">
+      <img src="/brand/certificate.png" alt="" width="250" height="250">
+      <p>CEFR ballaringizdan natijani hisoblang va QR kodli PDF namunasini tayyorlang.</p>
+    </div>
+    <div class="auth-body">
+      <h1 id="auth-title" tabindex="-1">Hisobga kirish</h1>
+      <form id="auth-form" class="account-form">
+        <label for="login-name">Login</label>
+        <input id="login-name" name="login" autocomplete="username" autocapitalize="none" spellcheck="false"
+               placeholder="Masalan, aliya_01" maxlength="32" pattern="[A-Za-z0-9_]{3,32}" required>
+        <label for="login-password">Parol</label>
+        <div class="password-field">
+          <input id="login-password" name="password" type="password" autocomplete="current-password"
+                 maxlength="128" aria-describedby="password-hint" required>
+          <button id="reveal-password" type="button" class="reveal" aria-label="Parolni ko‘rsatish" aria-pressed="false">
+            <svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#eye"></use></svg>
+          </button>
+        </div>
+        <small id="password-hint" class="field-hint" hidden>Kamida 15 belgi. Bir nechta so‘zdan iborat parol tanlashingiz mumkin.</small>
+        <button id="auth-submit" class="primary auth-submit" type="submit">
+          <span id="auth-action">Kirish</span><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#arrow-right"></use></svg>
+        </button>
+        <p id="auth-status" class="account-status" role="status"></p>
+      </form>
+      <div class="auth-switch">
+        <span id="auth-question">Hisobingiz yo‘qmi?</span>
+        <button id="auth-toggle" class="text-button" type="button">Hisob yaratish</button>
+      </div>
+    </div>
+  </section>
+  <section id="profile-view" class="profile-view" aria-labelledby="profile-title" hidden>
+    <div class="section-nav"><a href="#home"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#arrow-left"></use></svg> Barcha bo‘limlar</a></div>
+    <div class="profile-banner glass">
+      <span id="profile-avatar" class="avatar profile-avatar" aria-hidden="true"></span>
+      <div><h1 id="profile-title" tabindex="-1">Profil</h1><p id="profile-login"></p></div>
+      <button id="sign-out" class="secondary" type="button"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#log-out"></use></svg> Chiqish</button>
+    </div>
+    <div class="profile-grid">
+      <section class="profile-card glass">
+        <h2>Hisob</h2>
+        <dl class="account-details">
+          <div><dt>Login</dt><dd id="profile-username"></dd></div>
+          <div><dt>Balans</dt><dd data-balance>—</dd></div>
+        </dl>
+        <button id="profile-wallet" class="primary" type="button">Hisobni to‘ldirish</button>
+        <p id="profile-status" class="account-status" role="status"></p>
+      </section>
+      <form id="password-form" class="profile-card glass account-form">
+        <h2>Parolni almashtirish</h2>
+        <label for="current-password">Joriy parol</label>
+        <input id="current-password" name="current" type="password" autocomplete="current-password" maxlength="128" required>
+        <label for="new-password">Yangi parol</label>
+        <input id="new-password" name="replacement" type="password" autocomplete="new-password" minlength="15" maxlength="128" required>
+        <small class="field-hint">Kamida 15 belgi.</small>
+        <button class="secondary spaced-button" type="submit">Yangi parolni saqlash</button>
+        <p id="password-status" class="account-status" role="status"></p>
+      </form>
+    </div>
+  </section>
+  <section id="catalog" class="catalog" aria-labelledby="catalog-title" hidden>
     <div class="hero glass">
       <div class="hero-copy">
         <h1 id="catalog-title" tabindex="-1">Sertifikat namunasini <span>tayyorlang.</span></h1>
         <p>CEFR ballaringizni kiriting, natijani ko‘ring va QR kodli PDFni saqlang.</p>
-        <div class="hero-actions">
-          <a class="primary hero-start" href="#cefr">CEFR bilan boshlash <svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#arrow-right"></use></svg></a>
-          <a class="sample-link" href="/namuna.pdf">
-            <img src="/icons/sample-document.png" alt="" width="26" height="26">
-            Namuna PDF <svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#arrow-up-right"></use></svg>
-          </a>
+        <div class="score-demo" aria-labelledby="demo-label">
+          <div class="demo-heading">
+            <label id="demo-label" for="demo-score">CEFR ballini sinab ko‘ring</label>
+            <output id="demo-result" for="demo-score">59 ball · B2</output>
+          </div>
+          <input id="demo-score" type="range" min="0" max="75" value="59">
+          <div class="demo-scale" aria-hidden="true"><span>0</span><span>75 ball</span></div>
         </div>
       </div>
       <div class="hero-art" aria-hidden="true">
@@ -87,7 +156,6 @@
   <section id="cefr-view" class="cefr-view" aria-labelledby="cefr-title" hidden>
     <div class="section-nav">
       <a href="#home"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#arrow-left"></use></svg> Barcha bo‘limlar</a>
-      <a href="/namuna.pdf">Namuna PDF <svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#arrow-up-right"></use></svg></a>
     </div>
     <div class="intro glass">
       <img src="/icons/cefr.png?v=freeget" alt="" width="84" height="84">
@@ -127,7 +195,10 @@
           </div>
         </fieldset>
         <p class="share-note"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#scan-line"></use></svg> <span>QR havolasiga ega odam ism, ballar va yuklangan suratni ko‘ra oladi.</span></p>
-        <button id="calculate" class="primary" type="submit">Natijani hisoblash <svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#arrow-right"></use></svg></button>
+        <button id="calculate" class="primary" type="submit">
+          <span>Natijani hisoblash</span><span id="calculate-price" class="price-pill"></span>
+        </button>
+        <button id="add-balance" class="secondary spaced-button" type="button" hidden>Hisobni to‘ldirish</button>
       </form>
 
       <section id="results" class="results glass" aria-labelledby="results-title">
@@ -173,20 +244,48 @@
 </dialog>
 
 <dialog id="wallet-dialog" class="dialog wallet-dialog" aria-labelledby="wallet-title">
-  <form method="dialog" class="dialog-inner">
-    <button class="dialog-close" aria-label="Yopish" autofocus><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#x"></use></svg></button>
-    <h2 id="wallet-title">Balans</h2>
+  <div class="dialog-inner">
+    <form method="dialog">
+      <button class="dialog-close" aria-label="Yopish" autofocus><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#x"></use></svg></button>
+    </form>
+    <h2 id="wallet-title">Hisob va balans</h2>
     <div class="wallet-hero">
       <img class="wallet-logo" src="/brand/freeget-reverse.png" alt="freeget" width="111" height="37">
       <img class="wallet-art" src="/icons/wallet.png?v=freeget" alt="" width="120" height="120">
       <span>Mavjud summa</span>
-      <strong id="wallet-value">0 so‘m</strong>
+      <strong id="wallet-value" data-balance>—</strong>
     </div>
     <dl class="wallet-details">
-      <div><dt>CEFR namuna PDF</dt><dd>Bepul</dd></div>
-      <div><dt>Hisobni to‘ldirish</dt><dd>Hozircha yopiq</dd></div>
+      <div><dt>CEFR namuna PDF</dt><dd id="wallet-price">—</dd></div>
     </dl>
-  </form>
+    <p id="wallet-load" class="account-status" role="status"></p>
+    <section id="transfer-section" class="transfer-section" aria-labelledby="transfer-title" hidden>
+      <h3 id="transfer-title">Karta orqali to‘ldirish</h3>
+      <div class="transfer-card">
+        <div><span id="card-recipient"></span><strong id="card-number"></strong></div>
+        <button id="copy-card" class="secondary compact" type="button">Nusxalash</button>
+      </div>
+      <p>Bank ilovangizda shu kartaga o‘tkazing. Summani va chekdagi tranzaksiya raqamini yuboring.</p>
+      <form id="topup-form" class="account-form">
+        <label for="topup-amount">O‘tkazilgan summa, so‘m</label>
+        <input id="topup-amount" name="amount" type="number" inputmode="numeric" min="1" max="1000000000" step="1" required>
+        <div class="amount-options">
+          <button class="secondary compact" type="button" data-amount="10000">10 000</button>
+          <button class="secondary compact" type="button" data-amount="25000">25 000</button>
+          <button class="secondary compact" type="button" data-amount="50000">50 000</button>
+        </div>
+        <label for="topup-reference">Tranzaksiya raqami</label>
+        <input id="topup-reference" name="reference" autocapitalize="characters" autocomplete="off" minlength="4" maxlength="72" required>
+        <button class="primary spaced-button" type="submit">Tekshiruvga yuborish</button>
+        <p id="topup-status" class="account-status" role="status"></p>
+      </form>
+    </section>
+    <p id="transfer-unavailable" class="field-hint" hidden>Karta rekvizitlari kiritilgach, hisobni shu yerda to‘ldirasiz.</p>
+    <section id="wallet-activity" class="wallet-activity" aria-labelledby="activity-title" hidden>
+      <h3 id="activity-title">Oxirgi amallar</h3>
+      <ul id="activity-list" class="activity-list"></ul>
+    </section>
+  </div>
 </dialog>
 
 <dialog id="preview-dialog" class="dialog preview-dialog" aria-labelledby="preview-title">

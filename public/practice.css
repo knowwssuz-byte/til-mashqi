@@ -18,24 +18,6 @@
 .hero h1 span { color: var(--green); }
 .hero p, .intro p { margin: 14px 0 0; color: var(--muted); line-height: 1.6; }
 .hero p { max-width: 39ch; font-size: clamp(.94rem, 1.8vw, 1.09rem); }
-.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
-.hero-start { font-size: .91rem; }
-.sample-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 11px 6px 8px;
-  min-height: 48px;
-  border: 1px solid #d1e7dc;
-  border-radius: 12px;
-  background: #ffffff8c;
-  color: var(--green-dark);
-  font-size: .86rem;
-  font-weight: 750;
-  white-space: nowrap;
-  text-decoration: none;
-}
-.sample-link:hover { background: #fff; }
 .hero-art { position: relative; display: grid; place-items: center; margin: -42px -12px -42px 0; }
 .hero-art::before, .hero-art::after {
   content: "";
@@ -279,9 +261,6 @@ fieldset .field-grid { margin-top: 7px; }
   .hero-copy { display: contents; }
   .hero h1, .hero p { grid-column: 1; }
   .hero-art { grid-column: 2; grid-row: 1 / span 2; margin: 0 -7px 0 0; }
-  .hero-actions { grid-column: 1 / -1; margin-top: 15px; gap: 7px; }
-  .hero-start, .sample-link { min-height: 43px; padding: 7px 9px; font-size: .78rem; }
-  .sample-link img { width: 22px; height: 22px; }
   .catalog-heading { margin-top: 22px; }
   .course-card { grid-template-columns: 80px minmax(0, 1fr); }
   .course-visual img { width: 75px; height: 75px; }

@@ -150,10 +150,9 @@ def start_local_site(archive, origin, host, port, *, telegram_api=None):
 
         def serve(self):
             path = urlsplit(self.path).path
-            if path in ('/namuna.pdf','/namuna.webp','/api/manage') or path.startswith('/s/'):
+            if path in ('/admin','/admin.html','/namuna.pdf','/namuna.webp','/api/manage') or path.startswith('/s/'):
                 return self.guarded_admin()
-            assets = {'/':('index.html','text/html; charset=utf-8'),'/admin':('admin.html','text/html; charset=utf-8'),
-                      '/admin.html':('admin.html','text/html; charset=utf-8'),'/admin.js':('admin.js','text/javascript; charset=utf-8'),
+            assets = {'/':('index.html','text/html; charset=utf-8'),'/admin.js':('admin.js','text/javascript; charset=utf-8'),
                       '/studio.css':('studio.css','text/css; charset=utf-8'),'/site-font.woff':('site-font.woff','font/woff'),
                       '/robots.txt':('robots.txt','text/plain; charset=utf-8')}
             if path in assets:

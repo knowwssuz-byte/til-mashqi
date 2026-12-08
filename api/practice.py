@@ -1,6 +1,7 @@
 """Create and publish a marked CEFR practice PDF with a QR link."""
 import base64
 import binascii
+import hashlib
 import io
 import json
 import re
@@ -13,10 +14,12 @@ from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from accounts import AccountError, Accounts, same_origin
 from cert_config import SITE, new_key, pdf_url
-from cloud_store import PrivateStore, StorageError
+from cloud_store import Conflict, PrivateStore, StorageError
 from report import page_image, prepare_photo, render
 from samples import SampleCatalog
+from wallet import Wallets, amount, now, validate_id
 
 MAX_REQUEST_BYTES = 1_000_000
 MAX_PORTRAIT_BYTES = 700_000
@@ -91,24 +94,33 @@ def normalize(payload):
     }
 
 
-def build_report(form, store, origin):
-    key = new_key()
-    url = pdf_url(origin, key)
+def prepare_order(form, catalog, price, fingerprint):
     issued = date.fromisoformat(form['issued'])
     student_id = f'{issued.year % 100:02d}BBA{secrets.randbelow(10_000_000):07d}XN'
-    values = {**form, 'student_id': student_id}
-    catalog = SampleCatalog(store, origin)
     active, _ = catalog.current()
-    template = catalog.asset(active['template'], 'base.pdf')
-    shared_values = {**values, 'passport': form['shared_passport']}
-    shared_document = render(shared_values, form['photo'], url, base=template, practice=True)
-    if form['passport'] == form['shared_passport']:
-        document = shared_document
-    else:
-        document = render(values, form['photo'], url, base=template, practice=True)
-    published = store.publish_pdf(key, shared_document)
-    if published != shared_document:
-        raise StorageError('Practice document key conflict.')
+    return {
+        'key': new_key(), 'student_id': student_id, 'template': active['template'],
+        'origin': catalog.origin, 'price': price, 'fingerprint': fingerprint, 'at': now(),
+    }
+
+
+def build_report(form, store, catalog, order, *, publish):
+    url = pdf_url(order['origin'], order['key'])
+    values = {**form, 'student_id': order['student_id']}
+    same_passport = form['passport'] == form['shared_passport']
+    if not publish and same_passport:
+        existing = store.read_pdf(order['key'])
+        if existing is None:
+            raise StorageError('Published practice PDF could not be read.')
+        return existing, url
+    template = catalog.asset(order['template'], 'base.pdf')
+    document = render(values, form['photo'], url, base=template, practice=True)
+    if publish:
+        shared_values = {**values, 'passport': form['shared_passport']}
+        shared = document if same_passport else render(
+            shared_values, form['photo'], url, base=template, practice=True)
+        if store.publish_pdf(order['key'], shared) != shared:
+            raise StorageError('Practice document key conflict.')
     return document, url
 
 
@@ -139,7 +151,10 @@ def preview_response(document):
 
 
 class handler(BaseHTTPRequestHandler):
-    def send_data(self, status, content_type, body, url=None):
+    def get_archive(self):
+        return PrivateStore()
+
+    def send_data(self, status, content_type, body, url=None, balance=None):
         self.send_response(status)
         self.send_header('Content-Type', content_type)
         self.send_header('Cache-Control', 'private, no-store')
@@ -148,34 +163,61 @@ class handler(BaseHTTPRequestHandler):
             self.send_header('Content-Disposition', 'attachment; filename="CEFR-namuna.pdf"')
         if url is not None:
             self.send_header('X-Practice-Url', url)
+        if balance is not None:
+            self.send_header('X-Freeget-Balance', str(balance))
         self.end_headers()
         self.wfile.write(body)
 
-    def error(self, status, message):
-        return self.send_data(status, 'application/json', json.dumps({'error': message}).encode())
+    def error(self, status, message, code=None):
+        return self.send_data(status, 'application/json', json.dumps({'error': message, 'code': code}).encode())
 
-    def do_POST(self):
+    def read_form(self):
         try:
             size = int(self.headers.get('Content-Length', '0'))
             if not 0 < size <= MAX_REQUEST_BYTES or self.headers.get_content_type() != 'application/json':
-                return self.error(400, 'Forma ma’lumotlarini tekshiring.')
-            form = normalize(json.loads(self.rfile.read(size)))
+                raise ValueError('Forma ma’lumotlarini tekshiring.')
+            payload = json.loads(self.rfile.read(size))
+            form = normalize(payload)
+            order_id = validate_id(payload.get('orderId'))
+            price = amount(payload.get('expectedPrice'), allow_zero=True)
         except (json.JSONDecodeError, UnicodeError):
-            return self.error(400, 'Forma ma’lumotlarini tekshiring.')
+            raise AccountError(400, 'Forma ma’lumotlarini tekshiring.') from None
         except ValueError as err:
-            return self.error(400, str(err))
+            raise AccountError(400, str(err)) from None
+        material = {**form, 'photo': hashlib.sha256(form['photo']).hexdigest() if form['photo'] else None}
+        fingerprint = hashlib.sha256(json.dumps(material, sort_keys=True).encode()).hexdigest()
+        return form, order_id, price, fingerprint
 
-        host = os.environ.get('VERCEL_URL') if os.environ.get('VERCEL_ENV') == 'preview' else None
-        origin = 'https://' + host if host else SITE
-        try:
-            document, url = build_report(form, PrivateStore(), origin)
-        except (StorageError, FileNotFoundError, OSError, ValueError) as err:
-            print('Practice PDF:', type(err).__name__, flush=True)
-            return self.error(503, 'PDF saqlanmadi. Birozdan keyin qayta urinib ko‘ring.')
-        content_type, body = 'application/pdf', document
+    def format_document(self, document):
         if 'multipart/form-data' in self.headers.get('Accept', ''):
             try:
-                content_type, body = preview_response(document)
+                return preview_response(document)
             except (OSError, RuntimeError, ValueError) as err:
                 print('Practice preview:', type(err).__name__, flush=True)
-        return self.send_data(200, content_type, body, url)
+        return 'application/pdf', document
+
+    def do_POST(self):
+        try:
+            if not same_origin(self):
+                raise AccountError(403, 'Sahifani yangilab, qayta urinib ko‘ring.')
+            store = self.get_archive()
+            identity = Accounts(store).require(self)
+            form, order_id, price, fingerprint = self.read_form()
+            wallets = Wallets(store)
+            order, balance = wallets.find_order(identity.login, order_id, fingerprint, price)
+            host = os.environ.get('VERCEL_URL') if os.environ.get('VERCEL_ENV') == 'preview' else None
+            catalog = SampleCatalog(store, 'https://' + host if host else SITE)
+            prepared = order or prepare_order(form, catalog, price, fingerprint)
+            document, url = build_report(form, store, catalog, prepared, publish=order is None)
+            content_type, body = self.format_document(document)
+            if order is None:
+                order, balance = wallets.charge(identity.login, order_id, prepared)
+                if order['key'] != prepared['key']:
+                    document, url = build_report(form, store, catalog, order, publish=False)
+                    content_type, body = self.format_document(document)
+            return self.send_data(200, content_type, body, url, balance)
+        except AccountError as err:
+            return self.error(err.status, str(err), err.code)
+        except (Conflict, StorageError, OSError, ValueError) as err:
+            print('Practice PDF:', type(err).__name__, flush=True)
+            return self.error(503, 'PDF saqlanmadi. Birozdan keyin qayta urinib ko‘ring.')

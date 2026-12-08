@@ -1,12 +1,142 @@
-'use strict';
-const el = id => document.getElementById(id);
+import {balanceApi, el, money, note, requestId, responseError, shortDate, whileBusy} from './account-client.js?v=1';
+
+const statusLabels = {pending: 'Tekshiruvda', approved: 'Tasdiqlangan', rejected: 'Rad etilgan'};
 let sample;
 let candidate;
-let busy = false;
+let uploadBusy = false;
+let creditDraft;
 
-function note(id, message, error = false) {
-  el(id).textContent = message;
-  el(id).classList.toggle('bad', error);
+function handleError(target, error) {
+  if (error.status === 401 || error.status === 403) {
+    location.replace('/');
+    return;
+  }
+  note(target, error.message, true);
+}
+
+el('logout').addEventListener('click', event => whileBusy(event.currentTarget, async () => {
+  try {
+    await balanceApi('logout', {});
+    location.replace('/');
+  } catch (error) { handleError(el('admin-status'), error); }
+}));
+
+async function loadSettings() {
+  try {
+    const settings = await balanceApi('settings');
+    el('setting-price').value = settings.price;
+    el('setting-card').value = settings.card;
+    el('setting-recipient').value = settings.recipient;
+    el('settings-form').querySelector('button').disabled = false;
+  } catch (error) { handleError(el('settings-status'), error); }
+}
+
+el('settings-form').addEventListener('submit', event => {
+  event.preventDefault();
+  whileBusy(event.submitter, async () => {
+    note(el('settings-status'), 'Saqlanmoqda…');
+    try {
+      await balanceApi('settings', {
+        price: el('setting-price').valueAsNumber,
+        card: el('setting-card').value,
+        recipient: el('setting-recipient').value,
+      });
+      note(el('settings-status'), 'Narx va to‘lov sozlamalari saqlandi.');
+    } catch (error) { handleError(el('settings-status'), error); }
+  });
+});
+
+el('credit-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const fields = {
+    login: el('credit-login').value.trim(),
+    amount: el('credit-amount').valueAsNumber,
+    note: el('credit-note').value,
+  };
+  const signature = JSON.stringify(fields);
+  if (creditDraft?.signature !== signature) creditDraft = {signature, id: requestId()};
+  whileBusy(event.submitter, async () => {
+    note(el('credit-status'), 'Balans yangilanmoqda…');
+    try {
+      const result = await balanceApi('credit', {...fields, id: creditDraft.id});
+      creditDraft = undefined;
+      form.reset();
+      note(el('credit-status'), '@' + result.login + ' balansi ' + money(result.balance) + '.');
+    } catch (error) { handleError(el('credit-status'), error); }
+  });
+});
+
+function decisionButton(request, decision, label, style) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = style;
+  button.textContent = label;
+  button.setAttribute('aria-label', label + ' · ' + request.login + ' · ' + money(request.amount));
+  button.addEventListener('click', () => whileBusy(button, async () => {
+    const actions = button.parentElement;
+    for (const item of actions.querySelectorAll('button')) item.disabled = true;
+    note(el('topups-status'), 'So‘rov yangilanmoqda…');
+    try {
+      await balanceApi('topup-decision', {id: request.id, decision});
+      await loadTopups(decision === 'approved' ? 'To‘lov tasdiqlandi. Balansga qo‘shildi.' : 'So‘rov rad etildi.');
+    } catch (error) {
+      handleError(el('topups-status'), error);
+    } finally {
+      for (const item of actions.querySelectorAll('button')) item.disabled = false;
+    }
+  }));
+  return button;
+}
+
+function makeRow(request) {
+  const row = document.createElement('li');
+  const detail = document.createElement('div');
+  const heading = document.createElement('strong');
+  const reference = document.createElement('small');
+  const time = document.createElement('small');
+  const actions = document.createElement('div');
+  const status = document.createElement('span');
+  row.className = 'topup-row';
+  detail.className = 'topup-detail';
+  actions.className = 'topup-actions';
+  status.className = 'transfer-status';
+  status.dataset.state = request.status;
+  heading.textContent = '@' + request.login + ' · ' + money(request.amount);
+  reference.textContent = 'Tranzaksiya ' + request.reference + ' · karta •••• ' + request.cardTail;
+  time.textContent = shortDate(request.at);
+  status.textContent = statusLabels[request.status];
+  detail.append(heading, reference, time);
+  actions.append(status);
+  if (request.status === 'pending') {
+    actions.append(decisionButton(request, 'approved', 'Tasdiqlash', 'primary'),
+      decisionButton(request, 'rejected', 'Rad etish', 'secondary'));
+  }
+  row.append(detail, actions);
+  return row;
+}
+
+async function loadTopups(message) {
+  try {
+    const result = await balanceApi('topups');
+    el('topups-count').textContent = result.pending + ' ta tekshiruvda';
+    el('topup-requests').replaceChildren(...result.requests.map(makeRow));
+    note(el('topups-status'), message || (result.requests.length ? '' : 'Hozircha to‘ldirish so‘rovi yo‘q.'));
+  } catch (error) { handleError(el('topups-status'), error); }
+}
+
+el('refresh-topups').addEventListener('click', event => whileBusy(event.currentTarget, async () => {
+  note(el('topups-status'), 'Yuklanmoqda…');
+  await loadTopups();
+}));
+
+async function sampleApi(op, options = {}, params = {}) {
+  const response = await fetch('/api/manage?' + new URLSearchParams({op, ...params}), {
+    ...options, cache: 'no-store', signal: AbortSignal.timeout(30000),
+    headers: {...options.headers, ...(options.method === 'POST' && {'X-Admin-Request': '1'})},
+  });
+  if (!response.ok) throw await responseError(response);
+  return response;
 }
 
 function resetCandidate() {
@@ -17,97 +147,53 @@ function resetCandidate() {
   el('candidate').removeAttribute('src');
 }
 
-function showLogin() {
-  resetCandidate();
-  el('sample-form').reset();
-  el('boot').hidden = el('dashboard').hidden = el('logout').hidden = true;
-  el('login').hidden = false;
-}
-
-async function api(op, options = {}, params = {}) {
-  const response = await fetch('/api/manage?' + new URLSearchParams({op, ...params}), {
-    ...options, cache: 'no-store', signal: AbortSignal.timeout(25000),
-    headers: {...options.headers, ...(options.method === 'POST' && {'X-Admin-Request': '1'})}
-  });
-  if (!response.ok) {
-    if (response.status === 401 && op !== 'login') showLogin();
-    let error;
-    try { error = (await response.json()).error; } catch { /* Generic transport error. */ }
-    throw new Error(error || 'Aloqa uzildi. Qayta urinib ko‘ring.');
-  }
-  return response;
-}
-
 function showSample(info) {
   sample = info;
   el('sample-name').textContent = info.name;
   el('cover').src = '/namuna.webp?r=' + encodeURIComponent(info.revision);
+  el('cover').hidden = false;
+  el('preview').disabled = false;
 }
 
-async function openPanel() {
-  const info = await (await api('info')).json();
-  el('boot').hidden = el('login').hidden = true;
-  el('dashboard').hidden = el('logout').hidden = false;
-  showSample(info);
+async function loadSample() {
+  try { showSample(await (await sampleApi('info')).json()); }
+  catch (error) { handleError(el('sample-status'), error); }
 }
-
-el('login-form').onsubmit = async event => {
-  event.preventDefault();
-  const button = event.submitter;
-  button.disabled = true;
-  try {
-    await api('login', {method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({password:el('password').value})});
-    el('password').value = '';
-    note('login-status', '');
-    await openPanel();
-  } catch (error) { note('login-status', error.message, true); }
-  finally { button.disabled = false; }
-};
-
-el('logout').onclick = async () => {
-  try { await api('logout', {method:'POST'}); showLogin(); }
-  catch (error) { note('sample-status', error.message, true); }
-};
-el('sample').onchange = el('sample-mode').onchange = resetCandidate;
 
 async function upload(op) {
-  if (busy) return;
+  if (uploadBusy || !sample) return;
   const file = el('sample').files[0];
   const mode = el('sample-mode').value;
-  if (!file || file.size > 4000000) return note('sample-status', '4 MB gacha PDF tanlang.', true);
+  if (!file || file.size > 4000000) return note(el('sample-status'), '4 MB gacha PDF tanlang.', true);
   if (op === 'publish' && (candidate?.file !== file || candidate.mode !== mode)) return;
-  busy = true;
+  uploadBusy = true;
   el('sample').disabled = el('sample-mode').disabled = el('preview').disabled = el('publish').disabled = true;
-  note('sample-status', op === 'preview' ? 'PDF ochilmoqda…' : 'Namuna saqlanmoqda…');
+  note(el('sample-status'), op === 'preview' ? 'PDF ochilmoqda…' : 'Namuna saqlanmoqda…');
   try {
-    const response = await api(op, {method:'POST', body:file, headers:{
-      'Content-Type':'application/pdf', 'X-Revision':sample.revision, 'X-File-Name':encodeURIComponent(file.name)
+    const response = await sampleApi(op, {method: 'POST', body: file, headers: {
+      'Content-Type': 'application/pdf', 'X-Revision': sample.revision, 'X-File-Name': encodeURIComponent(file.name),
     }}, {mode});
     if (op === 'preview') {
       resetCandidate();
-      candidate = {file,mode,url:URL.createObjectURL(await response.blob())};
+      candidate = {file, mode, url: URL.createObjectURL(await response.blob())};
       el('candidate').src = candidate.url;
       el('candidate').hidden = false;
-      note('sample-status', 'Namuna tayyor. Tekshirib, e’lon qiling.');
+      note(el('sample-status'), 'Namuna tayyor. Tekshirib, e’lon qiling.');
     } else {
       showSample(await response.json());
       el('sample-form').reset();
       resetCandidate();
-      note('sample-status', 'Yangi namuna e’lon qilindi.');
+      note(el('sample-status'), 'Yangi namuna e’lon qilindi.');
     }
-  } catch (error) { note('sample-status', error.message, true); }
+  } catch (error) { handleError(el('sample-status'), error); }
   finally {
-    busy = false;
+    uploadBusy = false;
     el('sample').disabled = el('sample-mode').disabled = el('preview').disabled = false;
     el('publish').disabled = !candidate;
   }
 }
+
+el('sample').onchange = el('sample-mode').onchange = resetCandidate;
 el('sample-form').onsubmit = event => { event.preventDefault(); upload('preview'); };
 el('publish').onclick = () => upload('publish');
-openPanel().catch(error => {
-  if (el('login').hidden) {
-    showLogin();
-    note('login-status', error.message, true);
-  }
-});
+Promise.allSettled([loadSettings(), loadTopups(), loadSample()]);

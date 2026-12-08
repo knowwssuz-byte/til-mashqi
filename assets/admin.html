@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#ecf7f3">
+  <title>Admin panel · freeget</title>
+  <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
+  <link rel="alternate icon" href="/brand/favicon.ico">
+  <link rel="stylesheet" href="/freeget.css?v=1">
+  <link rel="stylesheet" href="/studio.css?v=accounts">
+  <script src="/admin.js?v=accounts" type="module"></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="shell header-inner">
+    <a class="brand" href="/" aria-label="freeget bosh sahifasi">
+      <img src="/brand/freeget.png" alt="freeget" width="159" height="53">
+    </a>
+    <nav aria-label="Sayt menyusi">
+      <a class="header-control" href="/">
+        <svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#arrow-left"></use></svg> Asosiy sayt
+      </a>
+      <button id="logout" class="header-control" type="button">
+        <svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#log-out"></use></svg> Chiqish
+      </button>
+    </nav>
+  </div>
+</header>
+<main class="shell admin-main">
+  <section id="dashboard" aria-labelledby="dashboard-title">
+    <div class="page-heading glass">
+      <img class="admin-art" src="/icons/admin.png" width="76" height="76" alt="">
+      <div>
+        <h1 id="dashboard-title">Admin panel</h1>
+        <p class="hint">CEFR narxi, balans va PDF shablonini boshqaring.</p>
+      </div>
+    </div>
+    <p id="admin-status" class="status" role="status"></p>
+    <div class="finance-grid">
+      <form id="settings-form" class="control-card glass">
+        <h2>Narx va to‘lov rekvizitlari</h2>
+        <label for="setting-price">CEFR namuna PDF narxi, so‘m</label>
+        <input id="setting-price" name="price" type="number" min="0" max="1000000000" step="1" inputmode="numeric" required>
+        <small class="hint">0 so‘m bo‘lsa, PDF bepul.</small>
+        <label for="setting-card">Pul qabul qiluvchi karta</label>
+        <input id="setting-card" name="card" type="text" inputmode="numeric" autocomplete="off" placeholder="16 raqam" maxlength="24">
+        <label for="setting-recipient">Karta egasi</label>
+        <input id="setting-recipient" name="recipient" maxlength="72" autocomplete="off">
+        <div class="actions"><button class="primary" type="submit" disabled>Saqlash</button></div>
+        <p id="settings-status" class="status" role="status"></p>
+      </form>
+      <form id="credit-form" class="control-card glass">
+        <h2>Balansga pul qo‘shish</h2>
+        <label for="credit-login">Foydalanuvchi logini</label>
+        <input id="credit-login" name="login" autocomplete="off" autocapitalize="none" spellcheck="false"
+               pattern="[A-Za-z0-9_]{3,32}" maxlength="32" required>
+        <label for="credit-amount">Summa, so‘m</label>
+        <input id="credit-amount" name="amount" type="number" min="1" max="1000000000" step="1" inputmode="numeric" required>
+        <label for="credit-note">Izoh <span class="hint">ixtiyoriy</span></label>
+        <input id="credit-note" name="note" maxlength="100">
+        <div class="actions"><button class="primary" type="submit">Pul qo‘shish</button></div>
+        <p id="credit-status" class="status" role="status"></p>
+      </form>
+    </div>
+    <section class="control-card request-card glass" aria-labelledby="topups-heading">
+      <div class="control-heading">
+        <div><h2 id="topups-heading">Balans so‘rovlari</h2><p id="topups-count" class="hint"></p></div>
+        <button id="refresh-topups" class="secondary" type="button">Yangilash</button>
+      </div>
+      <p id="topups-status" class="status" role="status">Yuklanmoqda…</p>
+      <ul id="topup-requests" class="topup-requests"></ul>
+    </section>
+    <h2 class="section-heading">Namuna va shablon</h2>
+    <div class="sample-grid">
+      <article class="active-card glass">
+        <h2>Amaldagi namuna</h2>
+        <a class="thumbnail" href="/namuna.pdf" target="_blank" rel="noopener">
+          <img id="cover" width="400" height="566" alt="Amaldagi namunaning ko‘rinishi" hidden loading="lazy">
+        </a>
+        <p id="sample-name"></p>
+        <a class="textlink" href="/namuna.pdf" target="_blank" rel="noopener">
+          PDFni ochish <svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#arrow-up-right"></use></svg>
+        </a>
+      </article>
+      <form class="upload-card glass" id="sample-form">
+        <h2>Namunani almashtirish</h2>
+        <label for="sample-mode">PDF turi</label>
+        <select id="sample-mode">
+          <option value="sample">Saytdagi ko‘rgazmali namuna</option>
+          <option value="blank">Forma to‘ldiradigan shablon</option>
+        </select>
+        <label for="sample">A4 PDF · bir sahifa, 4 MB gacha</label>
+        <input id="sample" type="file" accept=".pdf,application/pdf" required>
+        <div class="actions">
+          <button id="preview" class="secondary" type="submit" disabled>
+            <svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#eye"></use></svg> Ko‘rib chiqish
+          </button>
+          <button id="publish" class="primary" type="button" disabled>
+            <svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#upload"></use></svg> E’lon qilish
+          </button>
+        </div>
+        <img id="candidate" width="400" height="566" alt="Yuklangan namunaning ko‘rinishi" hidden>
+        <p id="sample-status" class="status" role="status"></p>
+      </form>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,229 @@
+"""Balance, approved transfers and PDF orders share one versioned ledger."""
+import hashlib
+import re
+from datetime import datetime, timezone
+
+from accounts import AccountError, data_path, normalize_login, update_record
+
+MAX_AMOUNT = 1_000_000_000
+MAX_BALANCE = 1_000_000_000_000
+REQUEST_ID = re.compile(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\Z')
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec='milliseconds')
+
+
+def validate_id(value):
+    if not isinstance(value, str) or not REQUEST_ID.fullmatch(value):
+        raise AccountError(400, 'Sahifani yangilab, qayta urinib ko‘ring.')
+    return value
+
+
+def amount(value, *, allow_zero=False):
+    if type(value) is not int or not (0 if allow_zero else 1) <= value <= MAX_AMOUNT:
+        raise AccountError(400, 'Summani butun so‘mda kiriting.')
+    return value
+
+
+def clean_text(value, max_length):
+    if not isinstance(value, str) or len(value) > max_length:
+        raise AccountError(400, f'Matn {max_length} belgidan oshmasin.')
+    return ' '.join(''.join(char for char in value if char.isprintable()).split())
+
+
+def empty_state():
+    return {
+        'settings': {'price': 0, 'card': '', 'recipient': ''},
+        'wallets': {},
+        'topups': {},
+        'approvedTransfers': {},
+    }
+
+
+def empty_wallet():
+    return {'balance': 0, 'orders': {}, 'credits': {}}
+
+
+def wallet_for(state, login):
+    return state['wallets'].get(login) or empty_wallet()
+
+
+def add_funds(wallet, units):
+    if wallet['balance'] + units > MAX_BALANCE:
+        raise AccountError(400, 'Bu summa balans limitidan oshadi.')
+    wallet['balance'] += units
+
+
+def check_price(state, wallet, expected):
+    if state['settings']['price'] != expected:
+        raise AccountError(409, 'PDF narxi yangilandi. Yangi narxni ko‘rib, qayta bosing.', 'price-changed')
+    if wallet['balance'] < expected:
+        raise AccountError(402, 'Balans yetarli emas. Hisobingizni to‘ldiring.', 'insufficient-balance')
+
+
+class Wallets:
+    def __init__(self, store):
+        self.store = store
+        self.path = data_path('wallet.json')
+
+    def read(self):
+        return self.store.read(self.path)[0] or empty_state()
+
+    def update(self, operation):
+        return update_record(self.store, self.path, empty_state, operation)
+
+    def header(self, identity):
+        state = self.read()
+        return {
+            'login': identity.login,
+            'role': 'admin' if identity.admin else 'user',
+            'balance': wallet_for(state, identity.login)['balance'],
+            'price': state['settings']['price'],
+        }
+
+    def details(self, identity):
+        state = self.read()
+        wallet = wallet_for(state, identity.login)
+        orders = [{
+            'kind': 'pdf', 'id': request_id, 'amount': -order['price'], 'at': order['at'],
+        } for request_id, order in wallet['orders'].items()]
+        credits = [{'kind': 'credit', **credit} for credit in wallet['credits'].values()]
+        topups = [{
+            'kind': 'topup', 'amount': request['amount'], 'status': request['status'],
+            'at': request['at'], 'reference': request['reference'],
+        } for request in state['topups'].values() if request['login'] == identity.login]
+        return {
+            **state['settings'], 'balance': wallet['balance'],
+            'activity': sorted([*orders, *credits, *topups], key=lambda item: item['at'], reverse=True)[:30],
+        }
+
+    def settings(self):
+        return self.read()['settings']
+
+    def set_settings(self, payload):
+        price = amount(payload.get('price'), allow_zero=True)
+        card = clean_text(payload.get('card', ''), 24).replace(' ', '')
+        recipient = clean_text(payload.get('recipient', ''), 72)
+        if (card or recipient) and (not re.fullmatch(r'[0-9]{16}', card) or len(recipient) < 2):
+            raise AccountError(400, 'To‘lov uchun 16 raqamli karta va oluvchi nomini kiriting.')
+        settings = {'price': price, 'card': card, 'recipient': recipient}
+
+        def save(state):
+            state['settings'] = settings
+            return True, settings
+
+        return self.update(save)
+
+    def topups(self):
+        transfers = sorted(self.read()['topups'].values(), key=lambda item: item['at'], reverse=True)
+        pending = [item for item in transfers if item['status'] == 'pending']
+        recent = [item for item in transfers if item['status'] != 'pending'][:20]
+        return {'requests': [*pending, *recent], 'pending': len(pending)}
+
+    def request_topup(self, login, payload):
+        request_id = validate_id(payload.get('id'))
+        units = amount(payload.get('amount'))
+        reference = clean_text(payload.get('reference'), 72)
+        if len(reference) < 4:
+            raise AccountError(400, 'Chekdagi tranzaksiya raqamini kiriting.')
+        stamp = now()
+
+        def submit(state):
+            previous = state['topups'].get(request_id)
+            if previous:
+                if (previous['login'], previous['amount'], previous['reference']) == (login, units, reference):
+                    return False, previous
+                raise AccountError(409, 'So‘rov o‘zgargan. Formani qayta yuboring.')
+            card = state['settings']['card']
+            if not card:
+                raise AccountError(409, 'Karta rekvizitlari hali kiritilmagan.')
+            if payload.get('card') != card:
+                raise AccountError(409, 'Karta rekvizitlari yangilandi. To‘lov oynasini tekshiring.')
+            if any(item['login'] == login and item['status'] == 'pending'
+                   and item['reference'].casefold() == reference.casefold() for item in state['topups'].values()):
+                raise AccountError(409, 'Bu tranzaksiya tekshiruvga yuborilgan.')
+            record = {
+                'id': request_id, 'login': login, 'amount': units,
+                'reference': reference, 'cardTail': card[-4:], 'status': 'pending', 'at': stamp,
+            }
+            state['topups'][request_id] = record
+            return True, record
+
+        return self.update(submit)
+
+    def decide_topup(self, payload):
+        request_id = validate_id(payload.get('id'))
+        decision = payload.get('decision')
+        if decision not in ('approved', 'rejected'):
+            raise AccountError(400, 'Qarorni tanlang.')
+        stamp = now()
+
+        def decide(state):
+            request = state['topups'].get(request_id)
+            if request is None:
+                raise AccountError(404, 'So‘rov topilmadi.')
+            if request['status'] == decision:
+                return False, request
+            if request['status'] != 'pending':
+                raise AccountError(409, 'Bu so‘rov allaqachon ko‘rib chiqilgan.')
+            if decision == 'approved':
+                reference = request['cardTail'] + '|' + request['reference'].casefold()
+                reference_key = hashlib.sha256(reference.encode()).hexdigest()
+                if reference_key in state['approvedTransfers']:
+                    raise AccountError(409, 'Bu tranzaksiya uchun balans allaqachon to‘ldirilgan.')
+                wallet = state['wallets'].setdefault(request['login'], empty_wallet())
+                add_funds(wallet, request['amount'])
+                state['approvedTransfers'][reference_key] = request_id
+            request.update(status=decision, decidedAt=stamp)
+            return True, request
+
+        return self.update(decide)
+
+    def credit(self, accounts, payload):
+        login = normalize_login(payload.get('login'))
+        if not accounts.exists(login):
+            raise AccountError(404, 'Bu login bilan foydalanuvchi topilmadi.')
+        request_id = validate_id(payload.get('id'))
+        units = amount(payload.get('amount'))
+        note = clean_text(payload.get('note', ''), 100)
+        stamp = now()
+
+        def credit_user(state):
+            wallet = state['wallets'].setdefault(login, empty_wallet())
+            previous = wallet['credits'].get(request_id)
+            if previous:
+                if (previous['amount'], previous['note']) == (units, note):
+                    return False, {'login': login, 'balance': wallet['balance']}
+                raise AccountError(409, 'So‘rov o‘zgargan. Formani qayta yuboring.')
+            add_funds(wallet, units)
+            wallet['credits'][request_id] = {'amount': units, 'note': note, 'at': stamp}
+            return True, {'login': login, 'balance': wallet['balance']}
+
+        return self.update(credit_user)
+
+    def find_order(self, login, order_id, fingerprint, price):
+        state = self.read()
+        wallet = wallet_for(state, login)
+        order = wallet['orders'].get(order_id)
+        if order is not None:
+            if order['fingerprint'] != fingerprint:
+                raise AccountError(409, 'Ma’lumotlar o‘zgargan. Formani qayta yuboring.')
+            return order, wallet['balance']
+        check_price(state, wallet, price)
+        return None, wallet['balance']
+
+    def charge(self, login, order_id, prepared):
+        def commit(state):
+            wallet = state['wallets'].setdefault(login, empty_wallet())
+            previous = wallet['orders'].get(order_id)
+            if previous:
+                if previous['fingerprint'] != prepared['fingerprint']:
+                    raise AccountError(409, 'Ma’lumotlar o‘zgargan. Formani qayta yuboring.')
+                return False, (previous, wallet['balance'])
+            check_price(state, wallet, prepared['price'])
+            wallet['balance'] -= prepared['price']
+            wallet['orders'][order_id] = prepared
+            return True, (prepared, wallet['balance'])
+
+        return self.update(commit)

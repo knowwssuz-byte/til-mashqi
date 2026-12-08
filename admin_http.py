@@ -1,45 +1,13 @@
 """Same-origin admin API and public sample delivery for Vercel and local polling."""
-import hashlib
-import hmac
 import json
-import os
-import re
-import secrets
-import time
-from http.cookies import SimpleCookie, CookieError
+from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
+from accounts import AccountError, Accounts, same_origin
 from cloud_store import Conflict, StorageError
 from samples import BUILTIN, MAX_UPLOAD, VERSION, InvalidSample, SampleCatalog
 
-COOKIE = 'testgabot_admin'
-TTL = 8 * 3600
-
-
-def config():
-    value = os.environ.get('TESTGABOT_ADMIN_AUTH','')
-    if not re.fullmatch(r'[0-9a-f]{64}:[0-9a-f]{64}',value):
-        return None
-    verifier, signing_key = value.split(':')
-    return verifier, bytes.fromhex(signing_key)
-
-
-def session_value(key):
-    payload = f'{int(time.time()) + TTL}.{secrets.token_hex(12)}'
-    return payload+'.'+hmac.new(key,payload.encode(),hashlib.sha256).hexdigest()
-
-
-def session_valid(raw, key):
-    try:
-        jar = SimpleCookie()
-        jar.load(raw)
-        expires, nonce, mac = jar[COOKIE].value.split('.')
-        if not re.fullmatch(r'[0-9]{10,12}',expires) or not re.fullmatch(r'[0-9a-f]{24}',nonce):
-            return False
-        expected = hmac.new(key,f'{expires}.{nonce}'.encode(),hashlib.sha256).hexdigest()
-        return int(time.time()) < int(expires) <= int(time.time()) + TTL and hmac.compare_digest(expected,mac.encode('ascii').decode())
-    except (CookieError,KeyError,ValueError,UnicodeError):
-        return False
+ADMIN_PAGE = Path(__file__).resolve().parent / 'assets' / 'admin.html'
 
 
 class AdminRoutes:
@@ -64,10 +32,6 @@ class AdminRoutes:
             return self.send_content(200,'image/webp',raw)
         return self.send_content(200,'application/pdf',raw,extra=[('Content-Disposition','inline; filename="CEFR_namuna.pdf"')])
 
-    def set_session(self, token, age):
-        secure = '; Secure' if self.site_origin().startswith('https://') else ''
-        return [('Set-Cookie',f'{COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={age}{secure}')]
-
     def serve_admin(self):
         path = urlsplit(self.path)
         query = parse_qs(path.query)
@@ -78,35 +42,17 @@ class AdminRoutes:
                 return self.public_sample(val('asset') or ('pdf' if path.path.endswith('.pdf') else 'cover'),val('v') or None)
             if path.path.startswith('/s/'):
                 return self.public_sample('pdf',path.path[3:])
-        credentials = config()
-        if not credentials:
-            return self.admin_error(503,'Admin kirishi hali sozlanmagan.')
         op = val('op','info')
-        if not get:
-            origin = urlsplit(self.headers.get('Origin',''))
-            allowed = {urlsplit(self.site_origin()).netloc, self.headers.get('Host','')}
-            if self.headers.get('X-Admin-Request') != '1' or origin.netloc not in allowed or origin.scheme not in ('http','https'):
-                return self.admin_error(403,'Sahifani yangilab, yana urinib ko‘ring.')
-        if op == 'login' and not get:
-            if self.headers.get_content_type() != 'application/json':
-                return self.admin_error(415,'Kirish so‘rovi noto‘g‘ri.')
-            content = self.read_body(1024)
-            if content is None: return
-            try:
-                password = json.loads(content)['password']
-                if not isinstance(password,str): raise ValueError()
-            except (KeyError,TypeError,ValueError,UnicodeError):
-                return self.admin_error(400,'Parolni kiriting.')
-            if not hmac.compare_digest(hashlib.sha256(password.encode()).hexdigest(),credentials[0]):
-                return self.admin_error(401,'Parol noto‘g‘ri. Qayta urinib ko‘ring.')
-            return self.json_result(200,{'ok':True},self.set_session(session_value(credentials[1]),TTL))
-        if not session_valid(self.headers.get('Cookie',''),credentials[1]):
-            return self.admin_error(401,'Admin paroli bilan kiring.')
-        if op == 'logout' and not get:
-            return self.json_result(200,{'ok':True},self.set_session('',0))
-        if op == 'session' and get:
-            return self.json_result(200, {'ok':True})
         store = self.get_archive()
+        auth = Accounts(store)
+        if get and (op == 'page' or path.path in ('/admin', '/admin.html')):
+            identity = auth.current(self)
+            if not identity or not identity.admin:
+                return self.send_content(303, 'text/plain; charset=utf-8', b'', extra=[('Location', '/')])
+            return self.send_content(200, 'text/html; charset=utf-8', ADMIN_PAGE.read_bytes())
+        if not get and not same_origin(self, 'X-Admin-Request'):
+            return self.admin_error(403, 'Sahifani yangilab, yana urinib ko‘ring.')
+        auth.require(self, admin=True)
         catalog = SampleCatalog(store,self.site_origin())
         if get and op == 'info':
             return self.json_result(200,catalog.current()[0])
@@ -141,6 +87,8 @@ class AdminRoutes:
     def guarded_admin(self):
         try:
             return self.serve_admin()
+        except AccountError as exc:
+            return self.admin_error(exc.status, str(exc))
         except InvalidSample as exc:
             return self.admin_error(422,str(exc))
         except Conflict:
