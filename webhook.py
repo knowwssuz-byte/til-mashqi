@@ -56,15 +56,22 @@ def process_update(update, api, store, bot_id, origin=None):
         return
     namespace = "bot-" + str(bot_id)
     key = f"{namespace}/chats/{chat_id}.json"
-    previous, version = store.read(key)
-    previous = previous or {"last": 0, "draft": None}
-    if number <= previous["last"]:
-        return
-    if previous.get("lease_until", 0) > time.time():
-        raise Conflict()
-    # Different chats may proceed concurrently; the lease serializes a single draft.
-    lock = {**previous, "owner": uuid.uuid4().hex, "lease_until": int(time.time()) + 100}
-    owned = store.put(key, lock, version)
+    # Briefly wait for a concurrent message to commit its draft before re-reading.
+    for wait in (0.06, 0.15, 0.30, None):
+        previous, version = store.read(key)
+        previous = previous or {"last": 0, "draft": None}
+        if number <= previous["last"]:
+            return
+        if previous.get("lease_until", 0) <= time.time():
+            lock = {**previous, "owner": uuid.uuid4().hex, "lease_until": int(time.time()) + 100}
+            try:
+                owned = store.put(key, lock, version)
+                break
+            except Conflict:
+                pass
+        if wait is None:
+            raise Conflict()
+        time.sleep(wait)
     dialog = CloudDialog(store, namespace, previous, api, origin or ("https://" + production_host()), payments)
     try:
         dialog.handle(msg, existing_chat=bool(previous["last"]), account_known=previous.get("wallet",False))

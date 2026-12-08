@@ -50,7 +50,7 @@ async function api(op, options = {}, params = {}) {
   if (!response.ok) {
     let message = 'Aloqa uzildi. Qayta urinib ko‘ring.';
     try { message = (await response.json()).error || message; } catch { /* Generic transport error. */ }
-    if (response.status === 401 && op !== 'login') showLogin(op === 'info' && el('dashboard').hidden ? '' : 'Sessiya tugadi. Qayta kiring.');
+    if (response.status === 401 && op !== 'login') showLogin(op === 'session' && el('dashboard').hidden ? '' : 'Sessiya tugadi. Qayta kiring.');
     const error = new Error(message);
     error.status = response.status;
     throw error;
@@ -63,11 +63,10 @@ function updateInfo(entry) {
   el('current-date').textContent = entry.updated ? `Yangilangan ${formatTime(entry.updated)}` : 'Boshlang‘ich namuna';
   if (!el('sample-panel').hidden) el('current-cover').src = `/namuna.webp?r=${encodeURIComponent(entry.revision)}`;
 }
-async function openPanel() {
-  const entry = await (await api('info')).json();
+async function openPanel(checkSession = true) {
+  if (checkSession) await api('session');
   el('boot').hidden = el('login').hidden = true;
   el('dashboard').hidden = el('logout').hidden = false;
-  updateInfo(entry);
   showTab(({'#namuna':'sample','#tolovlar':'payments','#sozlamalar':'settings'})[location.hash] || 'stats');
 }
 function showTab(tab) {
@@ -81,6 +80,17 @@ function showTab(tab) {
   else if (tab === 'payments') loadPayments();
   else if (tab === 'settings') loadSettings();
   else if (current) updateInfo(current);
+  else loadSampleInfo();
+}
+async function loadSampleInfo() {
+  note('sample-msg', 'Namuna yuklanmoqda…');
+  try {
+    const entry = await (await api('info')).json();
+    if (!el('dashboard').hidden) updateInfo(entry);
+    note('sample-msg');
+  } catch (error) {
+    note('sample-msg', error.message, true);
+  }
 }
 el('tab-settings').onclick = () => showTab('settings');
 el('tab-stats').onclick = () => showTab('stats');
@@ -94,7 +104,7 @@ el('login-form').onsubmit = async event => {
   try {
     await api('login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:el('password').value})});
     el('password').value = '';
-    await openPanel();
+    await openPanel(false);
   } catch (err) { note('login-msg',err.message,true); }
   finally { button.disabled = false; }
 };

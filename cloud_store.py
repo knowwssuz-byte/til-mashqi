@@ -3,9 +3,9 @@ import json
 import os
 import re
 import secrets
-import urllib.error
 import urllib.parse
-import urllib.request
+
+import httpx
 
 from cert_config import KEY_PATTERN, LEGACY_PDF_PREFIX, PDF_PREFIX
 
@@ -18,10 +18,9 @@ class StorageError(RuntimeError):
     pass
 
 
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return None
-
+# Reuse TLS connections within a warm serverless process.
+_HTTP = httpx.Client(timeout=httpx.Timeout(12, connect=5), follow_redirects=False,
+                     limits=httpx.Limits(max_connections=20, max_keepalive_connections=10))
 
 class PrivateStore:
     def __init__(self):
@@ -33,18 +32,14 @@ class PrivateStore:
                         "x-vercel-blob-store-id": parts[3]}
         self.origin = "https://" + parts[3].lower() + ".private.blob.vercel-storage.com/"
         self.control = "https://vercel.com/api/blob"
-        self.http = urllib.request.build_opener(NoRedirect())
 
     def request(self, method, url, extra=None, data=None):
         headers = {**self.headers, **(extra or {})}
-        req = urllib.request.Request(url, data=data, headers=headers, method=method)
         try:
-            with self.http.open(req, timeout=12) as resp:
-                return resp.status, resp.headers, resp.read()
-        except urllib.error.HTTPError as err:
-            with err:
-                return err.code, err.headers, err.read(12_000)
-        except (urllib.error.URLError, TimeoutError) as err:
+            response = _HTTP.request(method, url, headers=headers, content=data)
+            raw = response.content if response.is_success else response.content[:12_000]
+            return response.status_code, response.headers, raw
+        except httpx.TransportError:
             raise StorageError("Private storage is unreachable.") from None
 
     def read_bytes(self, key):

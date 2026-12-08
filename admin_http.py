@@ -192,6 +192,8 @@ class AdminRoutes:
             return self.admin_error(401,'Admin paroli bilan kiring.')
         if op == 'logout' and not get:
             return self.json_result(200,{'ok':True},self.set_session('',0))
+        if op == 'session' and get:
+            return self.json_result(200, {'ok':True})
         store = self.get_archive()
         if op in ('settings','telegram-admin','test-card','payments','tickets','rate','decision','reply','wallet-lookup','wallet-credit'):
             return self.payment_action(Payments(store,self.bot_identity()),op,get)

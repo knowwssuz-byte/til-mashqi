@@ -19,6 +19,9 @@ from report import template_info
 from webhook import process_update
 
 
+_TELEGRAM_HTTP = httpx.Client(timeout=httpx.Timeout(14, connect=6))
+
+
 @lru_cache(maxsize=2)
 def status_for(bucket):
     # Read the deployed source page and its field font during readiness checks.
@@ -79,10 +82,10 @@ class handler(BaseHTTPRequestHandler):
         except (ValueError, UnicodeError):
             return self.reply(400, {"ok": False})
         try:
-            with httpx.Client(timeout=httpx.Timeout(14, connect=6)) as client:
-                api = Telegram(token, client)
-                process_update(data, api, PrivateStore(), token.split(":", 1)[0])
+            api = Telegram(token, _TELEGRAM_HTTP)
+            process_update(data, api, PrivateStore(), token.split(":", 1)[0])
         except Conflict:
+            print("Webhook retry: chat state conflict", flush=True)
             return self.reply(503, {"ok": False})
         except Exception as err:
             # Keep Telegram URLs, credentials, portraits and chat data out of request logs.
