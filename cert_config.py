@@ -12,17 +12,6 @@ LEGACY_PDF_PREFIX = "certificates/v1/"
 PDF_PREFIX = "certificates/v2/"
 EXPORT_PREFIX = "certificates/exports/"
 FILENAME_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,80}\.pdf\Z")
-COMMANDS = [
-    ("start", "🏠 Bosh menyu"),
-    ("yangi", "Sertifikat tayyorlash"), ("namuna", "Namunaviy PDF"),
-    ("ortga", "Oldingi qadam"), ("bekor", "Qoralamani yopish"),
-    ("balans", "Balans va cheklar"),
-    ("tolov", "Telegram Stars bilan hisobni to‘ldirish"), ("taklif", "Shaxsiy taklif havolasi"),
-    ("pdfs", "Sotib olingan PDFlar"), ("oxirgi", "Oxirgi PDFni qayta olish"),
-    ("terms", "To‘lov shartlari"), ("paysupport", "To‘lov bo‘yicha adminga murojaat"),
-    ("id", "Telegram ID raqamim"), ("yordam", "Buyruqlar va foydalanish"),
-]
-
 
 def new_key():
     return secrets.token_urlsafe(24)

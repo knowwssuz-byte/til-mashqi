@@ -1,5 +1,4 @@
 {
-  "buildCommand": "python3 detach_webhook.py",
   "outputDirectory": "public",
   "functions": {
     "api/certificate.py": {
