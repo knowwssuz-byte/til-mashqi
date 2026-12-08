@@ -106,6 +106,19 @@ class AdminRoutes:
             if not isinstance(data,dict): raise ValueError()
         except (ValueError,UnicodeError):
             return self.admin_error(400,'So‘rovni tekshirib, qayta urining.')
+        if op in ('wallet-lookup', 'wallet-credit'):
+            uid = data.get('uid')
+            if not isinstance(uid, str) or not re.fullmatch(r'[0-9]{1,16}', uid):
+                return self.admin_error(422,'Telegram ID raqamini kiriting.')
+            uid = int(uid)
+            if op == 'wallet-credit':
+                account = payments.wallet.manual_credit(uid, data.get('request_id'),
+                                                        data.get('amount'), data.get('reason'))
+            else:
+                account = payments.wallet.account(uid)
+            history = sorted((row for row in account['entries'].values() if row['kind'] == 'admin_credit'),
+                             key=lambda row: row['at'], reverse=True)[:10]
+            return self.json_result(200, {'uid':str(uid), 'balance':account['balance'], 'credits':history})
         if op == 'telegram-admin':
             if 'admin_id' not in data or 'previous_admin_id' not in data:
                 return self.admin_error(400,'Admin ID maydoni yetishmayapti. Sahifani yangilang.')
@@ -180,7 +193,7 @@ class AdminRoutes:
         if op == 'logout' and not get:
             return self.json_result(200,{'ok':True},self.set_session('',0))
         store = self.get_archive()
-        if op in ('settings','telegram-admin','test-card','payments','tickets','rate','decision','reply'):
+        if op in ('settings','telegram-admin','test-card','payments','tickets','rate','decision','reply','wallet-lookup','wallet-credit'):
             return self.payment_action(Payments(store,self.bot_identity()),op,get)
         catalog = SampleCatalog(store,self.site_origin())
         if get and op == 'stats':

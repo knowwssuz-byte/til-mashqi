@@ -34,6 +34,9 @@ function showLogin(message) {
   receiptsCache = [];
   el('receipts').replaceChildren();
   el('tickets').replaceChildren();
+  clearWalletView();
+  el('wallet-form').reset();
+  note('wallet-status');
   current = null;
   resetFile(true);
   el('boot').hidden = el('dashboard').hidden = el('logout').hidden = true;
@@ -292,6 +295,69 @@ setInterval(()=>{
      ![...el('tickets').querySelectorAll('textarea')].some(input=>input.value))
     loadPayments();
 },30000);
+let walletUser = null;
+let pendingCredit = null;
+let walletBusy = false;
+function clearWalletView() {
+  walletUser = null;
+  el('wallet-credit-fields').hidden = true;
+  el('wallet-history').hidden = true;
+  el('wallet-history').replaceChildren();
+  el('wallet-balance').textContent = '';
+}
+el('wallet-id').addEventListener('input', clearWalletView);
+el('wallet-form').onsubmit = async event => {
+  event.preventDefault();
+  if (walletBusy) return;
+  const uid = el('wallet-id').value.trim();
+  const credit = event.submitter?.id === 'wallet-credit';
+  const fields = el('wallet-credit-fields');
+  const amount = el('wallet-amount');
+  const reason = el('wallet-reason');
+  if (credit && (walletUser !== uid || !amount.reportValidity() || !reason.reportValidity() ||
+      !amount.value || reason.value.trim().length < 3)) {
+    note('wallet-status', 'Summani va sababni kiriting.', true);
+    return;
+  }
+  let body = {uid};
+  if (credit) {
+    body = {uid, amount: amount.valueAsNumber, reason: reason.value.trim()};
+    const signature = JSON.stringify(body);
+    if (pendingCredit?.signature !== signature) {
+      if (!window.confirm(uid + ' hisobiga ' + count.format(body.amount) + ' so‘m qo‘shilsinmi?')) return;
+      pendingCredit = {signature, id: crypto.randomUUID()};
+    }
+    body.request_id = pendingCredit.id;
+  } else {
+    clearWalletView();
+  }
+  walletBusy = true;
+  el('wallet-id').disabled = el('wallet-lookup').disabled = fields.disabled = true;
+  note('wallet-status', credit ? 'Balans yangilanmoqda…' : 'Hisob tekshirilmoqda…');
+  try {
+    const response = await api(credit ? 'wallet-credit' : 'wallet-lookup', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+    });
+    const data = await response.json();
+    walletUser = data.uid;
+    fields.hidden = false;
+    el('wallet-balance').textContent = 'Balans · ' + count.format(data.balance) + ' so‘m';
+    const history = el('wallet-history');
+    history.replaceChildren(...data.credits.map(row =>
+      node('li', '+' + count.format(row.amount) + ' so‘m · ' + row.reason + ' · ' + formatTime(row.at))));
+    history.hidden = !data.credits.length;
+    if (credit) {
+      pendingCredit = null;
+      amount.value = reason.value = '';
+    }
+    note('wallet-status', credit ? 'Balans yangilandi.' : '');
+  } catch (error) {
+    note('wallet-status', error.message, true);
+  } finally {
+    walletBusy = false;
+    el('wallet-id').disabled = el('wallet-lookup').disabled = fields.disabled = false;
+  }
+};
 const settingsFields = ['admin-controls','rate-controls','test-card-controls'];
 
 function showAdminId(uid) {

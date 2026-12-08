@@ -7,6 +7,19 @@
 <div class="chartcard"><div class="chart-head"><h3>Tayyorlangan PDFlar</h3><span id="range" class="hint"></span></div><p id="empty-chart" class="hint chart-empty" hidden>Bu davrda PDF tayyorlanmagan.</p><div id="chart" class="chart" aria-hidden="true"></div><div class="chart-labels"><span id="chart-start"></span><span id="chart-end"></span></div><details id="chart-details"><summary>Kunlik sonlarni ko‘rish</summary><table><thead><tr><th scope="col">Sana</th><th scope="col">PDF soni</th></tr></thead><tbody id="days"></tbody></table></details></div><p id="stats-msg" class="status" role="status"></p></section>
 <section id="payments-panel" aria-labelledby="payments-title" hidden>
 <div class="section-head"><div><h2 id="payments-title">Telegram cheklari</h2><p class="hint">Chekni tasdiqlasangiz, undagi summa foydalanuvchi balansiga yoziladi.</p></div><button id="payments-refresh" class="smallbtn">↻ Yangilash</button></div>
+<form id="wallet-form" class="upload-card">
+<h3>Foydalanuvchi balansi</h3>
+<label for="wallet-id">Telegram ID</label><input id="wallet-id" inputmode="numeric" pattern="[0-9]{1,16}" maxlength="16" required>
+<button id="wallet-lookup" type="submit" class="smallbtn">Balansni tekshirish</button>
+<p id="wallet-balance" class="hint" aria-live="polite"></p>
+<fieldset id="wallet-credit-fields" hidden>
+<legend>Bonus yoki kompensatsiya</legend>
+<label for="wallet-amount">Summa (so‘m)</label><input id="wallet-amount" type="number" min="1" max="10000000" step="1">
+<label for="wallet-reason">Sabab</label><input id="wallet-reason" minlength="3" maxlength="160">
+<button id="wallet-credit" class="btn primary" type="submit">Balansga qo‘shish</button>
+</fieldset>
+<p id="wallet-status" class="status" role="status"></p><ul id="wallet-history" hidden></ul>
+</form>
 <div class="receipts-list"><div class="pay-filters seg" aria-label="Chek holati"><button id="show-pending" aria-pressed="true">Kutilmoqda</button><button id="show-history" aria-pressed="false">Yakunlangan</button></div>
 <p id="pay-status" class="status" aria-live="polite"></p><div id="receipts"></div></div>
 

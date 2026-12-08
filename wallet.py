@@ -111,6 +111,31 @@ class Wallet:
     def summary(self, uid):
         return self._reward(uid, self.account(uid))
 
+    def manual_credit(self, uid, request_id, amount, reason):
+        if not isinstance(request_id, str) or not re.fullmatch(r'[a-f0-9-]{36}', request_id):
+            raise WalletError('Amal identifikatori noto‘g‘ri.')
+        if type(amount) is not int or not 1 <= amount <= 10_000_000:
+            raise WalletError('Summani 1 dan 10 000 000 so‘mgacha kiriting.')
+        if not isinstance(reason, str) or not 3 <= len(reason.strip()) <= 160:
+            raise WalletError('Sababni 3–160 belgi bilan yozing.')
+        reason = reason.strip()
+        key = 'admin-credit:' + request_id
+
+        def post(account):
+            if account is None:
+                raise WalletError('Hisob topilmadi. Foydalanuvchi avval botni ishga tushirsin.')
+            entries = account['entries']
+            previous = entries.get(key)
+            if previous:
+                if previous['amount'] != amount or previous['reason'] != reason:
+                    raise WalletError('Bu amal boshqa summa yoki sabab bilan yozilgan.')
+                return account
+            entry = dict(kind='admin_credit', amount=amount, reason=reason, at=now())
+            return dict(account, balance=account['balance'] + amount, entries={**entries, key:entry})
+
+        account = change(self.store, self.path(uid), post)
+        return account
+
     def deposit(self, uid, receipt, amount):
         if type(amount) is not int or amount <= 0:
             raise WalletError('To‘lov summasi noto‘g‘ri.')
