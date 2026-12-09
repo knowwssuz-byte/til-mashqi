@@ -137,7 +137,7 @@ class Wallets:
             'recipient': '' if telegram else state['settings']['recipient'],
             'balance': wallet['balance'] + wallet.get('bonus', 0),
             'bonus': max(0, wallet.get('bonus', 0)),
-            'payoutRate': payout_rate() if telegram else 0,
+            'payoutRate': payout_rate() if telegram else 1,
             'starDisplayRate': state['settings'].get('starDisplayRate', 0) if telegram else 0,
             'withdrawals': [{key: request[key] for key in ('amount', 'status', 'at')}
                             for request in sorted(withdrawals, key=lambda item: item['at'], reverse=True)[:20]],
@@ -170,7 +170,7 @@ class Wallets:
         recent = [item for item in transfers if item['status'] != 'pending'][:20]
         return {'requests': [*pending, *recent], 'pending': len(pending)}
 
-    def request_topup(self, login, payload):
+    def request_topup(self, login, payload, receipt, referrer):
         request_id = validate_id(payload.get('id'))
         units = amount(payload.get('amount'))
         reference = clean_text(payload.get('reference'), 72)
@@ -181,7 +181,7 @@ class Wallets:
         def submit(state):
             previous = state['topups'].get(request_id)
             if previous:
-                if (previous['login'], previous['amount'], previous['reference']) == (login, units, reference):
+                if (previous['login'], previous['amount'], previous['reference'], previous.get('receipt')) == (login, units, reference, receipt):
                     return False, previous
                 raise AccountError(409, 'So‘rov o‘zgargan. Formani qayta yuboring.')
             card = state['settings']['card']
@@ -195,11 +195,16 @@ class Wallets:
             record = {
                 'id': request_id, 'login': login, 'amount': units,
                 'reference': reference, 'cardTail': card[-4:], 'status': 'pending', 'at': stamp,
+                'receipt': receipt, 'referrer': referrer,
             }
             state['topups'][request_id] = record
             return True, record
 
         return self.update(submit)
+
+    def topup_receipt(self, request_id):
+        request = self.read()['topups'].get(validate_id(request_id))
+        return request.get('receipt') if request else None
 
     def decide_topup(self, payload):
         request_id = validate_id(payload.get('id'))
@@ -223,6 +228,12 @@ class Wallets:
                     raise AccountError(409, 'Bu tranzaksiya uchun balans allaqachon to‘ldirilgan.')
                 wallet = state['wallets'].setdefault(request['login'], empty_wallet())
                 add_funds(wallet, request['amount'])
+                sponsor = request.get('referrer')
+                bonus = request['amount'] * 30 // 100
+                if sponsor and sponsor != request['login'] and bonus:
+                    other = state['wallets'].setdefault(sponsor, empty_wallet())
+                    other['bonus'] = other.get('bonus', 0) + bonus
+                    other['credits'][request_id] = {'amount': bonus, 'kind': 'referral', 'at': stamp}
                 state['approvedTransfers'][reference_key] = request_id
             request.update(status=decision, decidedAt=stamp)
             return True, request

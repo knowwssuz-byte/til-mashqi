@@ -157,3 +157,7 @@ body.winter { background-color: #e8f4fd; }
 @media (prefers-reduced-motion: reduce) {
   .boot-progress::after { animation: none; width: 100%; }
 }
+.feature-logo { display: block; flex-shrink: 0; object-fit: contain; filter: drop-shadow(0 5px 9px #195d4835); }
+.referral-hero .feature-logo { margin-bottom: 9px; }
+#topup-receipt { display: block; width: 100%; min-width: 0; }
+#topup-receipt::file-selector-button { min-height: 34px; margin-right: 7px; border: 1px solid var(--line); border-radius: 9px; background: #e8f6ef; color: var(--green-dark); }

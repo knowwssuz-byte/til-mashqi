@@ -198,12 +198,17 @@ class Accounts:
         if operation == 'login':
             self._limit('login', login, 10)
 
-    def register(self, login, password):
+    def register(self, login, password, referral=None):
         if login == ADMIN or self.exists(login):
             raise AccountError(409, 'Bu login band. Boshqa login tanlang.')
+        if not isinstance(referral, str) or not USERNAME.fullmatch(referral) or referral in (login, ADMIN):
+            referral = None
+        if referral and not self.exists(referral):
+            referral = None
         epoch = secrets.token_hex(16)
         try:
-            self.store.put(user_path(login), {'password': hash_password(password), 'epoch': epoch})
+            self.store.put(user_path(login), {'password': hash_password(password), 'epoch': epoch,
+                                              'referrer': referral})
         except Conflict:
             raise AccountError(409, 'Bu login band. Boshqa login tanlang.') from None
         return self._issue(Identity(login, epoch))

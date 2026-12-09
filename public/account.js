@@ -4,7 +4,9 @@ const views = {home: el('catalog'), cefr: el('cefr-view'), profile: el('profile-
 const titles = {home: 'catalog-title', cefr: 'cefr-title', profile: 'profile-title', referral: 'referral-title'};
 const telegramApp = window.Telegram?.WebApp;
 const inTelegram = Boolean(telegramApp?.initData);
-const invite = new URLSearchParams(location.search).get('invite');
+const params = new URLSearchParams(location.search);
+const invite = params.get('invite');
+const webReferral = params.get('ref');
 const dialog = el('wallet-dialog');
 const authForm = el('auth-form');
 const password = el('login-password');
@@ -20,7 +22,7 @@ function route(focus = false) {
   const requested = location.hash.slice(1);
   el('legacy-auth').hidden = inTelegram;
   el('telegram-launch').hidden = inTelegram;
-  const target = requested === 'ielts' ? 'cefr' : requested === 'referral' && !account?.telegram ? 'home' : requested;
+  const target = requested === 'ielts' ? 'cefr' : requested === 'referral' && (!account || account.role === 'admin') ? 'home' : requested;
   const segment = Object.hasOwn(views, target) ? target : 'home';
   el('app-boot').hidden = initialized;
   el('auth-view').hidden = !initialized || Boolean(account);
@@ -53,7 +55,7 @@ function setAccount(next) {
   const label = account.telegram ? 'Telegram · ' + account.login.slice(3) : account.login;
   el('profile-login').textContent = label;
   el('profile-username').textContent = label;
-  el('referral-profile').hidden = el('nav-referral').hidden = el('mobile-referral').hidden = !account.telegram;
+  el('referral-profile').hidden = el('nav-referral').hidden = el('mobile-referral').hidden = account.role === 'admin';
   el('sign-out').hidden = Boolean(account.telegram);
   el('admin-link').hidden = account.role !== 'admin';
   el('password-form').hidden = account.role === 'admin' || account.telegram;
@@ -131,6 +133,10 @@ async function initialize() {
       else setAccount((await balanceApi('telegram', {initData: telegramApp.initData, invite})).account);
     } else {
       await syncAccount();
+      if (webReferral && !account) {
+        el('legacy-auth').open = true;
+        authMode(true);
+      }
     }
     initialized = true;
     route();
@@ -171,6 +177,7 @@ authForm.addEventListener('submit', event => {
   whileBusy(event.submitter, async () => {
     note(el('auth-status'), registering ? 'Hisob yaratilmoqda…' : 'Kirish tekshirilmoqda…');
     const fields = Object.fromEntries(new FormData(authForm));
+    if (registering && webReferral) fields.referral = webReferral;
     el('auth-toggle').disabled = true;
     try {
       const result = await balanceApi(registering ? 'register' : 'login', fields);
@@ -309,17 +316,35 @@ for (const option of amounts) {
   });
 }
 
+function readReceipt(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = () => reject(new Error('Chek fayli ochilmadi.'));
+    reader.readAsDataURL(file);
+  });
+}
+
 topupForm.addEventListener('submit', event => {
   event.preventDefault();
   if (!wallet?.card) return;
+  const card = wallet.card;
   const amount = el('topup-amount').valueAsNumber;
   const reference = el('topup-reference').value.trim();
-  const key = JSON.stringify([wallet.card, amount, reference]);
-  if (topupDraft?.key !== key) topupDraft = {key, id: requestId()};
+  const file = el('topup-receipt').files[0];
+  if (!file || file.size > 1_500_000) {
+    note(el('topup-status'), '1,5 MB gacha chek rasmini tanlang.', true);
+    return;
+  }
+  const key = JSON.stringify([card, amount, reference]);
+  if (topupDraft?.key !== key || topupDraft.file !== file) topupDraft = {key, file, id: requestId()};
+  const draft = topupDraft;
   whileBusy(event.submitter, async () => {
     note(el('topup-status'), 'Yuborilmoqda…');
     try {
-      await balanceApi('topup', {id: topupDraft.id, card: wallet.card, amount, reference});
+      const receipt = await readReceipt(file);
+      if (topupDraft !== draft) return;
+      await balanceApi('topup', {id: draft.id, card, amount, reference, receipt});
       topupForm.reset();
       topupDraft = undefined;
       note(el('topup-status'), 'So‘rov yuborildi. Tasdiqlangach, summa balansda ko‘rinadi.');
@@ -355,11 +380,14 @@ function showReferral(data) {
   el('payout-form').hidden = !data.payoutRate;
   el('payout-unavailable').hidden = Boolean(data.payoutRate);
   el('payout-unavailable').textContent = 'Bonus yechish kursi hali sozlanmagan.';
+  el('payout-rate').hidden = !data.telegram;
   el('payout-rate').textContent = 'Yechish kursi · 1 ⭐ = ' + money(data.payoutRate);
+  el('payout-amount-label').textContent = data.telegram ? 'Bonus summasi, ⭐' : 'Bonus summasi, so‘m';
+  el('payout-amount').step = data.telegram ? '.01' : '1';
   el('payout-history').replaceChildren(...data.withdrawals.map(request => {
     const row = document.createElement('li');
     const state = {pending: 'Tekshiruvda', paid: 'To‘landi', rejected: 'Rad etildi'}[request.status];
-    row.textContent = shortDate(request.at) + ' · ' + starsAmount(request.amount) + ' · ' + state;
+    row.textContent = shortDate(request.at) + ' · ' + (data.telegram ? starsAmount(request.amount) : money(request.amount)) + ' · ' + state;
     return row;
   }));
 }
@@ -410,7 +438,7 @@ let payoutDraft;
 el('payout-form').addEventListener('submit', event => {
   event.preventDefault();
   const status = el('payout-status');
-  const units = Math.round(el('payout-amount').valueAsNumber * 100);
+  const units = Math.round(el('payout-amount').valueAsNumber * (account.telegram ? 100 : 1));
   const card = el('payout-card').value;
   const signature = JSON.stringify([units, card]);
   if (payoutDraft?.signature !== signature) payoutDraft = {signature, id: requestId()};

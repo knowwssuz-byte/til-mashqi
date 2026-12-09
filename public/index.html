@@ -11,9 +11,9 @@
   <link rel="stylesheet" href="/freeget.css?v=1">
   <link rel="stylesheet" href="/practice.css?v=portrait-1">
   <link rel="stylesheet" href="/account.css?v=1">
-  <link rel="stylesheet" href="/app-refresh.css?v=referral1">
+  <link rel="stylesheet" href="/app-refresh.css?v=receipt1">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="/practice.js?v=referral1" type="module"></script>
+  <script src="/practice.js?v=receipt1" type="module"></script>
 </head>
 <body>
 <div id="snowfall" class="snowfall" aria-hidden="true" hidden></div>
@@ -84,7 +84,8 @@
   <section id="profile-view" class="profile-view" aria-labelledby="profile-title" hidden>
     <div class="section-nav"><a href="#home"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#arrow-left"></use></svg> Barcha bo‘limlar</a></div>
     <div class="profile-banner glass">
-      <span id="profile-avatar" class="avatar profile-avatar" aria-hidden="true"></span>
+      <img class="feature-logo profile-logo" src="/icons/profile-glass.webp" width="58" height="58" alt="">
+      <span hidden id="profile-avatar" class="avatar profile-avatar" aria-hidden="true"></span>
       <div><h1 id="profile-title" tabindex="-1">Profil</h1><p id="profile-login"></p></div>
       <button id="sign-out" class="secondary" type="button"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#log-out"></use></svg> Chiqish</button>
     </div>
@@ -275,8 +276,8 @@
   <section id="referral-view" class="profile-view" aria-labelledby="referral-title" hidden>
     <div class="section-nav"><a href="#home">← Barcha bo‘limlar</a></div>
     <header class="referral-hero glass">
-      <div><h1 id="referral-title" tabindex="-1">Referral</h1>
-      <p>Taklif qilgan odamingizning tasdiqlangan Stars to‘lovidan 30% bonus oling.</p></div>
+      <div><img class="feature-logo" src="/icons/referral-glass.webp" width="68" height="68" alt=""><h1 id="referral-title" tabindex="-1">Referral</h1>
+      <p>Taklif qilgan odamingizning tasdiqlangan to‘lovidan 30% bonus oling.</p></div>
       <div class="referral-summary"><span>Yechish mumkin bo‘lgan bonus</span><strong id="referral-total">—</strong></div>
     </header>
     <p id="referral-load" class="account-status" role="status"></p>
@@ -293,7 +294,7 @@
         <p id="payout-unavailable" class="field-hint">Yechish shartlari yuklanmoqda…</p>
       <form id="payout-form" class="account-form" hidden>
         <p id="payout-rate" class="field-hint"></p>
-        <label for="payout-amount">Bonus summasi, ⭐</label>
+        <label id="payout-amount-label" for="payout-amount">Bonus summasi</label>
         <input id="payout-amount" type="number" min="1" max="1000000" step=".01" inputmode="decimal" required>
         <label for="payout-card">Pul tushadigan karta raqami</label>
         <input id="payout-card" type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]{16}" maxlength="16" required>
@@ -308,8 +309,8 @@
 <nav id="mobile-nav" class="mobile-nav" aria-label="Mobil menyu" hidden>
   <a href="#home"><svg aria-hidden="true"><use href="/icons/ui.svg#file-check"></use></svg> Bo‘limlar</a>
   <button id="mobile-wallet" type="button" aria-haspopup="dialog"><img src="/icons/wallet.png" alt="" width="24" height="24"> Balans</button>
-  <a id="mobile-referral" href="#referral" hidden><svg aria-hidden="true"><use href="/icons/ui.svg#arrow-up-right"></use></svg> Referral</a>
-  <a href="#profile"><span id="mobile-avatar" class="avatar" aria-hidden="true"></span> Profil</a>
+  <a id="mobile-referral" href="#referral" hidden><img class="feature-logo" src="/icons/referral-glass.webp" width="26" height="26" alt=""> Referral</a>
+  <a href="#profile"><img class="feature-logo" src="/icons/profile-glass.webp" width="26" height="26" alt=""><span id="mobile-avatar" hidden aria-hidden="true"></span> Profil</a>
 </nav>
 <button id="snow-toggle" class="snow-toggle" type="button" aria-pressed="true" aria-label="Qor animatsiyasi" hidden>❄</button>
 
@@ -361,7 +362,7 @@
       </div>
       <ol class="wallet-steps">
         <li>Bank ilovasida kartaga pul o‘tkazing.</li>
-        <li>Summani va chekdagi tranzaksiya raqamini kiriting.</li>
+        <li>Summani, tranzaksiya raqamini va chek rasmini yuboring.</li>
         <li>Tasdiq holatini quyidagi amallar ro‘yxatidan ko‘ring.</li>
       </ol>
       <form id="topup-form" class="account-form">
@@ -374,6 +375,9 @@
         </div>
         <label for="topup-reference">Tranzaksiya raqami</label>
         <input id="topup-reference" name="reference" autocapitalize="characters" autocomplete="off" minlength="4" maxlength="72" required>
+        <label for="topup-receipt">To‘lov cheki rasmi</label>
+        <input id="topup-receipt" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="receipt-help" required>
+        <small id="receipt-help" class="field-hint">PNG, JPG yoki WebP · 1,5 MB gacha</small>
         <button class="primary spaced-button" type="submit">Tekshiruvga yuborish</button>
         <p id="topup-status" class="account-status" role="status"></p>
       </form>
