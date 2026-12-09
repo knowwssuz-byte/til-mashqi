@@ -161,3 +161,40 @@ body.winter { background-color: #e8f4fd; }
 .referral-hero .feature-logo { margin-bottom: 9px; }
 #topup-receipt { display: block; width: 100%; min-width: 0; }
 #topup-receipt::file-selector-button { min-height: 34px; margin-right: 7px; border: 1px solid var(--line); border-radius: 9px; background: #e8f6ef; color: var(--green-dark); }
+
+.catalog-grid, .profile-grid, .workspace, .finance-grid {
+  gap: clamp(18px, 2.25vw, 30px);
+}
+.catalog-grid { perspective: none; padding-block: 2px 18px; }
+.catalog-heading { margin-bottom: 17px; }
+.course-card {
+  padding: 14px;
+  gap: 14px;
+  transform: none;
+  border-color: #fff;
+  box-shadow: 0 8px 21px #173f4512, inset 0 1px 1px #fff;
+}
+.course-card:hover, .course-card:focus-visible {
+  box-shadow: 0 12px 26px #173f4520, inset 0 1px 1px #fff;
+}
+.profile-banner + .profile-grid, .referral-hero + .profile-grid { margin-top: 18px; }
+.profile-card, .finance-grid .control-card { min-width: 0; }
+.admin-main .request-card { margin-top: 22px; }
+.wallet-details { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.wallet-details > div, .wallet-details > div:last-child {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid #e0eae9;
+  border-radius: 12px;
+  background: #f4faf9;
+}
+.wallet-details dd { text-align: left; overflow-wrap: anywhere; }
+.transfer-section, .wallet-activity { margin-top: 22px; }
+@media (max-width: 780px) {
+  .catalog-grid, .profile-grid, .workspace, .finance-grid { gap: 17px; }
+  .course-card { padding: 10px; gap: 12px; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .course-card:hover { translate: 0 -3px; }
+}

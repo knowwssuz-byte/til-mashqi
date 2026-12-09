@@ -67,16 +67,22 @@ def payout_rate():
     return int(value) if re.fullmatch(r'[0-9]{1,7}', value) else 0
 
 
-def telegram_prices():
+def telegram_prices(settings=None):
     def setting(key):
         value = os.environ.get(key, '')
         return int(value) if re.fullmatch(r'[0-9]{1,6}', value) else None
-    return setting('TELEGRAM_CEFR_STARS'), setting('TELEGRAM_IELTS_STARS')
+    settings = settings or {}
+    return (settings.get('telegramCefrStars', setting('TELEGRAM_CEFR_STARS')),
+            settings.get('telegramIeltsStars', setting('TELEGRAM_IELTS_STARS')))
+
+
+def payment_support(settings):
+    return settings.get('telegramPaymentSupport', os.environ.get('TELEGRAM_PAYMENT_SUPPORT', ''))
 
 
 def exam_prices(settings, login):
     if login.startswith('tg:'):
-        return tuple(None if rate is None else rate * 100 for rate in telegram_prices())
+        return tuple(None if rate is None else rate * 100 for rate in telegram_prices(settings))
     return settings['price'], with_exam_prices(settings)['ieltsPrice']
 
 
@@ -133,6 +139,7 @@ class Wallets:
         } for request in state['topups'].values() if request['login'] == identity.login]
         return {
             'price': price, 'ieltsPrice': ielts_price, 'telegram': telegram,
+            'starTopupAvailable': telegram and bool(payment_support(state['settings'])) and any(rate for rate in (price, ielts_price)),
             'card': '' if telegram else state['settings']['card'],
             'recipient': '' if telegram else state['settings']['recipient'],
             'balance': wallet['balance'] + wallet.get('bonus', 0),
@@ -145,7 +152,10 @@ class Wallets:
         }
 
     def settings(self):
-        return with_exam_prices(self.read()['settings'])
+        settings = with_exam_prices(self.read()['settings'])
+        cefr, ielts = telegram_prices(settings)
+        return {**settings, 'telegramCefrStars': cefr, 'telegramIeltsStars': ielts,
+                'telegramPaymentSupport': payment_support(settings)}
 
     def set_settings(self, payload):
         price = amount(payload.get('price'), allow_zero=True)
@@ -159,6 +169,19 @@ class Wallets:
         def save(state):
             display_rate = payload.get('starDisplayRate', state['settings'].get('starDisplayRate', 0))
             next_settings = {**settings, 'starDisplayRate': amount(display_rate, allow_zero=True)}
+            for key in ('telegramCefrStars', 'telegramIeltsStars'):
+                if key in payload:
+                    price_stars = payload[key]
+                    if price_stars is not None and (type(price_stars) is not int or not 0 <= price_stars <= 1000):
+                        raise AccountError(400, 'Stars narxi 0–1000 oralig‘ida bo‘lsin.')
+                    next_settings[key] = price_stars
+                elif key in state['settings']:
+                    next_settings[key] = state['settings'][key]
+            support = payload.get('telegramPaymentSupport', payment_support(state['settings']))
+            support = clean_text(support, 160)
+            if support and not re.fullmatch(r'@[A-Za-z][A-Za-z0-9_]{4,31}', support):
+                raise AccountError(400, 'To‘lov uchun yordam kontaktini @login shaklida kiriting.')
+            next_settings['telegramPaymentSupport'] = support
             state['settings'] = next_settings
             return True, next_settings
 

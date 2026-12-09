@@ -28,6 +28,9 @@ async function loadSettings() {
     el('setting-price').value = settings.price;
     el('setting-ielts-price').value = settings.ieltsPrice ?? settings.price;
     el('setting-star-display').value = settings.starDisplayRate ?? 0;
+    el('setting-stars-cefr').value = settings.telegramCefrStars ?? '';
+    el('setting-stars-ielts').value = settings.telegramIeltsStars ?? '';
+    el('setting-stars-support').value = settings.telegramPaymentSupport ?? '';
     el('setting-card').value = settings.card;
     el('setting-recipient').value = settings.recipient;
     el('settings-form').querySelector('button').disabled = false;
@@ -43,6 +46,9 @@ el('settings-form').addEventListener('submit', event => {
         price: el('setting-price').valueAsNumber,
         ieltsPrice: el('setting-ielts-price').valueAsNumber,
         starDisplayRate: el('setting-star-display').valueAsNumber,
+        telegramCefrStars: el('setting-stars-cefr').value === '' ? null : el('setting-stars-cefr').valueAsNumber,
+        telegramIeltsStars: el('setting-stars-ielts').value === '' ? null : el('setting-stars-ielts').valueAsNumber,
+        telegramPaymentSupport: el('setting-stars-support').value.trim(),
         card: el('setting-card').value,
         recipient: el('setting-recipient').value,
       });

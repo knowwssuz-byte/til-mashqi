@@ -11,6 +11,16 @@ def invoice_fields(payer, payload, currency, stars):
     return f'tg:{payer}'
 
 
+def invoice_status(state, login, reference):
+    if not isinstance(reference, str) or not re.fullmatch(r'[a-f0-9]{24}', reference):
+        raise AccountError(400, 'To‘lov raqami noto‘g‘ri.')
+    receipts = [record for record in state.get('starPayments', {}).values()
+                if record['login'] == login and record['payload'].endswith(':' + reference)]
+    if any(not record['refunded'] for record in receipts):
+        return 'paid'
+    return 'refunded' if receipts else 'pending'
+
+
 class Stars:
     def __init__(self, wallets):
         self.wallets = wallets
