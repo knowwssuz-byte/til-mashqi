@@ -165,9 +165,15 @@ fieldset .field-grid { margin-top: 7px; }
 .portrait-field { border: 1px dashed #9ec9b7; border-radius: 12px; background: #f2fcf6b0; padding: 11px; min-width: 0; }
 .inline-label { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 .inline-label svg { color: var(--green); }
-.portrait-field input { padding: 2px; min-height: 37px; margin-bottom: 4px; border: 0; background: transparent; font-size: .84rem; }
+.portrait-field input[type=file] { padding: 2px; min-height: 37px; margin-bottom: 4px; border: 0; background: transparent; font-size: .84rem; }
 .portrait-field input::file-selector-button { border: 0; padding: 8px; border-radius: 8px; margin-right: 8px; background: #dff2e8; color: var(--ink); cursor: pointer; }
-#portrait-preview { display: block; margin-top: 9px; object-fit: cover; border-radius: 8px; }
+.portrait-field small.bad { color: #9e3029; }
+.portrait-editor { display: grid; grid-template-columns: minmax(72px, 105px) minmax(0, 1fr); align-items: center; gap: 12px; margin-top: 10px; }
+#portrait-preview { display: block; width: 100%; height: auto; border-radius: 8px; outline: 1px solid #9ec9b7; }
+.portrait-settings label { font-size: .76rem; }
+.portrait-settings input { min-height: 24px; padding: 0; margin: 0 0 2px; accent-color: var(--green); }
+.portrait-settings input:disabled { opacity: .45; }
+.portrait-remove { display: inline-block; margin-top: 9px; padding: 6px 0; border: 0; background: transparent; color: var(--green); font-size: .77rem; font-weight: 750; text-decoration: underline; cursor: pointer; }
 #calculate { justify-content: space-between; width: 100%; min-height: 54px; }
 .results { scroll-margin-top: 76px; }
 .result-person { margin: -5px 0 0; color: var(--muted); overflow-wrap: anywhere; }

@@ -9,9 +9,9 @@
   <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
   <link rel="alternate icon" href="/brand/favicon.ico">
   <link rel="stylesheet" href="/freeget.css?v=1">
-  <link rel="stylesheet" href="/practice.css?v=accounts">
+  <link rel="stylesheet" href="/practice.css?v=portrait-1">
   <link rel="stylesheet" href="/account.css?v=1">
-  <script src="/practice.js?v=accounts-2" type="module"></script>
+  <script src="/practice.js?v=portrait-1" type="module"></script>
 </head>
 <body>
 <header class="site-header">
@@ -180,9 +180,18 @@
           <label>Boshlanish sanasi<input name="issued" type="date" min="1900-01-01" max="2097-12-31" required></label>
           <div class="portrait-field">
             <label for="portrait" class="inline-label"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#upload"></use></svg> Portret surat <span class="optional-label">ixtiyoriy</span></label>
-            <input id="portrait" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="portrait-help">
+            <input id="portrait" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp,.heic,.heif" aria-describedby="portrait-help portrait-status">
             <small id="portrait-help">JPG, PNG yoki WebP · 10 MB gacha</small>
-            <img id="portrait-preview" alt="Yuklangan portret" width="66" height="85" hidden>
+            <small id="portrait-status" role="status" hidden></small>
+            <div id="portrait-editor" class="portrait-editor" hidden>
+              <canvas id="portrait-preview" width="450" height="579" role="img" aria-label="Sertifikatga tushadigan surat"></canvas>
+              <div class="portrait-settings">
+                <label>Kattalashtirish<input id="portrait-zoom" type="range" min="0" max="200" value="100"></label>
+                <label>Chap–o‘ng<input id="portrait-x" type="range" min="0" max="100" value="50"></label>
+                <label>Yuqori–past<input id="portrait-y" type="range" min="0" max="100" value="40"></label>
+              </div>
+            </div>
+            <button id="portrait-remove" class="portrait-remove" type="button" hidden>Suratni olib tashlash</button>
           </div>
         </div>
         <fieldset>

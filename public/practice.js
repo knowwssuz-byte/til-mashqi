@@ -7,6 +7,12 @@ const results = document.getElementById('results');
 const statusText = document.getElementById('status');
 const portraitInput = document.getElementById('portrait');
 const portraitPreview = document.getElementById('portrait-preview');
+const portraitEditor = document.getElementById('portrait-editor');
+const portraitStatus = document.getElementById('portrait-status');
+const portraitRemove = document.getElementById('portrait-remove');
+const portraitZoom = document.getElementById('portrait-zoom');
+const portraitX = document.getElementById('portrait-x');
+const portraitY = document.getElementById('portrait-y');
 const passportInput = document.getElementById('passport');
 const validity = document.getElementById('validity');
 const summary = document.getElementById('summary');
@@ -22,60 +28,95 @@ const previewDialog = document.getElementById('preview-dialog');
 const zoomImage = document.getElementById('zoom-image');
 const addBalance = document.getElementById('add-balance');
 const skills = ['listening', 'reading', 'writing', 'speaking'];
-let previewUrl;
+let portraitImage;
 let activeRequest;
 let documentUrls;
 let lastOrder;
 
-portraitInput.addEventListener('change', () => {
-  if (previewUrl) URL.revokeObjectURL(previewUrl);
+function setPortraitStatus(message = '', error = false) {
+  portraitInput.setCustomValidity(message);
+  portraitStatus.textContent = message;
+  portraitStatus.classList.toggle('bad', error);
+  portraitStatus.hidden = !message;
+}
+
+function drawPortrait() {
+  const {width, height} = portraitPreview;
+  const fitX = width / portraitImage.naturalWidth;
+  const fitY = height / portraitImage.naturalHeight;
+  const contain = Math.min(fitX, fitY);
+  const cover = Math.max(fitX, fitY);
+  const zoom = Number(portraitZoom.value) / 100;
+  const scale = zoom < 1 ? contain + (cover - contain) * zoom : cover * zoom;
+  const scaledWidth = portraitImage.naturalWidth * scale;
+  const scaledHeight = portraitImage.naturalHeight * scale;
+  portraitX.disabled = scaledWidth - width < 0.5;
+  portraitY.disabled = scaledHeight - height < 0.5;
+  const left = (width - scaledWidth) * (portraitX.disabled ? 0.5 : Number(portraitX.value) / 100);
+  const top = (height - scaledHeight) * (portraitY.disabled ? 0.5 : Number(portraitY.value) / 100);
+  const context = portraitPreview.getContext('2d', {alpha:false});
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, width, height);
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(portraitImage, left, top, scaledWidth, scaledHeight);
+}
+
+async function loadPortrait() {
   const file = portraitInput.files[0];
-  const message = file && (file.size > 10 * 1024 * 1024
-    ? 'Surat 10 MB gacha bo‘lishi kerak.'
-    : !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)
-      ? 'JPG, PNG yoki WebP surat tanlang.' : '');
-  portraitInput.setCustomValidity(message || '');
-  portraitPreview.hidden = !file || Boolean(message);
-  if (portraitPreview.hidden) {
-    previewUrl = undefined;
-    portraitPreview.removeAttribute('src');
-    if (message) portraitInput.reportValidity();
+  if (portraitImage) {
+    portraitPreview.getContext('2d').clearRect(0, 0, portraitPreview.width, portraitPreview.height);
+  }
+  portraitImage = undefined;
+  portraitEditor.hidden = true;
+  portraitRemove.hidden = !file;
+  setPortraitStatus();
+  if (!file) return;
+  if (file.size > 10 * 1024 * 1024) {
+    setPortraitStatus('Surat 10 MB gacha bo‘lishi kerak.', true);
     return;
   }
-  previewUrl = URL.createObjectURL(file);
-  portraitPreview.src = previewUrl;
+
+  setPortraitStatus('Surat ochilmoqda…');
+  const url = URL.createObjectURL(file);
+  const image = new Image();
+  try {
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = reject;
+      image.src = url;
+    });
+    if (portraitInput.files[0] !== file) return;
+    portraitZoom.value = portraitZoom.defaultValue;
+    portraitX.value = portraitX.defaultValue;
+    portraitY.value = portraitY.defaultValue;
+    portraitImage = image;
+    drawPortrait();
+    portraitEditor.hidden = false;
+    setPortraitStatus();
+  } catch {
+    if (portraitInput.files[0] === file) {
+      portraitImage = undefined;
+      setPortraitStatus('Surat ochilmadi. JPG, PNG yoki WebP nusxasini tanlang.', true);
+    }
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+portraitInput.addEventListener('change', loadPortrait);
+for (const control of [portraitZoom, portraitX, portraitY]) control.addEventListener('input', drawPortrait);
+portraitRemove.addEventListener('click', () => {
+  portraitInput.value = '';
+  loadPortrait();
+  portraitInput.dispatchEvent(new Event('input', {bubbles:true}));
+  portraitInput.focus();
 });
-portraitPreview.addEventListener('error', () => {
-  portraitPreview.hidden = true;
-  portraitInput.setCustomValidity('Surat ochilmadi. Boshqa fayl tanlang.');
-  portraitInput.reportValidity();
-});
+
 function validityText(issued) {
   const [year, month, day] = issued.split('-').map(Number);
   const format = (y, m, d) => [d, m, y].map(n => String(n).padStart(2, '0')).join('.');
   const endDay = month === 2 && day === 29 ? 28 : day;
   return format(year, month, day) + ' — ' + format(year + 2, month, endDay);
-}
-async function encodePortrait(file) {
-  const image = new Image();
-  const url = URL.createObjectURL(file);
-  try {
-    image.src = url;
-    await image.decode();
-    const canvas = document.createElement('canvas');
-    canvas.width = 450;
-    canvas.height = 579;
-    const scale = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
-    const width = image.naturalWidth * scale;
-    const height = image.naturalHeight * scale;
-    const context = canvas.getContext('2d', {alpha:false});
-    context.fillStyle = '#fff';
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) * 0.4, width, height);
-    return canvas.toDataURL('image/jpeg', 0.89).split(',')[1];
-  } finally {
-    URL.revokeObjectURL(url);
-  }
 }
 
 function resetDocument() {
@@ -205,11 +246,12 @@ form.addEventListener('submit', async event => {
   let timedOut = false;
   const timeout = setTimeout(() => { timedOut = true; request.abort(); }, 47000);
   try {
-    const portrait = portraitInput.files[0];
-    if (portrait) payload.portrait = await encodePortrait(portrait);
-    if (request.signal.aborted) {
-      if (timedOut) throw new Error('Javob vaqti tugadi. Qayta urinib ko‘ring.');
-      return;
+    if (portraitInput.files[0]) {
+      const encoded = portraitImage && portraitPreview.toDataURL('image/jpeg', 0.9);
+      if (!encoded?.startsWith('data:image/jpeg;base64,')) {
+        throw new Error('Suratni PDFga tayyorlab bo‘lmadi. Boshqa surat tanlang.');
+      }
+      payload.portrait = encoded.split(',')[1];
     }
     const fingerprint = JSON.stringify([pricing.login, payload]);
     if (lastOrder?.fingerprint !== fingerprint) lastOrder = {fingerprint, id: requestId()};
@@ -289,11 +331,7 @@ window.addEventListener('freeget:session-ended', () => {
   if (dialog.open) dialog.close();
   resetDocument();
   form.reset();
-  if (previewUrl) URL.revokeObjectURL(previewUrl);
-  previewUrl = undefined;
-  portraitPreview.removeAttribute('src');
-  portraitPreview.hidden = true;
-  portraitInput.setCustomValidity('');
+  loadPortrait();
   person.textContent = '';
   statusText.textContent = '';
   person.hidden = summary.hidden = validity.hidden = skillSummary.hidden = true;
