@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="/freeget.css?v=1">
   <link rel="stylesheet" href="/practice.css?v=portrait-1">
   <link rel="stylesheet" href="/account.css?v=1">
-  <script src="/practice.js?v=ielts2" type="module"></script>
+  <script src="/practice.js?v=ielts3" type="module"></script>
 </head>
 <body>
 <header class="site-header">
@@ -176,7 +176,17 @@
             <small id="passport-help">Yuklanadigan PDFda raqam to‘liq chiqadi. QR havolasida seriya va oxirgi ikki raqam ko‘rinadi.</small>
           </label>
           <label>Boshlanish sanasi<input name="issued" type="date" min="1900-01-01" max="2097-12-31" required></label>
-          <fieldset id="ielts-details" hidden disabled><legend>IELTS ma’lumotlari · ixtiyoriy</legend><div class="field-grid"><label>Markaz raqami<input name="centre" type="text" maxlength="48"></label><label>Nomzod raqami<input name="candidate" type="text" maxlength="48"></label><label>Tug‘ilgan sana<input name="birth" type="date" maxlength="48"></label><label>Jins (M/F)<input name="sex" type="text" maxlength="48"></label><label>Kelib chiqish mamlakati<input name="origin" type="text" maxlength="48"></label><label>Fuqarolik<input name="nationality" type="text" maxlength="48"></label><label>Ona tili<input name="language" type="text" maxlength="48"></label><label>Berilgan sana<input name="issue" type="date" maxlength="48"></label></div><small>QR nusxasida tug‘ilgan sana va nomzod raqami yashiriladi.</small></fieldset>
+          <fieldset id="ielts-details" hidden disabled>
+              <div class="field-grid">
+                <label>Tug‘ilgan sana<input name="birth" type="date" required></label>
+                <label>Jins<select name="sex" required style="display:block;width:100%;padding:12px;margin-top:6px;border-radius:10px;border:1px solid var(--line);font:inherit">
+                  <option value="" disabled selected>Tanlang</option>
+                  <option value="M">Erkak (M)</option>
+                  <option value="F">Ayol (F)</option>
+                </select></label>
+              </div>
+              <small>Nomzod va hisobot raqamlari avtomatik beriladi. QR nusxasida tug‘ilgan sana yashiriladi.</small>
+            </fieldset>
           <div class="portrait-field">
             <label for="portrait" class="inline-label"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#upload"></use></svg> Portret surat <span class="optional-label">ixtiyoriy</span></label>
             <input id="portrait" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp,.heic,.heif" aria-describedby="portrait-help portrait-status">

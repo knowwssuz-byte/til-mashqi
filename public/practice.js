@@ -165,6 +165,8 @@ function selectExam() {
     ? 'Overall band va taxminiy CEFR darajasi. PDFda NAMUNA belgisi bo‘ladi.'
     : 'Ma’lumotlarni kiriting. Tayyor sertifikatni shu sahifada ko‘rasiz.';
   const details = document.getElementById('ielts-details');
+  form.elements.patronymic.parentElement.hidden = isIelts;
+  passportInput.parentElement.firstChild.textContent = isIelts ? 'Candidate ID ' : 'Pasport seriyasi va raqami ';
   details.hidden = details.disabled = !isIelts;
   form.querySelector('legend span').textContent = isIelts ? '0–9 · 0.5 qadam' : '0–75 ball';
   form.elements.issued.parentElement.firstChild.textContent = isIelts ? 'Test sanasi' : 'Boshlanish sanasi';
@@ -192,7 +194,7 @@ function readForm() {
   const names = {};
   for (const field of ['firstName', 'lastName', 'patronymic']) {
     const input = form.elements.namedItem(field);
-    const value = String(data.get(field)).normalize('NFC').trim().replace(/\s+/gu, ' ');
+    const value = isIelts && field === "patronymic" ? "" : String(data.get(field)).normalize('NFC').trim().replace(/\s+/gu, ' ');
     if ((value || field !== 'patronymic') && !/^(?=.*\p{L})[\p{L}\p{M} .'’‘ʻʼ-]{1,55}$/u.test(value)) {
       statusText.textContent = 'Ism maydonlarini tekshiring.';
       input.focus();
@@ -202,7 +204,7 @@ function readForm() {
   }
   return {
     ...names,
-    details: Object.fromEntries(Array.from(document.querySelectorAll("#ielts-details input"), input => [input.name, input.value])),
+    details: {birth: data.get('birth'), sex: data.get('sex')},
     exam: isIelts ? "ielts" : "cefr",
     scores: skills.map(skill => Number(data.get(skill))),
     issued: String(data.get('issued')),

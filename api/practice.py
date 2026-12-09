@@ -91,6 +91,8 @@ def normalize(payload):
             if value and key in ('birth', 'issue'):
                 value = date.fromisoformat(value).strftime('%d/%m/%Y')
             details[key] = value.strip().upper()
+        if details['sex'] not in ('', 'M', 'F'):
+            raise ValueError('Jinsni tanlang.')
     passport, shared_passport = passport_fields(payload)
     encoded = payload.get('portrait')
     photo = None
