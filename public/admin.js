@@ -22,9 +22,22 @@ el('logout').addEventListener('click', event => whileBusy(event.currentTarget, a
   } catch (error) { handleError(el('admin-status'), error); }
 }));
 
+function showStarSettings(settings) {
+  const price = value => value == null ? '—' : value + ' ⭐';
+  const status = {
+    ready: 'Stars to‘lovi faol.',
+    price: 'Narx yoki kursni belgilang.',
+    token: 'To‘lov uchun bot tokenini yangilang.',
+    support: 'To‘lov bo‘yicha yordam kontaktini kiriting.',
+  }[settings.starPaymentStatus] || '';
+  el('effective-stars-prices').textContent =
+    'Botda CEFR ' + price(settings.effectiveCefrStars) + ' · IELTS ' + price(settings.effectiveIeltsStars) + '. ' + status;
+}
+
 async function loadSettings() {
   try {
     const settings = await balanceApi('settings');
+    showStarSettings(settings);
     el('setting-price').value = settings.price;
     el('setting-ielts-price').value = settings.ieltsPrice ?? settings.price;
     el('setting-star-display').value = settings.starDisplayRate ?? 0;
@@ -52,6 +65,7 @@ el('settings-form').addEventListener('submit', event => {
         card: el('setting-card').value,
         recipient: el('setting-recipient').value,
       });
+      await loadSettings();
       note(el('settings-status'), 'Narx va to‘lov sozlamalari saqlandi.');
     } catch (error) { handleError(el('settings-status'), error); }
   });

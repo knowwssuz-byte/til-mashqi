@@ -357,7 +357,13 @@ topupForm.addEventListener('submit', event => {
 });
 
 function showTelegramWallet(data) {
-  const enabled = data.starTopupAvailable;
+  const enabled = data.starPaymentStatus === 'ready';
+  const labels = {
+    token: 'Stars to‘lovlari uchun bot ulanishi yangilanmoqda.',
+    support: 'To‘lov xizmati hozircha ochilmagan.',
+    price: 'Stars to‘lovi uchun narx hali belgilanmagan.',
+  };
+  el('stars-unavailable').textContent = labels[data.starPaymentStatus] || '';
   el('stars-unavailable').hidden = enabled;
   el('star-form').hidden = !enabled;
   updateStarEstimate();
@@ -507,12 +513,35 @@ slider.addEventListener('input', () => {
   el('demo-result').dataset.level = level.length === 2 ? level : 'low';
 });
 
-window.addEventListener('hashchange', () => route(true));
+let refreshingPrices = false;
+async function refreshPrices() {
+  if (!account?.telegram || document.hidden || refreshingPrices) return;
+  const onExam = location.hash === '#cefr' || location.hash === '#ielts';
+  if (!dialog.open && !onExam) return;
+  refreshingPrices = true;
+  try {
+    if (dialog.open) await loadWallet();
+    else await syncAccount();
+  } catch (error) {
+    if (error.status === 401 && account) sessionEnded();
+  } finally {
+    refreshingPrices = false;
+  }
+}
+window.addEventListener('hashchange', () => {
+  route(true);
+  refreshPrices();
+});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || !account) return;
-  const refresh = dialog.open ? loadWallet() : syncAccount();
-  refresh.catch(error => { if (error.status === 401) sessionEnded(); });
+  if (account.telegram) {
+    refreshPrices();
+  } else {
+    const refresh = dialog.open ? loadWallet() : syncAccount();
+    refresh.catch(error => { if (error.status === 401) sessionEnded(); });
+  }
 });
+if (inTelegram) window.setInterval(refreshPrices, 15000);
 el('boot-retry').addEventListener('click', initialize);
 initialize();
 

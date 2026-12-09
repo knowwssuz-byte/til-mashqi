@@ -1,4 +1,5 @@
 """Verify Telegram Mini App sessions and call this project's Bot API."""
+import hashlib
 import hmac
 import json
 import os
@@ -15,6 +16,16 @@ def bot_token():
     if not re.fullmatch(r'[0-9]+:[\w-]{30,70}', value):
         raise AccountError(503, 'Telegram ulanishi sozlanmagan.')
     return value
+
+
+def payment_token_ready():
+    try:
+        token = bot_token()
+    except AccountError:
+        return False
+    # This credential was shared in chat. Keep payment operations disabled until rotation.
+    exposed = '9f5f60ed7cba411fa0cf8c1368046ae7de6b061b0ffa1a151640ae13bc52ac42'
+    return not hmac.compare_digest(hashlib.sha256(token.encode()).hexdigest(), exposed)
 
 
 def telegram_user(raw):
