@@ -10,7 +10,6 @@ from urllib.parse import urlencode
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from accounts import AccountError, Accounts
-from cert_config import SITE
 from cloud_store import Conflict, PrivateStore, StorageError
 from stars import Stars, invoice_fields
 from telegram_auth import bot_api, sign_invite
@@ -42,7 +41,7 @@ def handle_update(update):
         receipt = message['refunded_payment']
         Stars(Wallets(PrivateStore())).refund(receipt['telegram_payment_charge_id'])
     elif message.get('chat', {}).get('type') == 'private' and message.get('text', '').split(' ', 1)[0] == '/start':
-        url = SITE
+        url = 'https://sertifikatchi.vercel.app'
         start = message['text'].split(' ', 1)
         if len(start) == 2 and re.fullmatch(r'ref_[1-9][0-9]{0,15}', start[1]):
             url += '/?' + urlencode({'invite': sign_invite(message['from']['id'], start[1])})
