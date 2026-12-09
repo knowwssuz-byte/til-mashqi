@@ -11,7 +11,7 @@ from urllib.parse import urlencode
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from accounts import AccountError, Accounts
 from cloud_store import Conflict, PrivateStore, StorageError
-from stars import Stars, invoice_fields
+from stars import Stars, invoice_fields, invoice_request
 from telegram_auth import bot_api, sign_invite
 from wallet import Wallets, payment_support
 
@@ -41,19 +41,60 @@ def handle_update(update):
     elif 'refunded_payment' in message:
         receipt = message['refunded_payment']
         Stars(Wallets(PrivateStore())).refund(receipt['telegram_payment_charge_id'])
-    elif message.get('chat', {}).get('type') == 'private' and message.get('text', '').split(' ', 1)[0] == '/start':
-        url = 'https://sertifikatchi.vercel.app'
-        start = message['text'].split(' ', 1)
-        if len(start) == 2 and re.fullmatch(r'ref_[1-9][0-9]{0,15}', start[1]):
-            url += '/?' + urlencode({'invite': sign_invite(message['from']['id'], start[1])})
+    elif message.get('chat', {}).get('type') == 'private':
+        direct_message(message)
+
+
+APP_URL = 'https://sertifikatchi.vercel.app'
+
+
+def direct_message(message):
+    pieces = message.get('text', '').split(maxsplit=1)
+    if not pieces:
+        return
+    command = pieces[0].split('@', 1)[0]
+    argument = pieces[1] if len(pieces) == 2 else ''
+    chat = message['chat']['id']
+    if command == '/start':
+        url = APP_URL
+        if re.fullmatch(r'ref_[1-9][0-9]{0,15}', argument):
+            user_id = message['from']['id']
+            Accounts(PrivateStore()).telegram_identity(user_id, argument)
+            url += '/?' + urlencode({'invite': sign_invite(user_id, argument)})
         bot_api('sendMessage', {
-            'chat_id': message['chat']['id'], 'text': 'Freeget’ni oching va mashq sertifikatini tayyorlang.',
-            'reply_markup': {'inline_keyboard': [[{'text': 'Freeget’ni ochish', 'web_app': {'url': url}}]]},
+            'chat_id': chat, 'text': 'Freeget’ni oching yoki Stars bilan balansni to‘ldiring.',
+            'reply_markup': {'inline_keyboard': [
+                [{'text': 'Freeget’ni ochish', 'web_app': {'url': url}}],
+                [{'text': 'Stars orqali to‘ldirish', 'web_app': {'url': url + ('&' if '?' in url else '/?') + 'view=topup'}}],
+            ]},
         })
-    elif message.get('chat', {}).get('type') == 'private' and message.get('text', '') == '/paysupport':
+    elif command == '/stars':
+        if not re.fullmatch(r'[0-9]{1,4}', argument):
+            bot_api('sendMessage', {
+                'chat_id': chat, 'text': 'Summani kiriting. Masalan, 50 ⭐ uchun /stars 50 yozing.',
+                'reply_markup': {'inline_keyboard': [
+                    [{'text': 'Balans bo‘limi', 'web_app': {'url': APP_URL + '/?view=topup'}}],
+                ]},
+            })
+            return
+        store = PrivateStore()
+        accounts = Accounts(store)
+        try:
+            user_id = message['from']['id']
+            fields, _ = invoice_request(Wallets(store).settings(), f'tg:{user_id}', int(argument))
+            accounts._limit('invoice', f'tg:{user_id}', 20)
+            login = f'tg:{user_id}'
+            if not accounts.exists(login):
+                accounts.telegram_identity(user_id, '')
+            bot_api('sendInvoice', {**fields, 'chat_id': chat})
+        except AccountError as error:
+            if error.status == 503:
+                raise
+            bot_api('sendMessage', {'chat_id': chat, 'text': str(error)})
+    elif command == '/paysupport':
         support = payment_support(Wallets(PrivateStore()).settings())
         text = 'To‘lov bo‘yicha yordam: ' + support if support else 'Stars to‘lovi hozircha ochilmagan.'
-        bot_api('sendMessage', {'chat_id': message['chat']['id'], 'text': text})
+        bot_api('sendMessage', {'chat_id': chat, 'text': text})
 
 
 class handler(BaseHTTPRequestHandler):

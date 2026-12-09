@@ -147,7 +147,7 @@ class Accounts:
             return admin_config() is not None
         return self.store.read(user_path(login))[0] is not None
 
-    def telegram(self, user_id, start):
+    def telegram_identity(self, user_id, start):
         login = f'tg:{user_id}'
         invited = re.fullmatch(r'ref_([1-9][0-9]{0,15})', start)
         referrer = f'tg:{invited[1]}' if invited else None
@@ -161,7 +161,10 @@ class Accounts:
             return True, record
 
         account = update_record(self.store, user_path(login), dict, create)
-        return self._issue(Identity(login, account['epoch']))
+        return Identity(login, account['epoch'])
+
+    def telegram(self, user_id, start):
+        return self._issue(self.telegram_identity(user_id, start))
 
     def referrer(self, login):
         record, _ = self.store.read(user_path(login))

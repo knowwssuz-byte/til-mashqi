@@ -1,6 +1,5 @@
 """Sign-in, profile, and balance endpoints for Freeget."""
 import json
-import secrets
 import sys
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
@@ -11,7 +10,7 @@ from accounts import AccountError, Accounts, normalize_login, password_bytes, sa
 from certificate_http import PdfHandler
 from cloud_store import Conflict, PrivateStore, StorageError
 from wallet import Wallets, validate_id
-from stars import Stars, invoice_status
+from stars import Stars, invoice_request, invoice_status
 from receipts import save_receipt
 from telegram_auth import bot_api, referral_link, telegram_user, verify_invite
 
@@ -107,19 +106,9 @@ class handler(PdfHandler):
         if op == 'payout-decision':
             return self.respond(200, {'status': Stars(wallets).decide(body)})
         if op == 'star-invoice':
-            settings = wallets.settings()
-            if settings['starPaymentStatus'] != 'ready':
-                raise AccountError(409, 'Stars orqali to‘ldirish hozircha ochilmagan.')
-            units = body.get('stars')
-            if type(units) is not int or not 1 <= units <= 1000:
-                raise AccountError(400, '1 dan 1000 gacha butun Stars kiriting.')
+            invoice_fields, reference = invoice_request(wallets.settings(), identity.login, body.get('stars'))
             auth._limit('invoice', identity.login, 20)
-            reference = secrets.token_hex(12)
-            invoice = bot_api('createInvoiceLink', {
-                'title': 'Freeget balansi', 'description': f'Freeget hisobiga {units} Stars qo‘shish',
-                'payload': f'topup:{identity.login[3:]}:{units}:{reference}',
-                'currency': 'XTR', 'prices': [{'label': 'Freeget balansi', 'amount': units}],
-            })
+            invoice = bot_api('createInvoiceLink', invoice_fields)
             return self.respond(200, {'invoice': invoice, 'reference': reference})
         if op == 'topup':
             if identity.login.startswith('tg:'):

@@ -1,7 +1,23 @@
 """Atomic Telegram Stars deposits, referral rewards and manual payout requests."""
 import re
+import secrets
 from accounts import AccountError
 from wallet import add_funds, empty_wallet, now, payout_rate, validate_id
+
+
+def invoice_request(settings, login, units):
+    if settings['starPaymentStatus'] != 'ready':
+        raise AccountError(409, 'Stars orqali to‘ldirish hozircha ochilmagan.')
+    if type(units) is not int or not 1 <= units <= 1000:
+        raise AccountError(400, '1 dan 1000 gacha butun Stars kiriting.')
+    reference = secrets.token_hex(12)
+    return {
+        'title': 'Freeget balansi',
+        'description': f'Freeget hisobiga {units} Stars qo‘shish',
+        'payload': f'topup:{login[3:]}:{units}:{reference}',
+        'currency': 'XTR',
+        'prices': [{'label': 'Freeget balansi', 'amount': units}],
+    }, reference
 
 
 def invoice_fields(payer, payload, currency, stars):
