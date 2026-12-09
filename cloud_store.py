@@ -45,7 +45,11 @@ class PrivateStore:
         # Vercel's private Blob origin requires cache=0 for a consistent read.
         # Mutable records need the current body and ETag for conditional writes.
         url = self.origin + urllib.parse.quote(key, safe="/") + "?cache=0"
-        status, headers, raw = self.request("GET", url, {"Cache-Control":"no-cache"})
+        # Compression can weaken the ETag (W/...), which Blob rejects on x-if-match.
+        status, headers, raw = self.request("GET", url, {
+            "Cache-Control": "no-cache",
+            "Accept-Encoding": "identity",
+        })
         if status == 404:
             return None, None
         if status != 200 or not headers.get("ETag"):
