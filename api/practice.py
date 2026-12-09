@@ -165,10 +165,14 @@ def build_report(form, store, catalog, order, *, publish):
     return document, url
 
 
-def document_image(document):
-    preview = io.BytesIO()
-    page_image(document, 1.55).save(preview, 'WEBP', quality=87, method=4)
-    return preview.getvalue()
+def document_image(document, mime='image/webp'):
+    output = io.BytesIO()
+    image = page_image(document, 1.55)
+    if mime == 'image/png':
+        image.save(output, 'PNG')
+    else:
+        image.save(output, 'WEBP', quality=87, method=4)
+    return output.getvalue()
 
 
 def preview_response(document):
@@ -250,7 +254,8 @@ class handler(BaseHTTPRequestHandler):
             form, order_id, price, fingerprint = self.read_form()
             wallets = Wallets(store)
             order, balance = wallets.find_order(identity.login, order_id, fingerprint, price)
-            image_only = self.headers.get('Accept') == 'image/webp'
+            accept = self.headers.get('Accept')
+            image_only = accept in ('image/png', 'image/webp')
             if image_only and order is None:
                 raise AccountError(409, 'Rasmni yuklashdan oldin natijani hisoblang.')
             host = os.environ.get('VERCEL_URL') if os.environ.get('VERCEL_ENV') == 'preview' else None
@@ -259,11 +264,11 @@ class handler(BaseHTTPRequestHandler):
             document, url = build_report(form, store, catalog, prepared, publish=order is None)
             if image_only:
                 try:
-                    picture = document_image(document)
+                    picture = document_image(document, accept)
                 except (OSError, RuntimeError, ValueError) as err:
                     print('Practice image:', type(err).__name__, flush=True)
                     return self.error(503, 'Rasm tayyorlanmadi. Qayta urinib ko‘ring.')
-                return self.send_data(200, 'image/webp', picture)
+                return self.send_data(200, accept, picture)
             content_type, body = self.format_document(document)
             if order is None:
                 order, balance = wallets.charge(identity.login, order_id, prepared)

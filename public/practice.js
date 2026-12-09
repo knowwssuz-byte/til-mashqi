@@ -127,6 +127,7 @@ function resetDocument() {
   if (documentUrls) {
     URL.revokeObjectURL(documentUrls.pdf);
     if (documentUrls.preview) URL.revokeObjectURL(documentUrls.preview);
+    if (documentUrls.image) URL.revokeObjectURL(documentUrls.image);
   }
   documentUrls = undefined;
   certificateImage.removeAttribute('src');
@@ -363,26 +364,26 @@ download.addEventListener('click', () => {
 downloadImage.addEventListener('click', async () => {
   const report = documentUrls;
   if (!report) return;
-  const filename = isIelts ? 'IELTS-NAMUNA.webp' : 'CEFR-namuna.webp';
+  const filename = isIelts ? 'IELTS-NAMUNA.png' : 'CEFR-namuna.png';
   try {
-    if (!report.preview) {
+    if (!report.image) {
       downloadImage.disabled = true;
       statusText.textContent = 'Rasm tayyorlanmoqda…';
       const response = await fetch('/api/practice', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json', 'Accept': 'image/webp',
+          'Content-Type': 'application/json', 'Accept': 'image/png',
           'X-Freeget-Request': '1',
         },
         body: report.requestBody,
       });
       if (!response.ok) throw await responseError(response);
       const image = await response.blob();
-      if (image.type !== 'image/webp') throw new Error('Rasm fayli ochilmadi.');
+      if (image.type !== 'image/png') throw new Error('Rasm fayli ochilmadi.');
       if (documentUrls !== report) return;
-      report.preview = URL.createObjectURL(image);
+      report.image = URL.createObjectURL(image);
     }
-    saveDownload(report.preview, filename);
+    saveDownload(report.image, filename);
     statusText.textContent = 'Rasm yuklab olish boshlandi.';
   } catch (error) {
     if (documentUrls === report) statusText.textContent = error.message || 'Rasm yuklanmadi.';
