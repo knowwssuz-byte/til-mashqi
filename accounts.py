@@ -42,8 +42,8 @@ def data_path(name):
 
 
 def update_record(store, path, empty, operation):
-    """Apply a change using the ETag of the record read for that attempt."""
-    for attempt in range(6):
+    """Apply a change with bounded, jittered retries for concurrent Blob writes."""
+    for attempt in range(12):
         current, tag = store.read(path)
         current = empty() if current is None else current
         changed, result = operation(current)
@@ -53,9 +53,12 @@ def update_record(store, path, empty, operation):
             store.put(path, current, tag)
             return result
         except Conflict:
-            if attempt == 5:
+            if attempt == 11:
                 raise
-            time.sleep((attempt + 1) * .025 + secrets.randbelow(25) / 1000)
+            # Concurrent sign-ins can update the same rate-limit record.
+            # Back off long enough for the winning request to finish.
+            delay_ms = min(40 * (2 ** min(attempt, 4)), 640)
+            time.sleep((delay_ms + secrets.randbelow(80)) / 1000)
 
 
 def normalize_login(value):
