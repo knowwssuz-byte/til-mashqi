@@ -1,5 +1,6 @@
 """Balance, approved transfers and PDF orders share one versioned ledger."""
 import hashlib
+import os
 import re
 from datetime import datetime, timezone
 
@@ -60,11 +61,31 @@ def with_exam_prices(settings):
     return {**settings, 'ieltsPrice': settings.get('ieltsPrice', settings['price'])}
 
 
-def check_price(state, wallet, expected, exam):
-    settings = with_exam_prices(state['settings'])
-    if settings['ieltsPrice' if exam == 'ielts' else 'price'] != expected:
+def payout_rate():
+    value = os.environ.get('TELEGRAM_PAYOUT_UZS_PER_STAR', '')
+    return int(value) if re.fullmatch(r'[0-9]{1,7}', value) else 0
+
+
+def telegram_prices():
+    def setting(key):
+        value = os.environ.get(key, '')
+        return int(value) if re.fullmatch(r'[0-9]{1,6}', value) else None
+    return setting('TELEGRAM_CEFR_STARS'), setting('TELEGRAM_IELTS_STARS')
+
+
+def exam_prices(settings, login):
+    if login.startswith('tg:'):
+        return tuple(None if rate is None else rate * 100 for rate in telegram_prices())
+    return settings['price'], with_exam_prices(settings)['ieltsPrice']
+
+
+def check_price(state, wallet, expected, exam, login):
+    price = exam_prices(state['settings'], login)[exam == 'ielts']
+    if price is None:
+        raise AccountError(409, 'Telegram uchun narx hali sozlanmagan.')
+    if price != expected:
         raise AccountError(409, 'PDF narxi yangilandi. Yangi narxni ko‘rib, qayta bosing.', 'price-changed')
-    if wallet['balance'] < expected:
+    if wallet['balance'] + wallet.get('bonus', 0) < expected:
         raise AccountError(402, 'Balans yetarli emas. Hisobingizni to‘ldiring.', 'insufficient-balance')
 
 
@@ -81,17 +102,25 @@ class Wallets:
 
     def header(self, identity):
         state = self.read()
+        wallet = wallet_for(state, identity.login)
+        price, ielts_price = exam_prices(state['settings'], identity.login)
         return {
             'login': identity.login,
             'role': 'admin' if identity.admin else 'user',
-            'balance': wallet_for(state, identity.login)['balance'],
-            'price': state['settings']['price'],
-            'ieltsPrice': with_exam_prices(state['settings'])['ieltsPrice'],
+            'balance': wallet['balance'] + wallet.get('bonus', 0),
+            'price': price,
+            'ieltsPrice': ielts_price,
+            'telegram': identity.login.startswith('tg:'),
+            'bonus': max(0, wallet.get('bonus', 0)),
         }
 
     def details(self, identity):
         state = self.read()
         wallet = wallet_for(state, identity.login)
+        price, ielts_price = exam_prices(state['settings'], identity.login)
+        telegram = identity.login.startswith('tg:')
+        withdrawals = [request for request in state.get('withdrawals', {}).values()
+                       if request['login'] == identity.login]
         orders = [{
             'kind': 'pdf', 'id': request_id, 'amount': -order['price'], 'at': order['at'],
         } for request_id, order in wallet['orders'].items()]
@@ -101,7 +130,14 @@ class Wallets:
             'at': request['at'], 'reference': request['reference'],
         } for request in state['topups'].values() if request['login'] == identity.login]
         return {
-            **with_exam_prices(state['settings']), 'balance': wallet['balance'],
+            'price': price, 'ieltsPrice': ielts_price, 'telegram': telegram,
+            'card': '' if telegram else state['settings']['card'],
+            'recipient': '' if telegram else state['settings']['recipient'],
+            'balance': wallet['balance'] + wallet.get('bonus', 0),
+            'bonus': max(0, wallet.get('bonus', 0)),
+            'payoutRate': payout_rate() if telegram else 0,
+            'withdrawals': [{key: request[key] for key in ('amount', 'status', 'at')}
+                            for request in sorted(withdrawals, key=lambda item: item['at'], reverse=True)[:20]],
             'activity': sorted([*orders, *credits, *topups], key=lambda item: item['at'], reverse=True)[:30],
         }
 
@@ -217,9 +253,9 @@ class Wallets:
         if order is not None:
             if order['fingerprint'] != fingerprint:
                 raise AccountError(409, 'Ma’lumotlar o‘zgargan. Formani qayta yuboring.')
-            return order, wallet['balance']
-        check_price(state, wallet, price, exam)
-        return None, wallet['balance']
+            return order, wallet['balance'] + wallet.get('bonus', 0)
+        check_price(state, wallet, price, exam, login)
+        return None, wallet['balance'] + wallet.get('bonus', 0)
 
     def charge(self, login, order_id, prepared):
         def commit(state):
@@ -228,10 +264,13 @@ class Wallets:
             if previous:
                 if previous['fingerprint'] != prepared['fingerprint']:
                     raise AccountError(409, 'Ma’lumotlar o‘zgargan. Formani qayta yuboring.')
-                return False, (previous, wallet['balance'])
-            check_price(state, wallet, prepared['price'], prepared.get('exam', 'cefr'))
-            wallet['balance'] -= prepared['price']
+                return False, (previous, wallet['balance'] + wallet.get('bonus', 0))
+            check_price(state, wallet, prepared['price'], prepared.get('exam', 'cefr'), login)
+            use_paid = min(max(wallet['balance'], 0), prepared['price'])
+            wallet['balance'] -= use_paid
+            if use_paid < prepared['price']:
+                wallet['bonus'] -= prepared['price'] - use_paid
             wallet['orders'][order_id] = prepared
-            return True, (prepared, wallet['balance'])
+            return True, (prepared, wallet['balance'] + wallet.get('bonus', 0))
 
         return self.update(commit)

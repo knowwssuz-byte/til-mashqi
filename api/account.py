@@ -1,5 +1,6 @@
 """Sign-in, profile, and balance endpoints for Freeget."""
 import json
+import secrets
 import sys
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -9,7 +10,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from accounts import AccountError, Accounts, normalize_login, password_bytes, same_origin, session_header
 from certificate_http import PdfHandler
 from cloud_store import Conflict, PrivateStore, StorageError
-from wallet import Wallets
+from wallet import Wallets, telegram_prices
+from stars import Stars
+from telegram_auth import bot_api, referral_link, telegram_user, verify_invite
 
 
 class handler(PdfHandler):
@@ -45,9 +48,14 @@ class handler(PdfHandler):
         if op == 'me':
             identity = auth.current(self)
             return self.respond(200, {'account': wallets.header(identity) if identity else None})
-        identity = auth.require(self, admin=op in ('settings', 'topups'))
+        identity = auth.require(self, admin=op in ('settings', 'topups', 'payouts'))
         if op == 'wallet':
-            return self.respond(200, wallets.details(identity))
+            details = wallets.details(identity)
+            if details['telegram']:
+                details['referralLink'] = referral_link(identity.login)
+            return self.respond(200, details)
+        if op == 'payouts':
+            return self.respond(200, {'requests': Stars(wallets).payouts()})
         if op == 'settings':
             return self.respond(200, wallets.settings())
         if op == 'topups':
@@ -58,18 +66,44 @@ class handler(PdfHandler):
         if not same_origin(self):
             raise AccountError(403, 'Sahifani yangilab, qayta urinib ko‘ring.')
         body = self.json_body()
+        if op == 'telegram':
+            user_id, referral = telegram_user(body.get('initData'))
+            auth._limit('telegram', str(user_id), 20)
+            identity, token, age = auth.telegram(user_id, referral or verify_invite(user_id, body.get('invite')))
+            return self.respond(200, {'account': wallets.header(identity)}, [session_header(self, token, age)])
         if op in ('login', 'register'):
             return self.authenticate(op, auth, wallets, body)
         if op == 'logout':
             auth.logout(self)
             return self.respond(200, {'ok': True}, [session_header(self)])
-        identity = auth.require(self, admin=op in ('settings', 'topup-decision', 'credit'))
+        identity = auth.require(self, admin=op in ('settings', 'topup-decision', 'credit', 'payout-decision'))
         if op == 'password':
             current = password_bytes(body.get('current'))
             replacement = password_bytes(body.get('replacement'), new=True)
             identity, token, age = auth.change_password(identity, current, replacement)
             return self.respond(200, {'account': wallets.header(identity)}, [session_header(self, token, age)])
+        if op in ('star-invoice', 'payout') and not identity.login.startswith('tg:'):
+            raise AccountError(403, 'Bu bo‘limni Telegram ichidan oching.')
+        if op == 'payout':
+            return self.respond(201, {'status': Stars(wallets).request_payout(identity.login, body)})
+        if op == 'payout-decision':
+            return self.respond(200, {'status': Stars(wallets).decide(body)})
+        if op == 'star-invoice':
+            if all(price is None for price in telegram_prices()):
+                raise AccountError(409, 'Telegram narxlari hali sozlanmagan.')
+            units = body.get('stars')
+            if type(units) is not int or not 1 <= units <= 1000:
+                raise AccountError(400, '1 dan 1000 gacha butun Stars kiriting.')
+            auth._limit('invoice', identity.login, 20)
+            invoice = bot_api('createInvoiceLink', {
+                'title': 'Freeget balansi', 'description': f'Freeget hisobiga {units} Stars qo‘shish',
+                'payload': f'topup:{identity.login[3:]}:{units}:{secrets.token_hex(12)}',
+                'currency': 'XTR', 'prices': [{'label': 'Freeget balansi', 'amount': units}],
+            })
+            return self.respond(200, {'invoice': invoice})
         if op == 'topup':
+            if identity.login.startswith('tg:'):
+                raise AccountError(403, 'Telegram balansi Stars orqali to‘ldiriladi.')
             return self.respond(201, wallets.request_topup(identity.login, body))
         if op == 'settings':
             return self.respond(200, wallets.set_settings(body))

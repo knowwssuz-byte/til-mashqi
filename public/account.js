@@ -2,6 +2,9 @@ import {balanceApi, el, levelFor, money, note, priceLabel, requestId, shortDate,
 
 const views = {home: el('catalog'), cefr: el('cefr-view'), profile: el('profile-view')};
 const titles = {home: 'catalog-title', cefr: 'cefr-title', profile: 'profile-title'};
+const telegramApp = window.Telegram?.WebApp;
+const inTelegram = Boolean(telegramApp?.initData);
+const invite = new URLSearchParams(location.search).get('invite');
 const dialog = el('wallet-dialog');
 const authForm = el('auth-form');
 const password = el('login-password');
@@ -15,6 +18,8 @@ let topupDraft;
 
 function route(focus = false) {
   const requested = location.hash.slice(1);
+  el('legacy-auth').hidden = inTelegram;
+  el('telegram-launch').hidden = inTelegram;
   const target = requested === 'ielts' ? 'cefr' : requested;
   const segment = Object.hasOwn(views, target) ? target : 'home';
   el('app-boot').hidden = initialized;
@@ -34,9 +39,9 @@ function route(focus = false) {
 
 function renderPrice() {
   if (!account) return;
-  el('calculate-price').textContent = priceLabel(examPrice(location.hash === '#ielts' ? 'ielts' : 'cefr'));
-  el('wallet-price').textContent = priceLabel(examPrice('cefr'));
-  el('wallet-ielts-price').textContent = priceLabel(examPrice('ielts'));
+  el('calculate-price').textContent = showPrice(examPrice(location.hash === '#ielts' ? 'ielts' : 'cefr'));
+  el('wallet-price').textContent = showPrice(examPrice('cefr'));
+  el('wallet-ielts-price').textContent = showPrice(examPrice('ielts'));
 }
 
 function setAccount(next) {
@@ -44,16 +49,28 @@ function setAccount(next) {
   if (!account) return;
   const initial = account.login[0].toUpperCase();
   el('mobile-avatar').textContent = el('nav-avatar').textContent = el('profile-avatar').textContent = initial;
-  el('profile-login').textContent = '@' + account.login;
-  el('profile-username').textContent = account.login;
+  const label = account.telegram ? 'Telegram · ' + account.login.slice(3) : account.login;
+  el('profile-login').textContent = label;
+  el('profile-username').textContent = label;
+  el('referral-profile').hidden = !account.telegram;
+  el('sign-out').hidden = Boolean(account.telegram);
   el('admin-link').hidden = account.role !== 'admin';
-  el('password-form').hidden = account.role === 'admin';
+  el('password-form').hidden = account.role === 'admin' || account.telegram;
   updateBalance(account.balance);
   renderPrice();
 }
 
 function examPrice(exam) {
-  return exam === 'ielts' ? account.ieltsPrice ?? account.price : account.price;
+  return exam === 'ielts' && account.ieltsPrice !== undefined ? account.ieltsPrice : account.price;
+}
+
+const starFormatter = new Intl.NumberFormat('en', {maximumFractionDigits: 2});
+function walletAmount(units) {
+  return account?.telegram ? starFormatter.format(units / 100) + ' ⭐' : money(units);
+}
+function showPrice(units) {
+  if (units === null) return 'Sozlanmoqda';
+  return account.telegram && units !== 0 ? walletAmount(units) : priceLabel(units);
 }
 
 export function checkout(exam) {
@@ -61,9 +78,9 @@ export function checkout(exam) {
 }
 
 export function updateBalance(balance) {
-  if (!account || !Number.isSafeInteger(balance) || balance < 0) return;
+  if (!account || !Number.isSafeInteger(balance)) return;
   account.balance = balance;
-  const formatted = money(balance);
+  const formatted = walletAmount(balance);
   el('balance-value').textContent = formatted;
   el('balance-open').title = formatted;
   document.querySelectorAll('[data-balance]').forEach(target => { target.textContent = formatted; });
@@ -94,7 +111,16 @@ async function initialize() {
   el('boot-retry').hidden = true;
   el('boot-text').textContent = 'Yuklanmoqda…';
   try {
-    await syncAccount();
+    if (inTelegram) {
+      telegramApp.ready();
+      telegramApp.expand();
+      const existing = (await balanceApi('me')).account;
+      const signedUser = telegramApp.initDataUnsafe?.user?.id;
+      if (existing?.telegram && existing.login === 'tg:' + signedUser) setAccount(existing);
+      else setAccount((await balanceApi('telegram', {initData: telegramApp.initData, invite})).account);
+    } else {
+      await syncAccount();
+    }
     initialized = true;
     route();
   } catch (error) {
@@ -195,9 +221,9 @@ function showActivity(entries) {
     const type = document.createElement('b');
     const date = document.createElement('span');
     const amount = document.createElement('strong');
-    type.textContent = {pdf: 'Namuna PDF', credit: 'Balans to‘ldirildi', topup: 'Karta o‘tkazmasi'}[entry.kind];
+    type.textContent = {pdf: 'Namuna PDF', credit: 'Balans to‘ldirildi', topup: 'Karta o‘tkazmasi', 'star-topup': 'Stars to‘lovi', referral: 'Referral bonusi'}[entry.kind];
     date.textContent = shortDate(entry.at) + (entry.status ? ' · ' + statusFor[entry.status] : '');
-    amount.textContent = entry.kind === 'pdf' && entry.amount === 0 ? 'Bepul' : money(entry.amount);
+    amount.textContent = entry.kind === 'pdf' && entry.amount === 0 ? 'Bepul' : walletAmount(entry.amount);
     detail.append(type, date);
     item.append(detail, amount);
     return item;
@@ -212,7 +238,9 @@ function showWallet(data) {
   account.ieltsPrice = data.ieltsPrice;
   renderPrice();
   el('transfer-section').hidden = !data.card;
-  el('transfer-unavailable').hidden = Boolean(data.card);
+  el('transfer-unavailable').hidden = data.telegram || Boolean(data.card);
+  el('telegram-wallet').hidden = !data.telegram;
+  if (data.telegram) showTelegramWallet(data);
   el('card-recipient').textContent = data.recipient;
   el('card-number').textContent = data.card.match(/.{4}/g)?.join(' ') || '';
   showActivity(data.activity);
@@ -227,6 +255,7 @@ export async function openWallet() {
   if (!account || dialog.open) return;
   note(el('wallet-load'), 'Balans yangilanmoqda…');
   note(el('topup-status'), '');
+  el('telegram-wallet').hidden = true;
   el('transfer-section').hidden = el('transfer-unavailable').hidden = el('wallet-activity').hidden = true;
   dialog.showModal();
   try { await loadWallet(); } catch (error) {
@@ -235,7 +264,7 @@ export async function openWallet() {
   }
 }
 
-for (const id of ['balance-open', 'profile-wallet', 'add-balance', 'mobile-wallet']) el(id).addEventListener('click', openWallet);
+for (const id of ['balance-open', 'profile-wallet', 'add-balance', 'mobile-wallet', 'profile-referral']) el(id).addEventListener('click', openWallet);
 dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
 el('copy-card').addEventListener('click', async () => {
   if (!wallet?.card) return;
@@ -282,6 +311,69 @@ topupForm.addEventListener('submit', event => {
       if (error.status === 401) return sessionEnded();
       note(el('topup-status'), error.message, true);
     }
+  });
+});
+
+function showTelegramWallet(data) {
+  const enabled = data.price !== null || data.ieltsPrice !== null;
+  el('stars-unavailable').hidden = enabled;
+  el('star-form').hidden = !enabled;
+  el('referral-url').value = data.referralLink;
+  el('referral-total').textContent = walletAmount(data.bonus);
+  el('payout-form').hidden = !data.payoutRate;
+  el('payout-rate').textContent = '1 ⭐ = ' + money(data.payoutRate) + '. So‘rov admin tomonidan ko‘rib chiqiladi.';
+  el('payout-history').replaceChildren(...data.withdrawals.map(request => {
+    const row = document.createElement('li');
+    const state = {pending: 'Tekshiruvda', paid: 'To‘landi', rejected: 'Rad etildi'}[request.status];
+    row.textContent = shortDate(request.at) + ' · ' + walletAmount(request.amount) + ' · ' + state;
+    return row;
+  }));
+}
+
+el('copy-referral').addEventListener('click', async () => {
+  const input = el('referral-url');
+  try {
+    await navigator.clipboard.writeText(input.value);
+    note(el('telegram-wallet-status'), 'Taklif havolasi nusxalandi.');
+  } catch {
+    input.select();
+    note(el('telegram-wallet-status'), 'Tanlangan havolani nusxalang.');
+  }
+});
+
+el('star-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const status = el('telegram-wallet-status');
+  whileBusy(event.submitter, async () => {
+    try {
+      const {invoice} = await balanceApi('star-invoice', {stars: el('star-amount').valueAsNumber});
+      const result = await new Promise(resolve => telegramApp.openInvoice(invoice, resolve));
+      if (result === 'paid' || result === 'pending') {
+        note(status, 'Telegram to‘lovni qayta ishlamoqda. Balansni yangilab ko‘ring.');
+        await loadWallet();
+      } else if (result === 'failed') {
+        note(status, 'To‘lov amalga oshmadi.', true);
+      }
+    } catch (error) { note(status, error.message, true); }
+  });
+});
+
+let payoutDraft;
+el('payout-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const status = el('telegram-wallet-status');
+  const units = Math.round(el('payout-amount').valueAsNumber * 100);
+  const card = el('payout-card').value;
+  const signature = JSON.stringify([units, card]);
+  if (payoutDraft?.signature !== signature) payoutDraft = {signature, id: requestId()};
+  whileBusy(event.submitter, async () => {
+    try {
+      await balanceApi('payout', {id: payoutDraft.id, units, card});
+      payoutDraft = undefined;
+      el('payout-form').reset();
+      note(status, 'Yechish so‘rovi yuborildi.');
+      await loadWallet();
+    } catch (error) { note(status, error.message, true); }
   });
 });
 

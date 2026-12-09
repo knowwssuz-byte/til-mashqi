@@ -98,3 +98,9 @@ body.winter { background-color: #e8f4fd; }
   .snowfall { display: none; }
   .primary, .secondary, .download, .header-control, .course-card, .account-form input { transition: none; }
 }
+
+#telegram-launch { margin-block: 12px; width: 100%; }
+#legacy-auth summary { cursor: pointer; color: var(--green-dark); font-weight: 750; }
+#telegram-wallet .account-form { margin-block: 12px; }
+#telegram-wallet #referral-url { width: 100%; margin-block: 6px; }
+#telegram-wallet .wallet-details { margin-block: 12px; }
