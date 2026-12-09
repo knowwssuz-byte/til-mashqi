@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="/freeget.css?v=1">
   <link rel="stylesheet" href="/studio.css?v=accounts">
   <link rel="stylesheet" href="/app-refresh.css?v=1">
-  <script src="/admin.js?v=app1" type="module"></script>
+  <script src="/admin.js?v=telegram1" type="module"></script>
 </head>
 <body>
 <header class="site-header">
@@ -67,6 +67,13 @@
         <p id="credit-status" class="status" role="status"></p>
       </form>
     </div>
+    <section class="control-card request-card glass" aria-labelledby="payout-heading">
+      <div class="card-head"><h2 id="payout-heading">Bonus yechish so‘rovlari</h2>
+        <button id="refresh-payouts" class="secondary" type="button">Yangilash</button>
+      </div>
+      <p id="payouts-status" class="status" role="status"></p>
+      <ul id="payout-requests" class="topup-requests"></ul>
+    </section>
     <section class="control-card request-card glass" aria-labelledby="topups-heading">
       <div class="control-heading">
         <div><h2 id="topups-heading">Balans so‘rovlari</h2><p id="topups-count" class="hint"></p></div>

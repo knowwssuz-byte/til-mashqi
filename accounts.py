@@ -147,6 +147,26 @@ class Accounts:
             return admin_config() is not None
         return self.store.read(user_path(login))[0] is not None
 
+    def telegram(self, user_id, start):
+        login = f'tg:{user_id}'
+        invited = re.fullmatch(r'ref_([1-9][0-9]{0,15})', start)
+        referrer = f'tg:{invited[1]}' if invited else None
+        if referrer == login or (referrer and not self.exists(referrer)):
+            referrer = None
+
+        def create(record):
+            if record:
+                return False, record
+            record.update(epoch=secrets.token_hex(16), telegram=True, referrer=referrer)
+            return True, record
+
+        account = update_record(self.store, user_path(login), dict, create)
+        return self._issue(Identity(login, account['epoch']))
+
+    def referrer(self, login):
+        record, _ = self.store.read(user_path(login))
+        return record.get('referrer') if record else None
+
     def _issue(self, identity):
         age = ADMIN_AGE if identity.admin else USER_AGE
         token = secrets.token_urlsafe(32)
@@ -235,8 +255,8 @@ class Accounts:
             update_record(self.store, session_path(token), dict, revoke)
 
     def change_password(self, identity, current, replacement):
-        if identity.admin:
-            raise AccountError(403, 'Admin paroli loyiha sozlamalari orqali yangilanadi.')
+        if identity.admin or identity.login.startswith('tg:'):
+            raise AccountError(403, 'Bu hisobda parolni shu sahifadan o‘zgartirib bo‘lmaydi.')
         self._limit('password', identity.login, 10)
         account, _ = self.store.read(user_path(identity.login))
         if not account or not verify_password(current, account['password']):

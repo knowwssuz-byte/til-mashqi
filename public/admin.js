@@ -212,3 +212,43 @@ el('sample').onchange = el('sample-mode').onchange = resetCandidate;
 el('sample-form').onsubmit = event => { event.preventDefault(); upload('preview'); };
 el('publish').onclick = () => upload('publish');
 Promise.allSettled([loadSettings(), loadTopups(), loadSample()]);
+
+async function loadPayouts() {
+  const status = el('payouts-status');
+  try {
+    const {requests} = await balanceApi('payouts');
+    el('payout-requests').replaceChildren(...requests.map(request => {
+      const row = document.createElement('li');
+      row.className = 'topup-row';
+      const detail = document.createElement('div');
+      const heading = document.createElement('strong');
+      const card = document.createElement('small');
+      heading.textContent = request.login + ' · ' + request.amount / 100 + ' ⭐ · ' + money(request.payout);
+      card.textContent = request.card.match(/.{4}/g).join(' ');
+      detail.className = 'topup-detail';
+      detail.append(heading, card);
+      const actions = document.createElement('div');
+      actions.className = 'topup-actions';
+      for (const [decision, label] of [['paid', 'To‘landi deb belgilash'], ['rejected', 'Rad etish']]) {
+        const button = document.createElement('button');
+        button.className = 'secondary';
+        button.type = 'button';
+        button.textContent = label;
+        button.addEventListener('click', () => whileBusy(button, async () => {
+          if (decision === 'paid' && !window.confirm('Kartaga pul o‘tkazilganini tasdiqlaysizmi?')) return;
+          try {
+            await balanceApi('payout-decision', {id: request.id, decision});
+            await loadPayouts();
+          } catch (error) { handleError(status, error); }
+        }));
+        actions.append(button);
+      }
+      row.append(detail, actions);
+      return row;
+    }));
+    note(status, requests.length ? '' : 'Yechish so‘rovlari yo‘q.');
+  } catch (error) { handleError(status, error); }
+}
+
+el('refresh-payouts').addEventListener('click', event => whileBusy(event.currentTarget, loadPayouts));
+loadPayouts();

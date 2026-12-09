@@ -1,4 +1,4 @@
-import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=app1';
+import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=telegram1';
 import { levelFor, requestId, responseError } from './account-client.js?v=1';
 
 const form = document.getElementById('practice');
@@ -277,6 +277,10 @@ form.addEventListener('submit', async event => {
   event.preventDefault();
   const pricing = checkout(isIelts ? 'ielts' : 'cefr');
   if (!pricing) return sessionEnded();
+  if (pricing.expectedPrice === null) {
+    statusText.textContent = 'Telegram uchun narx hali sozlanmagan.';
+    return;
+  }
   const payload = readForm();
   if (!payload) return;
   resetDocument();
