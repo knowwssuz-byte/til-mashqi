@@ -1,11 +1,13 @@
 """Freeget IELTS Academic practice results."""
 import io
 import hashlib
+import re
+import unicodedata
 from datetime import date, timedelta
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase.pdfmetrics import stringWidth
-from report import ASSETS, FIELD_FONT, add_qr, template_info
+from report import ASSETS, FIELD_FONT, template_info
 
 
 def overall(scores):
@@ -38,7 +40,8 @@ def render_practice(form, url):
     test_date = date.fromisoformat(form['issued'])
     field(284, 147, test_date.strftime('%d/%b/%Y').upper(), 76)
     number = int(hashlib.sha256(url.encode()).hexdigest()[:12], 16) % 1000000
-    field(508, 147, f'S-{number:06d}', 65)
+    candidate_number = f'{number:06d}'
+    field(508, 147, candidate_number, 65)
     field(108, 212, form['last_name'], 315)
     field(108, 250, (form['first_name']+' '+form['patronymic']).strip(), 315)
     field(108, 287, form['passport'], 175)
@@ -50,14 +53,14 @@ def render_practice(form, url):
     for x, value in zip([77,172,267,362,461], [*form['scores'], score]):
         field(x, 517, format(value,'.1f'), 21)
     field(551, 517, estimated_level(score), 26)
-    # Place the practice QR inside the unused comments area, clear of the source labels.
-    add_qr(page, 842, url, (238, 566, 324, 652))
-    page.setFillColor('#303030')
-    page.setFont('Helvetica', 8)
-    page.drawCentredString(281, 842 - 655, 'Freeget practice copy')
     issue = test_date + timedelta(days=1)
     field(248, 721, issue.strftime('%d/%m/%Y'), 80)
-    field(442, 721, 'DEMO-' + url.split('/')[-1][:10], 126)
+    surname = unicodedata.normalize('NFKD', form['last_name']).upper()
+    given_name = unicodedata.normalize('NFKD', form['first_name']).upper()
+    surname_code = re.sub(r'[^A-Z]', '', surname)[:3].ljust(3, 'X')
+    given_code = (re.sub(r'[^A-Z]', '', given_name) or 'X')[0]
+    report_number = f'{test_date.year % 100:02d}UZ{candidate_number}{surname_code}{given_code}004A'
+    field(442, 721, report_number, 126)
     page.saveState()
     page.translate(83, 368)
     page.rotate(24)

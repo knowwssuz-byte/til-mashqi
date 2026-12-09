@@ -168,6 +168,11 @@ function selectExam() {
   form.elements.patronymic.parentElement.hidden = isIelts;
   passportInput.parentElement.firstChild.textContent = isIelts ? 'Candidate ID ' : 'Pasport seriyasi va raqami ';
   details.hidden = details.disabled = !isIelts;
+  document.querySelector('.share-note').hidden = isIelts;
+  document.getElementById('passport-help').textContent = isIelts
+    ? 'Yuklanadigan PDFda raqam to‘liq chiqadi.'
+    : 'Yuklanadigan PDFda raqam to‘liq chiqadi. QR havolasida seriya va oxirgi ikki raqam ko‘rinadi.';
+  document.getElementById('download-kind').textContent = isIelts ? 'IELTS mashq namunasi' : 'QR kodli namuna';
   form.querySelector('legend span').textContent = isIelts ? '0–9 · 0.5 qadam' : '0–75 ball';
   form.elements.issued.parentElement.firstChild.textContent = isIelts ? 'Test sanasi' : 'Boshlanish sanasi';
   document.getElementById('average').previousElementSibling.textContent = isIelts ? 'Overall band' : 'O‘rtacha ball';
@@ -257,7 +262,7 @@ function showDocument(files, shareUrl) {
     previewFallback.href = documentUrls.pdf;
     previewFallback.hidden = false;
   }
-  if (shareUrl) {
+  if (shareUrl && !isIelts) {
     pdfLink.href = shareUrl;
     pdfLink.hidden = false;
   }
