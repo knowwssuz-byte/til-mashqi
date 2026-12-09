@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ecf7f3">
-  <meta name="description" content="CEFR yoki IELTS ballaringizni hisoblang, sertifikat namunasini ko‘ring va QR kodli PDFni yuklab oling.">
+  <meta name="description" content="CEFR yoki IELTS ballaringizni hisoblang, sertifikat namunasini ko‘ring va PDFni yuklab oling.">
   <title>freeget · Sertifikat namunalari</title>
   <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
   <link rel="alternate icon" href="/brand/favicon.ico">
   <link rel="stylesheet" href="/freeget.css?v=1">
   <link rel="stylesheet" href="/practice.css?v=portrait-1">
   <link rel="stylesheet" href="/account.css?v=1">
-  <script src="/practice.js?v=ielts3" type="module"></script>
+  <script src="/practice.js?v=ielts4" type="module"></script>
 </head>
 <body>
 <header class="site-header">
@@ -41,7 +41,7 @@
   <section id="auth-view" class="auth-view glass" aria-labelledby="auth-title" hidden>
     <div class="auth-art">
       <img src="/brand/certificate.png" alt="" width="250" height="250">
-      <p>CEFR yoki IELTS ballaringizdan natijani hisoblang va QR kodli PDF namunasini tayyorlang.</p>
+      <p>CEFR yoki IELTS ballaringizdan natijani hisoblang va PDF namunasini tayyorlang.</p>
     </div>
     <div class="auth-body">
       <h1 id="auth-title" tabindex="-1">Hisobga kirish</h1>
@@ -102,7 +102,7 @@
     <div class="hero glass">
       <div class="hero-copy">
         <h1 id="catalog-title" tabindex="-1">Sertifikat namunasini <span>tayyorlang.</span></h1>
-        <p>CEFR yoki IELTS ballaringizni kiriting, natijani ko‘ring va QR kodli PDFni saqlang.</p>
+        <p>CEFR yoki IELTS ballaringizni kiriting, natijani ko‘ring va PDFni saqlang.</p>
         <div class="score-demo" aria-labelledby="demo-label">
           <div class="demo-heading">
             <label id="demo-label" for="demo-score">CEFR ballini sinab ko‘ring</label>
@@ -134,7 +134,7 @@
         <div class="course-visual"><img src="/icons/ielts.png?v=freeget" alt="" width="144" height="144"></div>
         <div class="course-copy">
           <h3>IELTS Academic</h3>
-          <p>Overall band, taxminiy CEFR darajasi va QR kodli mashq hisoboti.</p>
+          <p>Overall band, taxminiy CEFR darajasi va PDF mashq hisoboti.</p>
           <span class="card-action">Formani ochish →</span>
         </div>
       </a>
@@ -185,7 +185,7 @@
                   <option value="F">Ayol (F)</option>
                 </select></label>
               </div>
-              <small>Nomzod va hisobot raqamlari avtomatik beriladi. QR nusxasida tug‘ilgan sana yashiriladi.</small>
+              <small>Nomzod va hisobot raqamlari avtomatik beriladi.</small>
             </fieldset>
           <div class="portrait-field">
             <label for="portrait" class="inline-label"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#upload"></use></svg> Portret surat <span class="optional-label">ixtiyoriy</span></label>
@@ -236,7 +236,7 @@
         </div>
         <div id="result-actions" class="result-actions" hidden>
           <button id="download" class="download" type="button">
-            <span>PDF yuklab olish <small>QR kodli namuna</small></span><span class="download-arrow"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#download"></use></svg></span>
+            <span>PDF yuklab olish <small id="download-kind">QR kodli namuna</small></span><span class="download-arrow"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#download"></use></svg></span>
           </button>
           <a id="pdf-link" class="pdf-link" target="_blank" rel="noopener" hidden><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#scan-line"></use></svg> QR havolasini ochish</a>
         </div>
