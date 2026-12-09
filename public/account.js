@@ -1,4 +1,4 @@
-import {balanceApi, el, levelFor, money, note, priceLabel, requestId, shortDate, whileBusy} from './account-client.js?v=1';
+import {balanceApi, el, levelFor, money, note, priceLabel, requestId, responseError, shortDate, whileBusy} from './account-client.js?v=1';
 
 const views = {home: el('catalog'), cefr: el('cefr-view'), profile: el('profile-view'), referral: el('referral-view')};
 const titles = {home: 'catalog-title', cefr: 'cefr-title', profile: 'profile-title', referral: 'referral-title'};
@@ -357,10 +357,11 @@ topupForm.addEventListener('submit', event => {
 });
 
 function showTelegramWallet(data) {
-  const enabled = data.price !== null || data.ieltsPrice !== null;
+  const enabled = data.starTopupAvailable;
   el('stars-unavailable').hidden = enabled;
   el('star-form').hidden = !enabled;
   updateStarEstimate();
+  el('star-check-status').hidden = !readPendingInvoice();
 }
 
 function updateStarEstimate() {
@@ -417,16 +418,62 @@ el('copy-referral').addEventListener('click', async () => {
   }
 });
 
+function readPendingInvoice() {
+  try { return JSON.parse(sessionStorage.getItem('freeget-stars-' + account.login)); }
+  catch { return null; }
+}
+function rememberInvoice(login, reference) {
+  try {
+    if (reference) sessionStorage.setItem('freeget-stars-' + login, JSON.stringify({reference, at:Date.now()}));
+    else sessionStorage.removeItem('freeget-stars-' + login);
+  } catch { /* In-app storage may be unavailable. */ }
+}
+
+async function checkStarPayment(login, reference) {
+  const status = el('telegram-wallet-status');
+  note(status, 'Telegram to‘lovini tasdiqlayapti…');
+  for (const delay of [0, 900, 1500, 2300, 3500, 5000]) {
+    if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+    if (account?.login !== login || !dialog.open) return;
+    const params = new URLSearchParams({op: 'star-status', ref: reference});
+    const response = await fetch('/api/account?' + params, {cache: 'no-store', signal: AbortSignal.timeout(8000)});
+    if (!response.ok) throw await responseError(response);
+    const receipt = await response.json();
+    if (receipt.status === 'paid' || receipt.status === 'refunded') {
+      const refunded = receipt.status === 'refunded';
+      await loadWallet();
+      rememberInvoice(login, null);
+      el('star-check-status').hidden = true;
+      note(status, refunded ? 'To‘lov qaytarilgan.' : 'To‘lov tasdiqlandi. Balans yangilandi.', refunded);
+      return;
+    }
+  }
+  note(status, 'Tasdiq kutilmoqda. Balansni shu yerda qayta tekshirishingiz mumkin.');
+}
+
+el('star-check-status').addEventListener('click', event => {
+  const pending = readPendingInvoice();
+  if (!pending) return;
+  whileBusy(event.currentTarget, async () => {
+    try { await checkStarPayment(account.login, pending.reference); }
+    catch (error) { note(el('telegram-wallet-status'), error.message, true); }
+  });
+});
+
 el('star-form').addEventListener('submit', event => {
   event.preventDefault();
   const status = el('telegram-wallet-status');
+  const login = account.login;
   whileBusy(event.submitter, async () => {
     try {
-      const {invoice} = await balanceApi('star-invoice', {stars: el('star-amount').valueAsNumber});
+      const pending = readPendingInvoice();
+      if (pending && Date.now() - pending.at < 120000) return await checkStarPayment(login, pending.reference);
+      const {invoice, reference} = await balanceApi('star-invoice', {stars: el('star-amount').valueAsNumber});
       const result = await new Promise(resolve => telegramApp.openInvoice(invoice, resolve));
       if (result === 'paid' || result === 'pending') {
-        note(status, 'Telegram to‘lovni qayta ishlamoqda. Balansni yangilab ko‘ring.');
-        await loadWallet();
+        rememberInvoice(login, reference);
+        el('star-check-status').hidden = false;
+        await checkStarPayment(login, reference);
       } else if (result === 'failed') {
         note(status, 'To‘lov amalga oshmadi.', true);
       }

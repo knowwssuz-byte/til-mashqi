@@ -13,7 +13,7 @@ from accounts import AccountError, Accounts
 from cloud_store import Conflict, PrivateStore, StorageError
 from stars import Stars, invoice_fields
 from telegram_auth import bot_api, sign_invite
-from wallet import Wallets, telegram_prices
+from wallet import Wallets, payment_support, telegram_prices
 
 
 def handle_update(update):
@@ -22,7 +22,8 @@ def handle_update(update):
         answer = {'pre_checkout_query_id': query['id'], 'ok': True}
         try:
             invoice_fields(query['from']['id'], query['invoice_payload'], query['currency'], query['total_amount'])
-            if all(price is None for price in telegram_prices()):
+            settings = Wallets(PrivateStore()).settings()
+            if not payment_support(settings) or not any(telegram_prices(settings)):
                 raise AccountError(409, 'Stars to‘lovi hozircha faol emas.')
         except AccountError as error:
             answer.update(ok=False, error_message=str(error))
@@ -50,9 +51,9 @@ def handle_update(update):
             'reply_markup': {'inline_keyboard': [[{'text': 'Freeget’ni ochish', 'web_app': {'url': url}}]]},
         })
     elif message.get('chat', {}).get('type') == 'private' and message.get('text', '') == '/paysupport':
-        support = os.environ.get('TELEGRAM_PAYMENT_SUPPORT', '')
-        if support:
-            bot_api('sendMessage', {'chat_id': message['chat']['id'], 'text': support})
+        support = payment_support(Wallets(PrivateStore()).settings())
+        text = 'To‘lov bo‘yicha yordam: ' + support if support else 'Stars to‘lovi hozircha ochilmagan.'
+        bot_api('sendMessage', {'chat_id': message['chat']['id'], 'text': text})
 
 
 class handler(BaseHTTPRequestHandler):

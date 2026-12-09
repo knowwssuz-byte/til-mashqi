@@ -10,8 +10,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from accounts import AccountError, Accounts, normalize_login, password_bytes, same_origin, session_header
 from certificate_http import PdfHandler
 from cloud_store import Conflict, PrivateStore, StorageError
-from wallet import Wallets, telegram_prices, validate_id
-from stars import Stars
+from wallet import Wallets, payment_support, telegram_prices, validate_id
+from stars import Stars, invoice_status
 from receipts import save_receipt
 from telegram_auth import bot_api, referral_link, telegram_user, verify_invite
 
@@ -66,6 +66,12 @@ class handler(PdfHandler):
                 raise AccountError(404, 'Chek topilmadi.')
             return self.send_content(200, 'image/jpeg', raw,
                                      extra=[('Content-Disposition', 'inline; filename="chek.jpg"')])
+        if op == 'star-status':
+            if not identity.login.startswith('tg:'):
+                raise AccountError(403, 'Bu bo‘limni Telegram ichidan oching.')
+            query = parse_qs(urlsplit(self.path).query)
+            return self.respond(200, {'status': invoice_status(
+                wallets.read(), identity.login, query.get('ref', [''])[0])})
         if op == 'payouts':
             return self.respond(200, {'requests': Stars(wallets).payouts()})
         if op == 'settings':
@@ -101,18 +107,20 @@ class handler(PdfHandler):
         if op == 'payout-decision':
             return self.respond(200, {'status': Stars(wallets).decide(body)})
         if op == 'star-invoice':
-            if all(price is None for price in telegram_prices()):
-                raise AccountError(409, 'Telegram narxlari hali sozlanmagan.')
+            settings = wallets.settings()
+            if not payment_support(settings) or not any(telegram_prices(settings)):
+                raise AccountError(409, 'Stars narxi yoki to‘lov yordami hali sozlanmagan.')
             units = body.get('stars')
             if type(units) is not int or not 1 <= units <= 1000:
                 raise AccountError(400, '1 dan 1000 gacha butun Stars kiriting.')
             auth._limit('invoice', identity.login, 20)
+            reference = secrets.token_hex(12)
             invoice = bot_api('createInvoiceLink', {
                 'title': 'Freeget balansi', 'description': f'Freeget hisobiga {units} Stars qo‘shish',
-                'payload': f'topup:{identity.login[3:]}:{units}:{secrets.token_hex(12)}',
+                'payload': f'topup:{identity.login[3:]}:{units}:{reference}',
                 'currency': 'XTR', 'prices': [{'label': 'Freeget balansi', 'amount': units}],
             })
-            return self.respond(200, {'invoice': invoice})
+            return self.respond(200, {'invoice': invoice, 'reference': reference})
         if op == 'topup':
             if identity.login.startswith('tg:'):
                 raise AccountError(403, 'Telegram balansi Stars orqali to‘ldiriladi.')
