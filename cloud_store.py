@@ -2,7 +2,6 @@
 import json
 import os
 import re
-import secrets
 import urllib.parse
 
 import httpx
@@ -43,8 +42,9 @@ class PrivateStore:
             raise StorageError("Private storage is unreachable.") from None
 
     def read_bytes(self, key):
-        revision = secrets.token_hex(8) if key.endswith(".json") else "0"
-        url = self.origin + urllib.parse.quote(key, safe="/") + "?cache=" + revision
+        # Vercel's private Blob origin requires cache=0 for a consistent read.
+        # Mutable records need the current body and ETag for conditional writes.
+        url = self.origin + urllib.parse.quote(key, safe="/") + "?cache=0"
         status, headers, raw = self.request("GET", url, {"Cache-Control":"no-cache"})
         if status == 404:
             return None, None
