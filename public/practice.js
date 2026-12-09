@@ -1,4 +1,4 @@
-import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=2';
+import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=ielts1';
 import { levelFor, requestId, responseError } from './account-client.js?v=1';
 
 const form = document.getElementById('practice');
@@ -148,6 +148,43 @@ form.addEventListener('input', () => {
   statusText.textContent = 'O‘zgargan ma’lumotlar bilan natijani qayta hisoblang.';
 });
 
+let isIelts;
+function selectExam() {
+  if (!['#ielts', '#cefr'].includes(location.hash)) return;
+  const next = location.hash === '#ielts';
+  if (next === isIelts) return;
+  isIelts = next;
+  resetDocument();
+  person.hidden = summary.hidden = validity.hidden = skillSummary.hidden = true;
+  statusText.textContent = 'To‘rtta ko‘nikma ballarini kiriting.';
+  const title = document.getElementById('cefr-title');
+  title.textContent = isIelts ? 'IELTS Academic · mashq natijasi' : 'CEFR sertifikat namunasi';
+  const intro = title.closest('.intro');
+  intro.querySelector('img').src = isIelts ? '/icons/ielts.png' : '/icons/cefr.png';
+  intro.querySelector('p').textContent = isIelts
+    ? 'Overall band va taxminiy CEFR darajasi. PDFda NAMUNA belgisi bo‘ladi.'
+    : 'Ma’lumotlarni kiriting. Tayyor sertifikatni shu sahifada ko‘rasiz.';
+  form.querySelector('legend span').textContent = isIelts ? '0–9 · 0.5 qadam' : '0–75 ball';
+  form.elements.issued.parentElement.firstChild.textContent = isIelts ? 'Test sanasi' : 'Boshlanish sanasi';
+  document.getElementById('average').previousElementSibling.textContent = isIelts ? 'Overall band' : 'O‘rtacha ball';
+  for (const skill of skills) {
+    const input = form.elements[skill];
+    input.value = '';
+    input.max = isIelts ? '9' : '75';
+    input.step = isIelts ? '0.5' : '1';
+    input.placeholder = isIelts ? 'Masalan, 7.5' : '0–75';
+  }
+}
+window.addEventListener('hashchange', selectExam);
+selectExam();
+
+function estimatedLevel(score) {
+  if (score >= 8.5) return 'C2';
+  if (score >= 7) return 'C1';
+  if (score >= 5.5) return 'B2';
+  return score >= 4 ? 'B1' : 'B1 dan quyi';
+}
+
 function readForm() {
   const data = new FormData(form);
   const names = {};
@@ -163,6 +200,7 @@ function readForm() {
   }
   return {
     ...names,
+    exam: isIelts ? "ielts" : "cefr",
     scores: skills.map(skill => Number(data.get(skill))),
     issued: String(data.get('issued')),
     passport: passportInput.value.trim().toUpperCase()
@@ -170,10 +208,11 @@ function readForm() {
 }
 
 function showScores(payload) {
-  const average = Math.round(payload.scores.reduce((sum, score) => sum + score, 0) / skills.length);
+  const mean = payload.scores.reduce((sum, score) => sum + score, 0) / skills.length;
+  const average = isIelts ? Math.round(mean * 2) / 2 : Math.round(mean);
   person.textContent = [payload.firstName, payload.lastName, payload.patronymic].filter(Boolean).join(' ');
-  document.getElementById('average').textContent = average + ' / 75';
-  document.getElementById('level').textContent = levelFor(average);
+  document.getElementById('average').textContent = isIelts ? average.toFixed(1) : average + ' / 75';
+  document.getElementById('level').textContent = isIelts ? estimatedLevel(average) : levelFor(average);
   skillSummary.replaceChildren(...skills.map((skill, index) => {
     const item = document.createElement('div');
     const label = document.createElement('dt');
@@ -183,7 +222,7 @@ function showScores(payload) {
     item.append(label, value);
     return item;
   }));
-  validity.textContent = 'Sana · ' + validityText(payload.issued);
+  validity.textContent = isIelts ? 'Test sanasi · ' + payload.issued : 'Sana · ' + validityText(payload.issued);
   person.hidden = summary.hidden = validity.hidden = skillSummary.hidden = false;
 }
 
@@ -297,7 +336,7 @@ download.addEventListener('click', () => {
   if (!documentUrls) return;
   const link = document.createElement('a');
   link.href = documentUrls.pdf;
-  link.download = 'CEFR-namuna.pdf';
+  link.download = isIelts ? 'IELTS-NAMUNA.pdf' : 'CEFR-namuna.pdf';
   document.body.append(link);
   link.click();
   link.remove();

@@ -15,7 +15,8 @@ let topupDraft;
 
 function route(focus = false) {
   const requested = location.hash.slice(1);
-  const segment = Object.hasOwn(views, requested) ? requested : 'home';
+  const target = requested === 'ielts' ? 'cefr' : requested;
+  const segment = Object.hasOwn(views, target) ? target : 'home';
   el('app-boot').hidden = initialized;
   el('auth-view').hidden = !initialized || Boolean(account);
   el('site-nav').hidden = !account;
@@ -170,7 +171,7 @@ function showActivity(entries) {
     const type = document.createElement('b');
     const date = document.createElement('span');
     const amount = document.createElement('strong');
-    type.textContent = {pdf: 'CEFR namuna PDF', credit: 'Balans to‘ldirildi', topup: 'Karta o‘tkazmasi'}[entry.kind];
+    type.textContent = {pdf: 'Namuna PDF', credit: 'Balans to‘ldirildi', topup: 'Karta o‘tkazmasi'}[entry.kind];
     date.textContent = shortDate(entry.at) + (entry.status ? ' · ' + statusFor[entry.status] : '');
     amount.textContent = entry.kind === 'pdf' && entry.amount === 0 ? 'Bepul' : money(entry.amount);
     detail.append(type, date);

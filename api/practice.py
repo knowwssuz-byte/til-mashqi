@@ -18,6 +18,7 @@ from accounts import AccountError, Accounts, same_origin
 from cert_config import SITE, new_key, pdf_url
 from cloud_store import Conflict, PrivateStore, StorageError
 from report import page_image, prepare_photo, render
+from ielts import render_practice
 from samples import SampleCatalog
 from wallet import Wallets, amount, now, validate_id
 
@@ -58,7 +59,16 @@ def normalize(payload):
     if not isinstance(payload, dict):
         raise ValueError('Forma ma’lumotlarini tekshiring.')
     scores = payload.get('scores')
-    if not isinstance(scores, list) or len(scores) != 4 or any(type(x) is not int or not 0 <= x <= 75 for x in scores):
+    exam = payload.get('exam', 'cefr')
+    if exam not in ('cefr', 'ielts'):
+        raise ValueError('Imtihon turini tekshiring.')
+    if not isinstance(scores, list) or len(scores) != 4:
+        raise ValueError('To‘rtta ballni kiriting.')
+    if exam == 'ielts':
+        if any(type(x) not in (int, float) or not 0 <= x <= 9 or x * 2 % 1 for x in scores):
+            raise ValueError('IELTS ballari 0–9 oralig‘ida 0.5 qadam bilan kiritiladi.')
+        scores = [float(x) for x in scores]
+    elif any(type(x) is not int or not 0 <= x <= 75 for x in scores):
         raise ValueError('To‘rtta butun ballni 0 dan 75 gacha kiriting.')
     issued = payload.get('issued')
     if not isinstance(issued, str) or not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', issued):
@@ -91,12 +101,16 @@ def normalize(payload):
         'last_name': normalize_name(payload.get('lastName')),
         'patronymic': normalize_name(payload.get('patronymic', ''), optional=True),
         'scores': scores,
+        **({'exam': exam} if exam == 'ielts' else {}),
     }
 
 
 def prepare_order(form, catalog, price, fingerprint):
     issued = date.fromisoformat(form['issued'])
     student_id = f'{issued.year % 100:02d}BBA{secrets.randbelow(10_000_000):07d}XN'
+    if form.get('exam') == 'ielts':
+        return dict(key=new_key(), origin=catalog.origin, price=price,
+                    fingerprint=fingerprint, at=now(), exam='ielts')
     active, _ = catalog.current()
     return {
         'key': new_key(), 'student_id': student_id, 'template': active['template'],
@@ -106,19 +120,29 @@ def prepare_order(form, catalog, price, fingerprint):
 
 def build_report(form, store, catalog, order, *, publish):
     url = pdf_url(order['origin'], order['key'])
-    values = {**form, 'student_id': order['student_id']}
+
     same_passport = form['passport'] == form['shared_passport']
     if not publish and same_passport:
         existing = store.read_pdf(order['key'])
         if existing is None:
             raise StorageError('Published practice PDF could not be read.')
         return existing, url
-    template = catalog.asset(order['template'], 'base.pdf')
-    document = render(values, form['photo'], url, base=template, practice=True)
+    shared_values = {**form, 'passport': form['shared_passport']}
+    if order.get('exam') == 'ielts':
+        document = render_practice(form, url)
+        if publish and not same_passport:
+            shared = render_practice(shared_values, url)
+    else:
+        template = catalog.asset(order['template'], 'base.pdf')
+        def make_pdf(values):
+            data = {**values, 'student_id': order['student_id']}
+            return render(data, form['photo'], url, base=template, practice=True)
+        document = make_pdf(form)
+        if publish and not same_passport:
+            shared = make_pdf(shared_values)
     if publish:
-        shared_values = {**values, 'passport': form['shared_passport']}
-        shared = document if same_passport else render(
-            shared_values, form['photo'], url, base=template, practice=True)
+        if same_passport:
+            shared = document
         if store.publish_pdf(order['key'], shared) != shared:
             raise StorageError('Practice document key conflict.')
     return document, url
@@ -160,7 +184,7 @@ class handler(BaseHTTPRequestHandler):
         self.send_header('Cache-Control', 'private, no-store')
         self.send_header('Content-Length', str(len(body)))
         if content_type == 'application/pdf':
-            self.send_header('Content-Disposition', 'attachment; filename="CEFR-namuna.pdf"')
+            self.send_header('Content-Disposition', 'attachment; filename="Namuna.pdf"')
         if url is not None:
             self.send_header('X-Practice-Url', url)
         if balance is not None:
