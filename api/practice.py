@@ -79,6 +79,18 @@ def normalize(payload):
         raise ValueError('Boshlanish sanasi noto‘g‘ri.') from None
     if not 1900 <= start.year <= 2097:
         raise ValueError('Boshlanish yili 1900–2097 oralig‘ida bo‘lsin.')
+    details = {}
+    if exam == 'ielts' and 'details' in payload:
+        raw_details = payload['details']
+        if not isinstance(raw_details, dict):
+            raise ValueError('IELTS ma’lumotlarini tekshiring.')
+        for key in ('centre', 'candidate', 'birth', 'sex', 'origin', 'nationality', 'language', 'issue'):
+            value = raw_details.get(key, '')
+            if not isinstance(value, str) or len(value) > 48 or not value.isprintable():
+                raise ValueError('IELTS maydonlarini tekshiring.')
+            if value and key in ('birth', 'issue'):
+                value = date.fromisoformat(value).strftime('%d/%m/%Y')
+            details[key] = value.strip().upper()
     passport, shared_passport = passport_fields(payload)
     encoded = payload.get('portrait')
     photo = None
@@ -101,6 +113,7 @@ def normalize(payload):
         'last_name': normalize_name(payload.get('lastName')),
         'patronymic': normalize_name(payload.get('patronymic', ''), optional=True),
         'scores': scores,
+        **({'details': details} if details else {}),
         **({'exam': exam} if exam == 'ielts' else {}),
     }
 
@@ -121,13 +134,15 @@ def prepare_order(form, catalog, price, fingerprint):
 def build_report(form, store, catalog, order, *, publish):
     url = pdf_url(order['origin'], order['key'])
 
-    same_passport = form['passport'] == form['shared_passport']
+    same_passport = form['passport'] == form['shared_passport'] and not form.get('details')
     if not publish and same_passport:
         existing = store.read_pdf(order['key'])
         if existing is None:
             raise StorageError('Published practice PDF could not be read.')
         return existing, url
     shared_values = {**form, 'passport': form['shared_passport']}
+    if form.get('details'):
+        shared_values['details'] = {**form['details'], 'birth': '—', 'candidate': '—'}
     if order.get('exam') == 'ielts':
         document = render_practice(form, url)
         if publish and not same_passport:
