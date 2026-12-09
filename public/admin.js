@@ -112,6 +112,14 @@ function makeRow(request) {
   time.textContent = shortDate(request.at);
   status.textContent = statusLabels[request.status];
   detail.append(heading, reference, time);
+  if (request.receipt) {
+    const receipt = document.createElement('a');
+    receipt.href = '/api/account?' + new URLSearchParams({op:'topup-receipt', id:request.id});
+    receipt.target = '_blank';
+    receipt.rel = 'noopener';
+    receipt.textContent = 'Chek rasmini ochish';
+    detail.append(receipt);
+  }
   actions.append(status);
   if (request.status === 'pending') {
     actions.append(decisionButton(request, 'approved', 'Tasdiqlash', 'primary'),
@@ -225,7 +233,8 @@ async function loadPayouts() {
       const detail = document.createElement('div');
       const heading = document.createElement('strong');
       const card = document.createElement('small');
-      heading.textContent = request.login + ' · ' + request.amount / 100 + ' ⭐ · ' + money(request.payout);
+      const source = request.login.startsWith('tg:') ? ' · ' + request.amount / 100 + ' ⭐' : '';
+      heading.textContent = request.login + source + ' · ' + money(request.payout);
       card.textContent = request.card.match(/.{4}/g).join(' ');
       detail.className = 'topup-detail';
       detail.append(heading, card);

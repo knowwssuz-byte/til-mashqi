@@ -58,11 +58,12 @@ class Stars:
         request_id = validate_id(body.get('id'))
         units = body.get('units')
         card = body.get('card')
-        rate = payout_rate()
+        telegram = login.startswith("tg:")
+        rate = payout_rate() if telegram else 100
         if not rate:
             raise AccountError(409, 'Yechish kursi hali sozlanmagan.')
-        if type(units) is not int or not 100 <= units <= 100_000_000:
-            raise AccountError(400, 'Kamida 1 ⭐ kiriting.')
+        if type(units) is not int or not 1 <= units <= 100_000_000 or (telegram and units < 100):
+            raise AccountError(400, 'Kamida 1 ⭐ kiriting.' if telegram else 'Kamida 1 so‘m kiriting.')
         if not isinstance(card, str) or not re.fullmatch(r'[0-9]{16}', card):
             raise AccountError(400, '16 xonali karta raqamini kiriting.')
 

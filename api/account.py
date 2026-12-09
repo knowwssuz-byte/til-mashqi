@@ -3,15 +3,16 @@ import json
 import secrets
 import sys
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from accounts import AccountError, Accounts, normalize_login, password_bytes, same_origin, session_header
 from certificate_http import PdfHandler
 from cloud_store import Conflict, PrivateStore, StorageError
-from wallet import Wallets, telegram_prices
+from wallet import Wallets, telegram_prices, validate_id
 from stars import Stars
+from receipts import save_receipt
 from telegram_auth import bot_api, referral_link, telegram_user, verify_invite
 
 
@@ -23,11 +24,11 @@ class handler(PdfHandler):
         self.send_content(status, 'application/json; charset=utf-8',
                           json.dumps(obj, ensure_ascii=False).encode(), extra=extra)
 
-    def json_body(self):
+    def json_body(self, limit=8192):
         if self.headers.get_content_type() != 'application/json':
             raise AccountError(415, 'So‘rov shaklini tekshiring.')
         size = int(self.headers.get('Content-Length', '0'))
-        if not 0 < size <= 8192:
+        if not 0 < size <= limit:
             raise AccountError(400, 'So‘rov ma’lumotlarini tekshiring.')
         payload = json.loads(self.rfile.read(size))
         if not isinstance(payload, dict):
@@ -39,7 +40,7 @@ class handler(PdfHandler):
         password = password_bytes(body.get('password'), new=op == 'register')
         auth.access_limit(self, op, login)
         if op == 'register':
-            identity, token, age = auth.register(login, password)
+            identity, token, age = auth.register(login, password, body.get('referral'))
         else:
             identity, token, age = auth.login(login, password)
         return self.respond(200, {'account': wallets.header(identity)}, [session_header(self, token, age)])
@@ -48,12 +49,23 @@ class handler(PdfHandler):
         if op == 'me':
             identity = auth.current(self)
             return self.respond(200, {'account': wallets.header(identity) if identity else None})
-        identity = auth.require(self, admin=op in ('settings', 'topups', 'payouts'))
+        identity = auth.require(self, admin=op in ('settings', 'topups', 'payouts', 'topup-receipt'))
         if op == 'wallet':
             details = wallets.details(identity)
             if details['telegram']:
                 details['referralLink'] = referral_link(identity.login)
+            elif not identity.admin:
+                from cert_config import SITE
+                details['referralLink'] = SITE + '/?' + urlencode({'ref': identity.login})
             return self.respond(200, details)
+        if op == 'topup-receipt':
+            query = parse_qs(urlsplit(self.path).query)
+            path = wallets.topup_receipt(query.get('id', [''])[0])
+            raw, _ = wallets.store.read_bytes(path) if path else (None, None)
+            if raw is None:
+                raise AccountError(404, 'Chek topilmadi.')
+            return self.send_content(200, 'image/jpeg', raw,
+                                     extra=[('Content-Disposition', 'inline; filename="chek.jpg"')])
         if op == 'payouts':
             return self.respond(200, {'requests': Stars(wallets).payouts()})
         if op == 'settings':
@@ -65,7 +77,7 @@ class handler(PdfHandler):
     def handle_post(self, op, auth, wallets):
         if not same_origin(self):
             raise AccountError(403, 'Sahifani yangilab, qayta urinib ko‘ring.')
-        body = self.json_body()
+        body = self.json_body(2_012_000 if op == 'topup' else 8192)
         if op == 'telegram':
             user_id, referral = telegram_user(body.get('initData'))
             auth._limit('telegram', str(user_id), 20)
@@ -82,7 +94,7 @@ class handler(PdfHandler):
             replacement = password_bytes(body.get('replacement'), new=True)
             identity, token, age = auth.change_password(identity, current, replacement)
             return self.respond(200, {'account': wallets.header(identity)}, [session_header(self, token, age)])
-        if op in ('star-invoice', 'payout') and not identity.login.startswith('tg:'):
+        if op == 'star-invoice' and not identity.login.startswith('tg:'):
             raise AccountError(403, 'Bu bo‘limni Telegram ichidan oching.')
         if op == 'payout':
             return self.respond(201, {'status': Stars(wallets).request_payout(identity.login, body)})
@@ -104,7 +116,11 @@ class handler(PdfHandler):
         if op == 'topup':
             if identity.login.startswith('tg:'):
                 raise AccountError(403, 'Telegram balansi Stars orqali to‘ldiriladi.')
-            return self.respond(201, wallets.request_topup(identity.login, body))
+            auth._limit('receipt', identity.login, 12)
+            receipt = save_receipt(wallets.store, identity.login, validate_id(body.get('id')), body.get('receipt'))
+            referrer = auth.referrer(identity.login)
+            record = wallets.request_topup(identity.login, body, receipt, referrer)
+            return self.respond(201, {'id': record['id'], 'status': record['status']})
         if op == 'settings':
             return self.respond(200, wallets.set_settings(body))
         if op == 'topup-decision':
