@@ -164,6 +164,8 @@ function selectExam() {
   intro.querySelector('p').textContent = isIelts
     ? 'Overall band va taxminiy CEFR darajasi. PDFda NAMUNA belgisi bo‘ladi.'
     : 'Ma’lumotlarni kiriting. Tayyor sertifikatni shu sahifada ko‘rasiz.';
+  const details = document.getElementById('ielts-details');
+  details.hidden = details.disabled = !isIelts;
   form.querySelector('legend span').textContent = isIelts ? '0–9 · 0.5 qadam' : '0–75 ball';
   form.elements.issued.parentElement.firstChild.textContent = isIelts ? 'Test sanasi' : 'Boshlanish sanasi';
   document.getElementById('average').previousElementSibling.textContent = isIelts ? 'Overall band' : 'O‘rtacha ball';
@@ -200,6 +202,7 @@ function readForm() {
   }
   return {
     ...names,
+    details: Object.fromEntries(Array.from(document.querySelectorAll("#ielts-details input"), input => [input.name, input.value])),
     exam: isIelts ? "ielts" : "cefr",
     scores: skills.map(skill => Number(data.get(skill))),
     issued: String(data.get('issued')),
