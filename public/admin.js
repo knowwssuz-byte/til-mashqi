@@ -5,6 +5,7 @@ let sample;
 let candidate;
 let uploadBusy = false;
 let creditDraft;
+let requests = [];
 
 function handleError(target, error) {
   if (error.status === 401 || error.status === 403) {
@@ -25,6 +26,7 @@ async function loadSettings() {
   try {
     const settings = await balanceApi('settings');
     el('setting-price').value = settings.price;
+    el('setting-ielts-price').value = settings.ieltsPrice ?? settings.price;
     el('setting-card').value = settings.card;
     el('setting-recipient').value = settings.recipient;
     el('settings-form').querySelector('button').disabled = false;
@@ -38,6 +40,7 @@ el('settings-form').addEventListener('submit', event => {
     try {
       await balanceApi('settings', {
         price: el('setting-price').valueAsNumber,
+        ieltsPrice: el('setting-ielts-price').valueAsNumber,
         card: el('setting-card').value,
         recipient: el('setting-recipient').value,
       });
@@ -116,11 +119,23 @@ function makeRow(request) {
   return row;
 }
 
+function renderTopups() {
+  const query = el('topup-search').value.trim().toLowerCase();
+  const status = el('topup-filter').value;
+  const visible = requests.filter(request => (!status || request.status === status)
+    && (!query || [request.login, request.reference].some(value => value.toLowerCase().includes(query))));
+  el('topup-requests').replaceChildren(...visible.map(makeRow));
+  el('topup-no-match').hidden = visible.length > 0 || requests.length === 0;
+}
+el('topup-search').addEventListener('input', renderTopups);
+el('topup-filter').addEventListener('change', renderTopups);
+
 async function loadTopups(message) {
   try {
     const result = await balanceApi('topups');
     el('topups-count').textContent = result.pending + ' ta tekshiruvda';
-    el('topup-requests').replaceChildren(...result.requests.map(makeRow));
+    requests = result.requests;
+    renderTopups();
     note(el('topups-status'), message || (result.requests.length ? '' : 'Hozircha to‘ldirish so‘rovi yo‘q.'));
   } catch (error) { handleError(el('topups-status'), error); }
 }

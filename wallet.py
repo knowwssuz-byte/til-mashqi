@@ -55,8 +55,14 @@ def add_funds(wallet, units):
     wallet['balance'] += units
 
 
-def check_price(state, wallet, expected):
-    if state['settings']['price'] != expected:
+def with_exam_prices(settings):
+    # Older ledgers used one price for both exams.
+    return {**settings, 'ieltsPrice': settings.get('ieltsPrice', settings['price'])}
+
+
+def check_price(state, wallet, expected, exam):
+    settings = with_exam_prices(state['settings'])
+    if settings['ieltsPrice' if exam == 'ielts' else 'price'] != expected:
         raise AccountError(409, 'PDF narxi yangilandi. Yangi narxni ko‘rib, qayta bosing.', 'price-changed')
     if wallet['balance'] < expected:
         raise AccountError(402, 'Balans yetarli emas. Hisobingizni to‘ldiring.', 'insufficient-balance')
@@ -80,6 +86,7 @@ class Wallets:
             'role': 'admin' if identity.admin else 'user',
             'balance': wallet_for(state, identity.login)['balance'],
             'price': state['settings']['price'],
+            'ieltsPrice': with_exam_prices(state['settings'])['ieltsPrice'],
         }
 
     def details(self, identity):
@@ -94,20 +101,21 @@ class Wallets:
             'at': request['at'], 'reference': request['reference'],
         } for request in state['topups'].values() if request['login'] == identity.login]
         return {
-            **state['settings'], 'balance': wallet['balance'],
+            **with_exam_prices(state['settings']), 'balance': wallet['balance'],
             'activity': sorted([*orders, *credits, *topups], key=lambda item: item['at'], reverse=True)[:30],
         }
 
     def settings(self):
-        return self.read()['settings']
+        return with_exam_prices(self.read()['settings'])
 
     def set_settings(self, payload):
         price = amount(payload.get('price'), allow_zero=True)
+        ielts_price = amount(payload.get('ieltsPrice', price), allow_zero=True)
         card = clean_text(payload.get('card', ''), 24).replace(' ', '')
         recipient = clean_text(payload.get('recipient', ''), 72)
         if (card or recipient) and (not re.fullmatch(r'[0-9]{16}', card) or len(recipient) < 2):
             raise AccountError(400, 'To‘lov uchun 16 raqamli karta va oluvchi nomini kiriting.')
-        settings = {'price': price, 'card': card, 'recipient': recipient}
+        settings = {'price': price, 'ieltsPrice': ielts_price, 'card': card, 'recipient': recipient}
 
         def save(state):
             state['settings'] = settings
@@ -202,7 +210,7 @@ class Wallets:
 
         return self.update(credit_user)
 
-    def find_order(self, login, order_id, fingerprint, price):
+    def find_order(self, login, order_id, fingerprint, price, exam='cefr'):
         state = self.read()
         wallet = wallet_for(state, login)
         order = wallet['orders'].get(order_id)
@@ -210,7 +218,7 @@ class Wallets:
             if order['fingerprint'] != fingerprint:
                 raise AccountError(409, 'Ma’lumotlar o‘zgargan. Formani qayta yuboring.')
             return order, wallet['balance']
-        check_price(state, wallet, price)
+        check_price(state, wallet, price, exam)
         return None, wallet['balance']
 
     def charge(self, login, order_id, prepared):
@@ -221,7 +229,7 @@ class Wallets:
                 if previous['fingerprint'] != prepared['fingerprint']:
                     raise AccountError(409, 'Ma’lumotlar o‘zgargan. Formani qayta yuboring.')
                 return False, (previous, wallet['balance'])
-            check_price(state, wallet, prepared['price'])
+            check_price(state, wallet, prepared['price'], prepared.get('exam', 'cefr'))
             wallet['balance'] -= prepared['price']
             wallet['orders'][order_id] = prepared
             return True, (prepared, wallet['balance'])

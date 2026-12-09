@@ -10,7 +10,8 @@
   <link rel="alternate icon" href="/brand/favicon.ico">
   <link rel="stylesheet" href="/freeget.css?v=1">
   <link rel="stylesheet" href="/studio.css?v=accounts">
-  <script src="/admin.js?v=accounts" type="module"></script>
+  <link rel="stylesheet" href="/app-refresh.css?v=1">
+  <script src="/admin.js?v=app1" type="module"></script>
 </head>
 <body>
 <header class="site-header">
@@ -41,9 +42,11 @@
     <div class="finance-grid">
       <form id="settings-form" class="control-card glass">
         <h2>Narx va to‘lov rekvizitlari</h2>
-        <label for="setting-price">CEFR va IELTS namuna PDF narxi, so‘m</label>
+        <label for="setting-price">CEFR PDF narxi, so‘m</label>
         <input id="setting-price" name="price" type="number" min="0" max="1000000000" step="1" inputmode="numeric" required>
         <small class="hint">0 so‘m bo‘lsa, PDF bepul.</small>
+        <label for="setting-ielts-price">IELTS PDF narxi, so‘m</label>
+        <input id="setting-ielts-price" name="ieltsPrice" type="number" min="0" max="1000000000" step="1" inputmode="numeric" required>
         <label for="setting-card">Pul qabul qiluvchi karta</label>
         <input id="setting-card" name="card" type="text" inputmode="numeric" autocomplete="off" placeholder="16 raqam" maxlength="24">
         <label for="setting-recipient">Karta egasi</label>
@@ -70,6 +73,11 @@
         <button id="refresh-topups" class="secondary" type="button">Yangilash</button>
       </div>
       <p id="topups-status" class="status" role="status">Yuklanmoqda…</p>
+      <div class="request-filters">
+        <label>So‘rov qidirish<input id="topup-search" type="search" placeholder="Login yoki tranzaksiya"></label>
+        <label>Holat<select id="topup-filter"><option value="">Barchasi</option><option value="pending">Tekshiruvda</option><option value="approved">Tasdiqlangan</option><option value="rejected">Rad etilgan</option></select></label>
+      </div>
+      <p id="topup-no-match" class="hint" hidden>Mos so‘rov topilmadi.</p>
       <ul id="topup-requests" class="topup-requests"></ul>
     </section>
     <h2 class="section-heading">Namuna va shablon</h2>

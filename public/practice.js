@@ -1,4 +1,4 @@
-import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=ielts1';
+import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=app1';
 import { levelFor, requestId, responseError } from './account-client.js?v=1';
 
 const form = document.getElementById('practice');
@@ -275,7 +275,7 @@ function showDocument(files, shareUrl, requestBody) {
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
-  const pricing = checkout();
+  const pricing = checkout(isIelts ? 'ielts' : 'cefr');
   if (!pricing) return sessionEnded();
   const payload = readForm();
   if (!payload) return;

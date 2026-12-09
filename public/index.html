@@ -11,9 +11,11 @@
   <link rel="stylesheet" href="/freeget.css?v=1">
   <link rel="stylesheet" href="/practice.css?v=portrait-1">
   <link rel="stylesheet" href="/account.css?v=1">
-  <script src="/practice.js?v=downloads2" type="module"></script>
+  <link rel="stylesheet" href="/app-refresh.css?v=1">
+  <script src="/practice.js?v=app1" type="module"></script>
 </head>
 <body>
+<div id="snowfall" class="snowfall" aria-hidden="true" hidden></div>
 <header class="site-header">
   <div class="shell header-inner">
     <a class="brand" href="#home" aria-label="freeget bosh sahifasi">
@@ -44,6 +46,7 @@
       <p>CEFR yoki IELTS ballaringizdan natijani hisoblang va PDF namunasini tayyorlang.</p>
     </div>
     <div class="auth-body">
+      <p class="auth-brand">Freeget</p>
       <h1 id="auth-title" tabindex="-1">Hisobga kirish</h1>
       <form id="auth-form" class="account-form">
         <label for="login-name">Login</label>
@@ -93,6 +96,9 @@
         <label for="new-password">Yangi parol</label>
         <input id="new-password" name="replacement" type="password" autocomplete="new-password" minlength="15" maxlength="128" required>
         <small class="field-hint">Kamida 15 belgi.</small>
+        <label for="confirm-password">Yangi parolni takrorlang</label>
+        <input id="confirm-password" type="password" autocomplete="new-password" maxlength="128" required>
+        <label class="password-option"><input id="show-profile-passwords" type="checkbox"> Parollarni ko‘rsatish</label>
         <button class="secondary spaced-button" type="submit">Yangi parolni saqlash</button>
         <p id="password-status" class="account-status" role="status"></p>
       </form>
@@ -253,6 +259,12 @@
     <p class="footnote">Bu mashq uchun yaratilgan Natija namunasi.</p>
   </section>
 </main>
+<nav id="mobile-nav" class="mobile-nav" aria-label="Mobil menyu" hidden>
+  <a href="#home"><svg aria-hidden="true"><use href="/icons/ui.svg#file-check"></use></svg> Bo‘limlar</a>
+  <button id="mobile-wallet" type="button" aria-haspopup="dialog"><img src="/icons/wallet.png" alt="" width="24" height="24"> Balans</button>
+  <a href="#profile"><span id="mobile-avatar" class="avatar" aria-hidden="true"></span> Profil</a>
+</nav>
+<button id="snow-toggle" class="snow-toggle" type="button" aria-pressed="true" aria-label="Qor animatsiyasi" hidden>❄</button>
 
 <dialog id="site-dialog" class="dialog" aria-labelledby="dialog-title" aria-describedby="dialog-text">
   <form method="dialog" class="dialog-inner">
@@ -277,7 +289,8 @@
       <strong id="wallet-value" data-balance>—</strong>
     </div>
     <dl class="wallet-details">
-      <div><dt>Namuna PDF</dt><dd id="wallet-price">—</dd></div>
+      <div><dt>CEFR PDF</dt><dd id="wallet-price">—</dd></div>
+      <div><dt>IELTS PDF</dt><dd id="wallet-ielts-price">—</dd></div>
     </dl>
     <p id="wallet-load" class="account-status" role="status"></p>
     <section id="transfer-section" class="transfer-section" aria-labelledby="transfer-title" hidden>
@@ -286,7 +299,11 @@
         <div><span id="card-recipient"></span><strong id="card-number"></strong></div>
         <button id="copy-card" class="secondary compact" type="button">Nusxalash</button>
       </div>
-      <p>Bank ilovangizda shu kartaga o‘tkazing. Summani va chekdagi tranzaksiya raqamini yuboring.</p>
+      <ol class="wallet-steps">
+        <li>Bank ilovasida kartaga pul o‘tkazing.</li>
+        <li>Summani va chekdagi tranzaksiya raqamini kiriting.</li>
+        <li>Tasdiq holatini quyidagi amallar ro‘yxatidan ko‘ring.</li>
+      </ol>
       <form id="topup-form" class="account-form">
         <label for="topup-amount">O‘tkazilgan summa, so‘m</label>
         <input id="topup-amount" name="amount" type="number" inputmode="numeric" min="1" max="1000000000" step="1" required>
@@ -304,6 +321,7 @@
     <p id="transfer-unavailable" class="field-hint" hidden>Karta rekvizitlari kiritilgach, hisobni shu yerda to‘ldirasiz.</p>
     <section id="wallet-activity" class="wallet-activity" aria-labelledby="activity-title" hidden>
       <h3 id="activity-title">Oxirgi amallar</h3>
+      <p id="activity-empty" class="field-hint">Hozircha amal yo‘q.</p>
       <ul id="activity-list" class="activity-list"></ul>
     </section>
   </div>

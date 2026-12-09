@@ -19,7 +19,12 @@ function route(focus = false) {
   const segment = Object.hasOwn(views, target) ? target : 'home';
   el('app-boot').hidden = initialized;
   el('auth-view').hidden = !initialized || Boolean(account);
-  el('site-nav').hidden = !account;
+  el('site-nav').hidden = el('mobile-nav').hidden = !account;
+  for (const link of el('mobile-nav').querySelectorAll('a')) {
+    if (link.hash === '#' + segment) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  renderPrice();
   for (const [key, view] of Object.entries(views)) view.hidden = !account || segment !== key;
   if (focus && initialized) {
     el(account ? titles[segment] : 'auth-title').focus({preventScroll: true});
@@ -29,16 +34,16 @@ function route(focus = false) {
 
 function renderPrice() {
   if (!account) return;
-  const price = priceLabel(account.price);
-  el('calculate-price').textContent = price;
-  el('wallet-price').textContent = price;
+  el('calculate-price').textContent = priceLabel(examPrice(location.hash === '#ielts' ? 'ielts' : 'cefr'));
+  el('wallet-price').textContent = priceLabel(examPrice('cefr'));
+  el('wallet-ielts-price').textContent = priceLabel(examPrice('ielts'));
 }
 
 function setAccount(next) {
   account = next;
   if (!account) return;
   const initial = account.login[0].toUpperCase();
-  el('nav-avatar').textContent = el('profile-avatar').textContent = initial;
+  el('mobile-avatar').textContent = el('nav-avatar').textContent = el('profile-avatar').textContent = initial;
   el('profile-login').textContent = '@' + account.login;
   el('profile-username').textContent = account.login;
   el('admin-link').hidden = account.role !== 'admin';
@@ -47,8 +52,12 @@ function setAccount(next) {
   renderPrice();
 }
 
-export function checkout() {
-  return account && {login: account.login, expectedPrice: account.price};
+function examPrice(exam) {
+  return exam === 'ielts' ? account.ieltsPrice ?? account.price : account.price;
+}
+
+export function checkout(exam) {
+  return account && {login: account.login, expectedPrice: examPrice(exam)};
 }
 
 export function updateBalance(balance) {
@@ -65,6 +74,7 @@ export function sessionEnded() {
   setAccount(null);
   el('admin-link').hidden = true;
   el('password-form').reset();
+  syncPasswordVisibility();
   topupForm.reset();
   wallet = null;
   topupDraft = undefined;
@@ -146,15 +156,28 @@ el('sign-out').addEventListener('click', event => whileBusy(event.currentTarget,
   } catch (error) { note(el('profile-status'), error.message, true); }
 }));
 
+const passwordFields = ['current-password', 'new-password', 'confirm-password'];
+const showPasswords = el('show-profile-passwords');
+function syncPasswordVisibility() {
+  for (const id of passwordFields) el(id).type = showPasswords.checked ? 'text' : 'password';
+}
+showPasswords.addEventListener('change', syncPasswordVisibility);
+
 el('password-form').addEventListener('submit', event => {
   event.preventDefault();
   const form = event.currentTarget;
   whileBusy(event.submitter, async () => {
+    if (el('new-password').value !== el('confirm-password').value) {
+      note(el('password-status'), 'Yangi parollar mos kelmadi.', true);
+      el('confirm-password').focus();
+      return;
+    }
     note(el('password-status'), 'Saqlanmoqda…');
     try {
       const result = await balanceApi('password', Object.fromEntries(new FormData(form)));
       setAccount(result.account);
       form.reset();
+      syncPasswordVisibility();
       note(el('password-status'), 'Parol yangilandi.');
     } catch (error) {
       if (error.status === 401) return sessionEnded();
@@ -164,7 +187,8 @@ el('password-form').addEventListener('submit', event => {
 });
 
 function showActivity(entries) {
-  el('wallet-activity').hidden = !entries.length;
+  el('wallet-activity').hidden = false;
+  el('activity-empty').hidden = entries.length > 0;
   el('activity-list').replaceChildren(...entries.map(entry => {
     const item = document.createElement('li');
     const detail = document.createElement('div');
@@ -185,6 +209,7 @@ function showWallet(data) {
   wallet = data;
   updateBalance(data.balance);
   account.price = data.price;
+  account.ieltsPrice = data.ieltsPrice;
   renderPrice();
   el('transfer-section').hidden = !data.card;
   el('transfer-unavailable').hidden = Boolean(data.card);
@@ -210,7 +235,7 @@ export async function openWallet() {
   }
 }
 
-for (const id of ['balance-open', 'profile-wallet', 'add-balance']) el(id).addEventListener('click', openWallet);
+for (const id of ['balance-open', 'profile-wallet', 'add-balance', 'mobile-wallet']) el(id).addEventListener('click', openWallet);
 dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
 el('copy-card').addEventListener('click', async () => {
   if (!wallet?.card) return;
@@ -222,9 +247,18 @@ el('copy-card').addEventListener('click', async () => {
   }
 });
 
-for (const option of document.querySelectorAll('[data-amount]')) {
+const amounts = [...document.querySelectorAll('[data-amount]')];
+function syncAmount() {
+  for (const option of amounts) {
+    option.setAttribute('aria-pressed', String(option.dataset.amount === el('topup-amount').value));
+  }
+}
+el('topup-amount').addEventListener('input', syncAmount);
+topupForm.addEventListener('reset', () => queueMicrotask(syncAmount));
+for (const option of amounts) {
   option.addEventListener('click', () => {
     el('topup-amount').value = option.dataset.amount;
+    syncAmount();
     el('topup-reference').focus();
   });
 }
@@ -266,3 +300,35 @@ document.addEventListener('visibilitychange', () => {
 });
 el('boot-retry').addEventListener('click', initialize);
 initialize();
+
+const month = new Intl.DateTimeFormat('en', {month: 'numeric', timeZone: 'Asia/Tashkent'}).format(new Date());
+const snowToggle = el('snow-toggle');
+const snowfall = el('snowfall');
+if (month === '12' || month === '1') {
+  const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let enabled = true;
+  try { enabled = localStorage.getItem('freeget-snow') !== 'off'; } catch { /* Optional preference. */ }
+  function showSnow() {
+    snowToggle.hidden = preference.matches;
+    snowfall.hidden = !enabled || preference.matches;
+    snowToggle.setAttribute('aria-pressed', String(!snowfall.hidden));
+    if (!snowfall.hidden && !snowfall.childElementCount) {
+      for (let index = 0; index < 18; index += 1) {
+        const flake = document.createElement('i');
+        flake.style.setProperty('--left', (index * 47 % 100) + '%');
+        flake.style.setProperty('--size', (3 + index % 5) + 'px');
+        flake.style.setProperty('--duration', (9 + index % 7) + 's');
+        flake.style.setProperty('--delay', (-index * 1.7) + 's');
+        snowfall.append(flake);
+      }
+    }
+  }
+  document.body.classList.add('winter');
+  preference.addEventListener('change', showSnow);
+  snowToggle.addEventListener('click', () => {
+    enabled = !enabled;
+    try { localStorage.setItem('freeget-snow', enabled ? 'on' : 'off'); } catch { /* Optional preference. */ }
+    showSnow();
+  });
+  showSnow();
+}
