@@ -165,13 +165,17 @@ def build_report(form, store, catalog, order, *, publish):
     return document, url
 
 
+def document_image(document):
+    preview = io.BytesIO()
+    page_image(document, 1.55).save(preview, 'WEBP', quality=87, method=4)
+    return preview.getvalue()
+
+
 def preview_response(document):
     """Send the exact downloadable PDF and a mobile-friendly preview together."""
     if len(document) >= MAX_PREVIEW_RESPONSE_BYTES:
         return 'application/pdf', document
-    preview = io.BytesIO()
-    page_image(document, 1.55).save(preview, 'WEBP', quality=87, method=4)
-    picture = preview.getvalue()
+    picture = document_image(document)
     if len(document) + len(picture) + 1024 > MAX_PREVIEW_RESPONSE_BYTES:
         return 'application/pdf', document
 
@@ -246,10 +250,20 @@ class handler(BaseHTTPRequestHandler):
             form, order_id, price, fingerprint = self.read_form()
             wallets = Wallets(store)
             order, balance = wallets.find_order(identity.login, order_id, fingerprint, price)
+            image_only = self.headers.get('Accept') == 'image/webp'
+            if image_only and order is None:
+                raise AccountError(409, 'Rasmni yuklashdan oldin natijani hisoblang.')
             host = os.environ.get('VERCEL_URL') if os.environ.get('VERCEL_ENV') == 'preview' else None
             catalog = SampleCatalog(store, 'https://' + host if host else SITE)
             prepared = order or prepare_order(form, catalog, price, fingerprint)
             document, url = build_report(form, store, catalog, prepared, publish=order is None)
+            if image_only:
+                try:
+                    picture = document_image(document)
+                except (OSError, RuntimeError, ValueError) as err:
+                    print('Practice image:', type(err).__name__, flush=True)
+                    return self.error(503, 'Rasm tayyorlanmadi. Qayta urinib ko‘ring.')
+                return self.send_data(200, 'image/webp', picture)
             content_type, body = self.format_document(document)
             if order is None:
                 order, balance = wallets.charge(identity.login, order_id, prepared)

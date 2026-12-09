@@ -19,6 +19,7 @@ const summary = document.getElementById('summary');
 const skillSummary = document.getElementById('skill-summary');
 const person = document.getElementById('person');
 const download = document.getElementById('download');
+const downloadImage = document.getElementById('download-image');
 const pdfLink = document.getElementById('pdf-link');
 const previewOpen = document.getElementById('preview-open');
 const certificateImage = document.getElementById('certificate-preview');
@@ -252,8 +253,9 @@ async function readDocument(response) {
   throw new Error('Sertifikat fayli ochilmadi. Qayta urinib ko‘ring.');
 }
 
-function showDocument(files, shareUrl) {
-  documentUrls = {pdf:URL.createObjectURL(files.pdf)};
+function showDocument(files, shareUrl, requestBody) {
+  documentUrls = {pdf:URL.createObjectURL(files.pdf), requestBody};
+  downloadImage.disabled = false;
   if (files.preview) {
     documentUrls.preview = URL.createObjectURL(files.preview);
     certificateImage.src = documentUrls.preview;
@@ -304,20 +306,21 @@ form.addEventListener('submit', async event => {
     }
     const fingerprint = JSON.stringify([pricing.login, payload]);
     if (lastOrder?.fingerprint !== fingerprint) lastOrder = {fingerprint, id: requestId()};
+    const requestBody = JSON.stringify({...payload, expectedPrice: pricing.expectedPrice, orderId: lastOrder.id});
     const response = await fetch('/api/practice', {
       method: 'POST',
       headers: {
         'Content-Type':'application/json', 'Accept':'multipart/form-data, application/pdf',
         'X-Freeget-Request': '1',
       },
-      body: JSON.stringify({...payload, expectedPrice: pricing.expectedPrice, orderId: lastOrder.id}),
+      body: requestBody,
       signal: request.signal
     });
     const files = await readDocument(response);
     if (activeRequest !== request) return;
     const balance = response.headers.get('X-Freeget-Balance');
     if (balance !== null) updateBalance(Number(balance));
-    showDocument(files, response.headers.get('X-Practice-Url'));
+    showDocument(files, response.headers.get('X-Practice-Url'), requestBody);
     statusText.textContent = files.preview ? 'Ko‘rinish tayyor.' : 'PDF tayyor. Ko‘rinishni havola orqali oching.';
   } catch (error) {
     if (activeRequest === request) {
@@ -342,15 +345,50 @@ form.addEventListener('submit', async event => {
   }
 });
 
-download.addEventListener('click', () => {
-  if (!documentUrls) return;
+function saveDownload(url, filename) {
   const link = document.createElement('a');
-  link.href = documentUrls.pdf;
-  link.download = isIelts ? 'IELTS-NAMUNA.pdf' : 'CEFR-namuna.pdf';
+  link.href = url;
+  link.download = filename;
   document.body.append(link);
   link.click();
   link.remove();
+}
+
+download.addEventListener('click', () => {
+  if (!documentUrls) return;
+  saveDownload(documentUrls.pdf, isIelts ? 'IELTS-NAMUNA.pdf' : 'CEFR-namuna.pdf');
   statusText.textContent = 'PDF yuklab olish boshlandi.';
+});
+
+downloadImage.addEventListener('click', async () => {
+  const report = documentUrls;
+  if (!report) return;
+  const filename = isIelts ? 'IELTS-NAMUNA.webp' : 'CEFR-namuna.webp';
+  try {
+    if (!report.preview) {
+      downloadImage.disabled = true;
+      statusText.textContent = 'Rasm tayyorlanmoqda…';
+      const response = await fetch('/api/practice', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json', 'Accept': 'image/webp',
+          'X-Freeget-Request': '1',
+        },
+        body: report.requestBody,
+      });
+      if (!response.ok) throw await responseError(response);
+      const image = await response.blob();
+      if (image.type !== 'image/webp') throw new Error('Rasm fayli ochilmadi.');
+      if (documentUrls !== report) return;
+      report.preview = URL.createObjectURL(image);
+    }
+    saveDownload(report.preview, filename);
+    statusText.textContent = 'Rasm yuklab olish boshlandi.';
+  } catch (error) {
+    if (documentUrls === report) statusText.textContent = error.message || 'Rasm yuklanmadi.';
+  } finally {
+    if (documentUrls === report) downloadImage.disabled = false;
+  }
 });
 
 previewOpen.addEventListener('click', () => {
