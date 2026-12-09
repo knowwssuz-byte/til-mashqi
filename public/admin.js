@@ -27,6 +27,7 @@ async function loadSettings() {
     const settings = await balanceApi('settings');
     el('setting-price').value = settings.price;
     el('setting-ielts-price').value = settings.ieltsPrice ?? settings.price;
+    el('setting-star-display').value = settings.starDisplayRate ?? 0;
     el('setting-card').value = settings.card;
     el('setting-recipient').value = settings.recipient;
     el('settings-form').querySelector('button').disabled = false;
@@ -41,6 +42,7 @@ el('settings-form').addEventListener('submit', event => {
       await balanceApi('settings', {
         price: el('setting-price').valueAsNumber,
         ieltsPrice: el('setting-ielts-price').valueAsNumber,
+        starDisplayRate: el('setting-star-display').valueAsNumber,
         card: el('setting-card').value,
         recipient: el('setting-recipient').value,
       });
