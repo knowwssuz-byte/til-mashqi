@@ -13,7 +13,7 @@ from accounts import AccountError, Accounts
 from cloud_store import Conflict, PrivateStore, StorageError
 from stars import Stars, invoice_fields
 from telegram_auth import bot_api, sign_invite
-from wallet import Wallets, payment_support, telegram_prices
+from wallet import Wallets, payment_support
 
 
 def handle_update(update):
@@ -23,7 +23,7 @@ def handle_update(update):
         try:
             invoice_fields(query['from']['id'], query['invoice_payload'], query['currency'], query['total_amount'])
             settings = Wallets(PrivateStore()).settings()
-            if not payment_support(settings) or not any(telegram_prices(settings)):
+            if settings['starPaymentStatus'] != 'ready':
                 raise AccountError(409, 'Stars to‘lovi hozircha faol emas.')
         except AccountError as error:
             answer.update(ok=False, error_message=str(error))

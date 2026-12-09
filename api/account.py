@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from accounts import AccountError, Accounts, normalize_login, password_bytes, same_origin, session_header
 from certificate_http import PdfHandler
 from cloud_store import Conflict, PrivateStore, StorageError
-from wallet import Wallets, payment_support, telegram_prices, validate_id
+from wallet import Wallets, validate_id
 from stars import Stars, invoice_status
 from receipts import save_receipt
 from telegram_auth import bot_api, referral_link, telegram_user, verify_invite
@@ -108,8 +108,8 @@ class handler(PdfHandler):
             return self.respond(200, {'status': Stars(wallets).decide(body)})
         if op == 'star-invoice':
             settings = wallets.settings()
-            if not payment_support(settings) or not any(telegram_prices(settings)):
-                raise AccountError(409, 'Stars narxi yoki to‘lov yordami hali sozlanmagan.')
+            if settings['starPaymentStatus'] != 'ready':
+                raise AccountError(409, 'Stars orqali to‘ldirish hozircha ochilmagan.')
             units = body.get('stars')
             if type(units) is not int or not 1 <= units <= 1000:
                 raise AccountError(400, '1 dan 1000 gacha butun Stars kiriting.')

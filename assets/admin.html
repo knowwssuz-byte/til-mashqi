@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="/freeget.css?v=1">
   <link rel="stylesheet" href="/studio.css?v=accounts">
   <link rel="stylesheet" href="/app-refresh.css?v=starsauto1">
-  <script src="/admin.js?v=starsauto1" type="module"></script>
+  <script src="/admin.js?v=pricesync1" type="module"></script>
 </head>
 <body>
 <header class="site-header">
@@ -51,12 +51,13 @@
         <input id="setting-stars-cefr" type="number" min="0" max="1000" step="1" inputmode="numeric">
         <label for="setting-stars-ielts">IELTS narxi, ⭐</label>
         <input id="setting-stars-ielts" type="number" min="0" max="1000" step="1" inputmode="numeric">
-        <small class="hint">Bo‘sh maydon — Telegramda narx belgilanmagan. 0 ⭐ — bepul.</small>
+        <small class="hint">Bo‘sh maydon — saytdagi so‘m narxi kurs bo‘yicha Stars’ga aylanadi. 0 ⭐ — bepul.</small>
+        <p id="effective-stars-prices" class="hint" role="status"></p>
         <label for="setting-stars-support">Telegram to‘lovlari uchun yordam</label>
         <input id="setting-stars-support" maxlength="33" placeholder="@login" autocapitalize="none" spellcheck="false">
         <label for="setting-star-display">Telegram balansida 1 ⭐ qiymati, so‘m</label>
         <input id="setting-star-display" type="number" min="0" max="1000000000" step="1" inputmode="numeric" required>
-        <p class="hint">Ko‘rsatish kursi. 0 bo‘lsa, Stars summasi chiqariladi.</p>
+        <p class="hint">Balansni ko‘rsatish va avtomatik Stars narxini hisoblash kursi.</p>
         <label for="setting-card">Pul qabul qiluvchi karta</label>
         <input id="setting-card" name="card" type="text" inputmode="numeric" autocomplete="off" placeholder="16 raqam" maxlength="24">
         <label for="setting-recipient">Karta egasi</label>

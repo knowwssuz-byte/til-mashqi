@@ -5,6 +5,7 @@ import re
 from datetime import datetime, timezone
 
 from accounts import AccountError, data_path, normalize_login, update_record
+from telegram_auth import payment_token_ready
 
 MAX_AMOUNT = 1_000_000_000
 MAX_BALANCE = 1_000_000_000_000
@@ -68,16 +69,37 @@ def payout_rate():
 
 
 def telegram_prices(settings=None):
-    def setting(key):
-        value = os.environ.get(key, '')
-        return int(value) if re.fullmatch(r'[0-9]{1,6}', value) else None
     settings = settings or {}
-    return (settings.get('telegramCefrStars', setting('TELEGRAM_CEFR_STARS')),
-            settings.get('telegramIeltsStars', setting('TELEGRAM_IELTS_STARS')))
+    rate = settings.get('starDisplayRate', 0)
+
+    def price(field, env, website_price):
+        manual = settings.get(field)
+        if manual is not None:
+            return manual
+        previous = os.environ.get(env, '')
+        if field not in settings and re.fullmatch(r'[0-9]{1,6}', previous):
+            return int(previous)
+        if website_price == 0:
+            return 0
+        return (website_price + rate - 1) // rate if website_price is not None and rate else None
+
+    cefr = settings.get('price')
+    return (price('telegramCefrStars', 'TELEGRAM_CEFR_STARS', cefr),
+            price('telegramIeltsStars', 'TELEGRAM_IELTS_STARS', settings.get('ieltsPrice', cefr)))
 
 
 def payment_support(settings):
     return settings.get('telegramPaymentSupport', os.environ.get('TELEGRAM_PAYMENT_SUPPORT', ''))
+
+
+def star_payment_status(settings):
+    if not any(telegram_prices(settings)):
+        return 'price'
+    if not payment_token_ready():
+        return 'token'
+    if not payment_support(settings):
+        return 'support'
+    return 'ready'
 
 
 def exam_prices(settings, login):
@@ -139,7 +161,7 @@ class Wallets:
         } for request in state['topups'].values() if request['login'] == identity.login]
         return {
             'price': price, 'ieltsPrice': ielts_price, 'telegram': telegram,
-            'starTopupAvailable': telegram and bool(payment_support(state['settings'])) and any(rate for rate in (price, ielts_price)),
+            'starPaymentStatus': star_payment_status(state['settings']) if telegram else None,
             'card': '' if telegram else state['settings']['card'],
             'recipient': '' if telegram else state['settings']['recipient'],
             'balance': wallet['balance'] + wallet.get('bonus', 0),
@@ -154,7 +176,10 @@ class Wallets:
     def settings(self):
         settings = with_exam_prices(self.read()['settings'])
         cefr, ielts = telegram_prices(settings)
-        return {**settings, 'telegramCefrStars': cefr, 'telegramIeltsStars': ielts,
+        return {**settings, 'telegramCefrStars': settings.get('telegramCefrStars'),
+                'telegramIeltsStars': settings.get('telegramIeltsStars'),
+                'effectiveCefrStars': cefr, 'effectiveIeltsStars': ielts,
+                'starPaymentStatus': star_payment_status(settings),
                 'telegramPaymentSupport': payment_support(settings)}
 
     def set_settings(self, payload):
