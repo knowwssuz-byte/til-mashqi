@@ -1,4 +1,4 @@
-import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=pricesync1';
+import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=topup1';
 import { levelFor, requestId, responseError } from './account-client.js?v=1';
 
 const form = document.getElementById('practice');

@@ -11,9 +11,9 @@
   <link rel="stylesheet" href="/freeget.css?v=1">
   <link rel="stylesheet" href="/practice.css?v=portrait-1">
   <link rel="stylesheet" href="/account.css?v=1">
-  <link rel="stylesheet" href="/app-refresh.css?v=starsauto1">
+  <link rel="stylesheet" href="/app-refresh.css?v=topup1">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="/practice.js?v=pricesync1" type="module"></script>
+  <script src="/practice.js?v=topup1" type="module"></script>
 </head>
 <body>
 <div id="snowfall" class="snowfall" aria-hidden="true" hidden></div>
@@ -53,6 +53,7 @@
       <p class="auth-brand">Freeget</p>
       <h1 id="auth-title" tabindex="-1">Hisobga kirish</h1>
       <a id="telegram-launch" class="primary" href="https://t.me/srtificatchi_bot">Telegram’da ochish</a>
+      <a id="auth-topup" class="secondary" href="#topup">Hisobni to‘ldirish</a>
       <p id="telegram-status" class="account-status" role="status"></p>
       <details id="legacy-auth" class="wallet-activity">
       <summary>Mavjud hisob yoki admin orqali kirish</summary>
@@ -96,7 +97,7 @@
           <div><dt>Login</dt><dd id="profile-username"></dd></div>
           <div><dt>Balans</dt><dd data-balance>—</dd></div>
         </dl>
-        <button id="profile-wallet" class="primary" type="button">Hisobni to‘ldirish</button>
+        <a id="profile-wallet" class="primary" href="#topup">Hisobni to‘ldirish</a>
         <p id="profile-status" class="account-status" role="status"></p>
       </section>
       <form id="password-form" class="profile-card glass account-form">
@@ -305,10 +306,34 @@
       </section>
     </div>
   </section>
+  <section id="topup-view" class="topup-view" aria-labelledby="topup-title" hidden>
+    <div class="section-nav"><a href="#home">← Bosh sahifa</a></div>
+    <div class="topup-hero glass">
+      <div class="topup-copy">
+        <h1 id="topup-title" tabindex="-1">Hisobni to‘ldirish</h1>
+        <p id="topup-intro">Kartaga o‘tkazish uchun summani tanlang.</p>
+        <div class="topup-balance" id="topup-balance-card" hidden>
+          <span>Mavjud balans</span><strong data-balance>—</strong>
+        </div>
+      </div>
+      <div class="topup-art" aria-hidden="true"><img src="/icons/wallet.png" alt="" width="245" height="245"></div>
+    </div>
+    <form id="topup-entry" class="topup-entry glass">
+      <label id="entry-amount-label" for="entry-amount">Summa, so‘m</label>
+      <input id="entry-amount" type="number" min="1" max="1000000000" step="1" inputmode="numeric" value="10000" required>
+      <div id="entry-options" class="amount-options">
+        <button class="secondary compact" type="button" data-entry-amount="10000">10 000</button>
+        <button class="secondary compact" type="button" data-entry-amount="25000">25 000</button>
+        <button class="secondary compact" type="button" data-entry-amount="50000">50 000</button>
+      </div>
+      <p id="topup-entry-help" class="field-hint"></p>
+      <button id="topup-entry-action" class="primary" type="submit">Davom etish →</button>
+    </form>
+  </section>
 </main>
 <nav id="mobile-nav" class="mobile-nav" aria-label="Mobil menyu" hidden>
   <a href="#home"><svg aria-hidden="true"><use href="/icons/ui.svg#file-check"></use></svg> Bo‘limlar</a>
-  <button id="mobile-wallet" type="button" aria-haspopup="dialog"><img src="/icons/wallet.png" alt="" width="24" height="24"> Balans</button>
+  <a id="mobile-wallet" href="#topup"><img src="/icons/wallet.png" alt="" width="24" height="24"> To‘ldirish</a>
   <a id="mobile-referral" href="#referral" hidden><img class="feature-logo" src="/icons/referral-glass.webp" width="26" height="26" alt=""> Referral</a>
   <a href="#profile"><img class="feature-logo" src="/icons/profile-glass.webp" width="26" height="26" alt=""><span id="mobile-avatar" hidden aria-hidden="true"></span> Profil</a>
 </nav>

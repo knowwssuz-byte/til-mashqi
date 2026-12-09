@@ -1,7 +1,7 @@
 import {balanceApi, el, levelFor, money, note, priceLabel, requestId, responseError, shortDate, whileBusy} from './account-client.js?v=1';
 
-const views = {home: el('catalog'), cefr: el('cefr-view'), profile: el('profile-view'), referral: el('referral-view')};
-const titles = {home: 'catalog-title', cefr: 'cefr-title', profile: 'profile-title', referral: 'referral-title'};
+const views = {home: el('catalog'), cefr: el('cefr-view'), profile: el('profile-view'), referral: el('referral-view'), topup: el('topup-view')};
+const titles = {home: 'catalog-title', cefr: 'cefr-title', profile: 'profile-title', referral: 'referral-title', topup: 'topup-title'};
 const telegramApp = window.Telegram?.WebApp;
 const inTelegram = Boolean(telegramApp?.initData);
 const params = new URLSearchParams(location.search);
@@ -17,15 +17,19 @@ let initialized = false;
 let registering = false;
 let wallet;
 let topupDraft;
+let pendingTopupAmount;
+let lastEntryMode;
 
 function route(focus = false) {
-  const requested = location.hash.slice(1);
+  const hash = location.hash.slice(1);
+  const requested = params.get('view') === 'topup' && (!hash || hash.startsWith('tgWebApp'))
+    ? 'topup' : hash;
   el('legacy-auth').hidden = inTelegram;
   el('telegram-launch').hidden = inTelegram;
   const target = requested === 'ielts' ? 'cefr' : requested === 'referral' && (!account || account.role === 'admin') ? 'home' : requested;
   const segment = Object.hasOwn(views, target) ? target : 'home';
   el('app-boot').hidden = initialized;
-  el('auth-view').hidden = !initialized || Boolean(account);
+  el('auth-view').hidden = !initialized || Boolean(account) || segment === 'topup';
   el('site-nav').hidden = el('mobile-nav').hidden = !account;
   for (const link of el('mobile-nav').querySelectorAll('a')) {
     if (link.hash === '#' + segment) link.setAttribute('aria-current', 'page');
@@ -33,9 +37,12 @@ function route(focus = false) {
   }
   renderPrice();
   if (segment === 'referral') loadReferral();
-  for (const [key, view] of Object.entries(views)) view.hidden = !account || segment !== key;
+  for (const [key, view] of Object.entries(views)) {
+    view.hidden = !initialized || segment !== key || (!account && key !== 'topup');
+  }
+  if (segment === 'topup') prepareTopupEntry();
   if (focus && initialized) {
-    el(account ? titles[segment] : 'auth-title').focus({preventScroll: true});
+    el(account || segment === 'topup' ? titles[segment] : 'auth-title').focus({preventScroll: true});
     window.scrollTo(0, 0);
   }
 }
@@ -185,7 +192,11 @@ authForm.addEventListener('submit', event => {
       reveal(false);
       authMode(false);
       setAccount(result.account);
-      route(true);
+      if (location.hash === '#topup-login') {
+        location.replace('#topup');
+      } else {
+        route(true);
+      }
     } catch (error) {
       note(el('auth-status'), error.message, true);
     } finally {
@@ -274,21 +285,85 @@ async function loadWallet() {
   note(el('wallet-load'), '');
 }
 
-export async function openWallet() {
+export async function openWallet(amount) {
   if (!account || dialog.open) return;
   note(el('wallet-load'), 'Balans yangilanmoqda…');
   note(el('topup-status'), '');
   el('telegram-wallet').hidden = true;
   el('transfer-section').hidden = el('transfer-unavailable').hidden = el('wallet-activity').hidden = true;
   dialog.showModal();
-  try { await loadWallet(); } catch (error) {
+  try {
+    await loadWallet();
+    if (typeof amount === 'number' && dialog.open) {
+      const target = account?.telegram ? 'star-amount' : 'topup-amount';
+      const input = el(target);
+      input.value = String(amount);
+      input.dispatchEvent(new Event('input', {bubbles:true}));
+    }
+  } catch (error) {
     if (error.status === 401) return sessionEnded();
     note(el('wallet-load'), error.message, true);
   }
 }
 
-for (const id of ['balance-open', 'profile-wallet', 'add-balance', 'mobile-wallet']) el(id).addEventListener('click', openWallet);
+for (const id of ['balance-open', 'add-balance']) el(id).addEventListener('click', openWallet);
 dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+const entryAmount = el('entry-amount');
+const entryOptions = [...document.querySelectorAll('[data-entry-amount]')];
+
+function prepareTopupEntry() {
+  const stars = inTelegram || Boolean(account?.telegram);
+  const mode = stars ? 'stars' : 'card';
+  el('topup-intro').textContent = stars ? 'Telegram Stars orqali balansingizni to‘ldiring.'
+    : 'Summani tanlang va karta o‘tkazmasi uchun chekni yuboring.';
+  el('entry-amount-label').textContent = stars ? 'Summa, ⭐' : 'Summa, so‘m';
+  el('topup-balance-card').hidden = !account;
+  el('topup-entry-help').textContent = account ? '' : stars
+    ? 'Davom etish uchun ilovani Telegram botdan qayta oching.'
+    : 'Balansga to‘g‘ri yozilishi uchun chek yuborishda hisobga kiriladi.';
+  el('topup-entry-action').disabled = !account && stars;
+  el('topup-entry-action').textContent = account ? 'To‘ldirishni davom ettirish →' : 'Hisobga kirib davom etish →';
+  if (lastEntryMode !== mode) {
+    lastEntryMode = mode;
+    entryAmount.max = stars ? '1000' : '1000000000';
+    const linked = Number(params.get('amount'));
+    entryAmount.value = !stars && Number.isSafeInteger(linked) && linked >= 1 && linked <= 1000000000
+      ? String(linked) : stars ? '50' : '10000';
+    const presets = stars ? [25, 50, 100] : [10000, 25000, 50000];
+    for (const [index, button] of entryOptions.entries()) {
+      button.dataset.entryAmount = String(presets[index]);
+      button.textContent = stars ? presets[index] + ' ⭐' : money(presets[index]);
+    }
+  }
+  if (pendingTopupAmount !== undefined) {
+    entryAmount.value = String(pendingTopupAmount);
+    if (account) {
+      const amount = pendingTopupAmount;
+      pendingTopupAmount = undefined;
+      openWallet(amount);
+    }
+  }
+  selectEntryAmount();
+}
+function selectEntryAmount() {
+  for (const option of entryOptions) {
+    option.setAttribute('aria-pressed', String(option.dataset.entryAmount === entryAmount.value));
+  }
+}
+for (const option of entryOptions) option.addEventListener('click', () => {
+  entryAmount.value = option.dataset.entryAmount;
+  selectEntryAmount();
+});
+entryAmount.addEventListener('input', selectEntryAmount);
+el('topup-entry').addEventListener('submit', event => {
+  event.preventDefault();
+  const amount = entryAmount.valueAsNumber;
+  if (account) return openWallet(amount);
+  pendingTopupAmount = amount;
+  el('legacy-auth').open = true;
+  location.hash = 'topup-login';
+});
+
 el('wallet-referral').addEventListener('click', () => dialog.close());
 el('copy-card').addEventListener('click', async () => {
   if (!wallet?.card) return;
@@ -516,7 +591,7 @@ slider.addEventListener('input', () => {
 let refreshingPrices = false;
 async function refreshPrices() {
   if (!account?.telegram || document.hidden || refreshingPrices) return;
-  const onExam = location.hash === '#cefr' || location.hash === '#ielts';
+  const onExam = location.hash === '#cefr' || location.hash === '#ielts' || location.hash === '#topup';
   if (!dialog.open && !onExam) return;
   refreshingPrices = true;
   try {
