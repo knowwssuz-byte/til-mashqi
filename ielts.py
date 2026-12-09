@@ -25,12 +25,12 @@ def render_practice(form, url):
     template_info()
     output = io.BytesIO()
     page = Canvas(output, pagesize=(595, 842), invariant=1)
-    page.setTitle('Freeget | IELTS Academic practice | NAMUNA')
+    page.setTitle(' ')
 
     page.drawImage(str(ASSETS / 'ielts-layout.jpg'), 0, 0, 595, 842)
     page.setFillColor('#a32437')
     page.setFont(FIELD_FONT, 21)
-    page.drawString(339, 795, 'NAMUNA')
+    page.drawString(339, 795, ' ')
     details = form.get('details', {})
     def field(x, baseline, value, width):
         page.setFont('Helvetica', min(11, width / max(1, stringWidth(value, 'Helvetica', 1))))
@@ -67,7 +67,7 @@ def render_practice(form, url):
     page.setFillColor('#a32437')
     page.setFillAlpha(.22)
     page.setFont(FIELD_FONT, 83)
-    page.drawString(0, 0, 'NAMUNA')
+    page.drawString(0, 0, ' ')
     page.restoreState()
     page.save()
     return output.getvalue()
