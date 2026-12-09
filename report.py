@@ -30,6 +30,7 @@ SKILLS = (("Tinglab tushunish", "Listening"), ("O‘qish", "Reading"),
           ("Yozish", "Writing"), ("Gapirish", "Speaking"))
 MAX_SCORE = 75
 MAX_PHOTO_BYTES = 10 * 1024 * 1024
+PORTRAIT_SIZE = (450, 579)
 # Coordinates are PDF points measured on the uploaded page, from the top left.
 PHOTO = (471.0, 360.277, 546.0, 456.742)
 QR = (207.0, 656.0, 343.0, 792.0)
@@ -74,7 +75,7 @@ def prepare_photo(data: bytes) -> bytes:
                 original.draft("RGB", (1200, 1600))
                 fitted = ImageOps.fit(
                     ImageOps.exif_transpose(original).convert("RGBA"),
-                    (450, 579), Image.Resampling.LANCZOS, centering=(0.5, 0.40)
+                    PORTRAIT_SIZE, Image.Resampling.LANCZOS, centering=(0.5, 0.40)
                 )
                 result = Image.new("RGB", fitted.size, "white")
                 result.paste(fitted, mask=fitted.getchannel("A"))
@@ -146,9 +147,14 @@ def add_portrait(c, height, photo, data):
     w, h = x2-x1, y2-y1
     if photo:
         with Image.open(io.BytesIO(photo)) as src:
-            portrait = ImageOps.fit(src.convert("RGB"), (450,579), Image.Resampling.LANCZOS,
-                                    centering=(.5,.40))
-        c.drawImage(ImageReader(portrait), x1, height-y2, w, h)
+            if src.format == "JPEG" and src.mode == "RGB" and src.size == PORTRAIT_SIZE:
+                # Keep the prepared crop and embed its JPEG stream directly.
+                portrait = ImageReader(io.BytesIO(photo))
+            else:
+                fitted = ImageOps.fit(src.convert("RGB"), PORTRAIT_SIZE,
+                                      Image.Resampling.LANCZOS, centering=(.5,.40))
+                portrait = ImageReader(fitted)
+            c.drawImage(portrait, x1, height-y2, w, h)
     else:
         c.saveState()
         c.setFillColorRGB(.94,.93,.9)
