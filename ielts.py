@@ -1,5 +1,7 @@
 """Freeget IELTS Academic practice results."""
 import io
+import hashlib
+from datetime import date, timedelta
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase.pdfmetrics import stringWidth
@@ -40,9 +42,10 @@ def render_practice(form, url):
         page.setFillColor('#141414')
         page.drawString(x, 842-baseline, value)
 
-    field(108, 147, details.get('centre', ''), 68)
+    field(108, 147, 'UZ004', 68)
     field(284, 147, display_date(form['issued']).replace('.', '/'), 68)
-    field(508, 147, details.get('candidate', ''), 65)
+    number = int(hashlib.sha256(url.encode()).hexdigest()[:12], 16) % 1000000
+    field(508, 147, f'S-{number:06d}', 65)
     field(108, 212, form['last_name'], 315)
     field(108, 250, (form['first_name']+' '+form['patronymic']).strip(), 315)
     field(108, 287, form['passport'], 175)
@@ -51,8 +54,8 @@ def render_practice(form, url):
     field(108, 334, details.get('birth', ''), 110)
     field(313, 334, details.get('sex', ''), 15)
     field(463, 334, 'Private Candidate', 110)
-    for key, y in [('origin',373), ('nationality',409), ('language',447)]:
-        field(108, y, details.get(key, ''), 455)
+    field(108, 409, 'UZBEKISTAN', 455)
+    field(108, 447, 'UZBEK', 455)
     score = overall(form['scores'])
     for x, value in zip([77,172,267,362,461], [*form['scores'], score]):
         field(x, 517, format(value,'.1f'), 21)
@@ -63,8 +66,9 @@ def render_practice(form, url):
     add_qr(page, 842, url, (365, 551, 463, 649))
     label(474, 247, 'Freeget PDF', 12)
     label(474, 226, 'Practice copy', 10)
-    field(248, 721, details.get('issue', ''), 80)
-    label(353, 124, 'Practice ID', 10)
+    issue = date.fromisoformat(form['issued']) + timedelta(days=1)
+    field(248, 721, issue.strftime('%d/%m/%Y'), 80)
+    label(353, 124, 'Test Report ID', 10)
     field(442, 721, 'DEMO-' + url.split('/')[-1][:10], 126)
     page.saveState()
     page.translate(83, 368)
@@ -74,7 +78,7 @@ def render_practice(form, url):
     page.setFont(FIELD_FONT, 83)
     page.drawString(0, 0, 'NAMUNA')
     page.restoreState()
-    label(16, 67, 'Freeget     /     IELTS Academic practice', 15)
-    label(16, 30, 'NAMUNA    •    Mashq natijasi. Rasmiy sertifikat sifatida amal qilmaydi.', 11)
+    page.drawImage(str(ASSETS / 'partners.png'), 100, 32, 395, 69)
+    label(16, 15, 'NAMUNA    •    Mashq natijasi. Rasmiy sertifikat sifatida amal qilmaydi.', 11)
     page.save()
     return output.getvalue()
