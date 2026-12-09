@@ -253,7 +253,7 @@ class handler(BaseHTTPRequestHandler):
             identity = Accounts(store).require(self)
             form, order_id, price, fingerprint = self.read_form()
             wallets = Wallets(store)
-            order, balance = wallets.find_order(identity.login, order_id, fingerprint, price)
+            order, balance = wallets.find_order(identity.login, order_id, fingerprint, price, form.get('exam', 'cefr'))
             accept = self.headers.get('Accept')
             image_only = accept in ('image/png', 'image/webp')
             if image_only and order is None:

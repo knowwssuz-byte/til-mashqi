@@ -1,0 +1,100 @@
+:root {
+  --glass-fill: linear-gradient(150deg, #ffffffd9, #f5fcf894);
+  --glass-shadow: 0 18px 46px #163a4714, inset 0 1px 1px #fff;
+}
+body {
+  min-height: 100dvh;
+  background: radial-gradient(ellipse at 8% 12%, #c6f2e1, transparent 50%),
+    radial-gradient(ellipse at 97% 9%, #dce8ff, transparent 52%),
+    linear-gradient(154deg, #f3faf9, #edf5f4 65%, #eeebf9);
+}
+body.winter { background-color: #e8f4fd; }
+.primary, .secondary, .download, .header-control, .course-card {
+  transition: background-color .2s, border-color .2s, box-shadow .2s, translate .2s;
+}
+.primary:active, .secondary:active, .download:active, .mobile-nav button:active { scale: .98; }
+.account-form input { transition: border-color .2s, box-shadow .2s; }
+.account-form input:focus { border-color: #498e7d; }
+.auth-view {
+  width: min(940px, 100%);
+  margin: clamp(22px, 6vh, 76px) auto 40px;
+  overflow: hidden;
+  border-radius: 32px;
+}
+.auth-art {
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 44% 36%, #ecf9ff, transparent 63%),
+    linear-gradient(151deg, #bfe6ee, #b6ecd7 59%, #dae8ff);
+}
+.auth-art::before {
+  content: '';
+  position: absolute;
+  inset: 9%;
+  z-index: -1;
+  border: 1px solid #ffffffb0;
+  border-radius: 42%;
+  transform: rotate(-14deg);
+}
+.auth-art img { filter: drop-shadow(0 15px 24px #1558692e); }
+.auth-brand { margin: 0 0 10px; color: var(--green); font-weight: 850; }
+.auth-body h1 { font-size: clamp(1.8rem, 5vw, 2.55rem); letter-spacing: -.045em; }
+.auth-submit, #password-form button[type=submit], #topup-form button[type=submit] { width: 100%; }
+.auth-switch { border-top: 1px solid var(--line); padding-top: 12px; }
+#auth-view[hidden], #catalog[hidden], #profile-view[hidden], #cefr-view[hidden] { animation: none; }
+#auth-view, #catalog, #profile-view, #cefr-view { animation: app-enter .36s ease-out both; }
+@keyframes app-enter { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+.password-option { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
+.account-form .password-option input { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--green); }
+.wallet-dialog[open] { animation: app-enter .25s ease-out both; }
+.dialog::backdrop { background: #16283a76; backdrop-filter: blur(5px); }
+.wallet-hero { background: radial-gradient(ellipse at 76% 10%, #595dab 0%, transparent 62%), linear-gradient(140deg, #18264f, #3a3566); }
+.wallet-steps { margin: 12px 0; padding-left: 20px; color: var(--muted); font-size: .84rem; line-height: 1.55; }
+.wallet-steps li + li { margin-top: 4px; }
+.amount-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.amount-options button { min-height: 42px; padding-inline: 4px; }
+.amount-options button[aria-pressed="true"] { background: #d8f3e6; border-color: #418c73; }
+.request-filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; margin-block: 12px; }
+.request-filters label { display: grid; gap: 6px; font-size: .83rem; }
+.request-filters input, .request-filters select { width: 100%; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: #ffffffe0; color: var(--ink); }
+.mobile-nav { display: none; }
+.snowfall { position: fixed; z-index: 3; inset: 0 0 auto; height: min(50vh, 420px); overflow: hidden; pointer-events: none; }
+.snowfall i { position: absolute; left: var(--left); top: -10px; width: var(--size); height: var(--size); border-radius: 50%; background: #fff; box-shadow: 0 0 5px #fff; animation: drift var(--duration) linear var(--delay) infinite; }
+@keyframes drift { 0% { transform: translate3d(0, -10px, 0); opacity: 0; } 18% { opacity: .8; } 100% { transform: translate3d(22px, min(50vh, 420px), 0); opacity: 0; } }
+.snow-toggle { position: fixed; right: 12px; bottom: 12px; z-index: 4; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #fff; background: #ebf7ffd9; color: #23527a; box-shadow: 0 5px 18px #23527a21; font-size: 1.2rem; }
+.snow-toggle[aria-pressed="false"] { background: #f7fbfc; color: #596976; }
+
+@media (max-width: 640px) {
+  body:has(.mobile-nav:not([hidden])) main { padding-bottom: calc(91px + env(safe-area-inset-bottom)); }
+  .site-header .header-inner { min-height: 61px; }
+  .site-header #site-nav #profile-link { display: none; }
+  .site-header #site-nav .wallet-button-text strong { display: block; max-width: 115px; overflow: hidden; text-overflow: ellipsis; }
+  .mobile-nav {
+    position: fixed; z-index: 5; bottom: max(8px, env(safe-area-inset-bottom)); left: 12px; right: 12px;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
+    padding: 5px; border-radius: 24px; border: 1px solid #fff; background: #f4fffae8;
+    box-shadow: 0 7px 35px #103b4330; backdrop-filter: blur(16px);
+  }
+  .mobile-nav :is(a, button) { display: grid; justify-items: center; align-content: center; min-height: 53px; gap: 3px; border: 0; border-radius: 17px; background: transparent; color: var(--green-dark); text-decoration: none; font-weight: 800; font-size: .75rem; }
+  .mobile-nav [aria-current="page"] { background: #d5f0e7; }
+  .mobile-nav svg, .mobile-nav .avatar { width: 23px; height: 23px; }
+  body:has(.mobile-nav:not([hidden])) .snow-toggle { bottom: calc(82px + env(safe-area-inset-bottom)); }
+  .auth-view { margin-block: 16px 28px; border-radius: 25px; }
+  .auth-art { min-height: 109px; }
+  .auth-art::before { inset: -30% -10% 0 20%; }
+  .auth-body { padding: 22px 17px; }
+  .glass.panel, .glass.results, .glass.profile-card { border-radius: 21px; }
+  .wallet-dialog { position: fixed; top: auto; bottom: 0; width: 100%; max-width: none; max-height: 92dvh; margin: 0; border-radius: 27px 27px 0 0; }
+  .wallet-dialog .dialog-inner { padding-bottom: max(22px, env(safe-area-inset-bottom)); }
+  .wallet-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .wallet-details > div { display: grid; align-content: start; gap: 3px; }
+}
+@media (max-width: 360px) {
+  .request-filters { grid-template-columns: 1fr; }
+  .profile-banner #sign-out { gap: 4px; padding-inline: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #auth-view, #catalog, #cefr-view, #profile-view, .wallet-dialog[open], .snowfall i { animation: none; }
+  .snowfall { display: none; }
+  .primary, .secondary, .download, .header-control, .course-card, .account-form input { transition: none; }
+}
