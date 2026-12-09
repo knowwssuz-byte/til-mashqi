@@ -1,7 +1,7 @@
 import {balanceApi, el, levelFor, money, note, priceLabel, requestId, shortDate, whileBusy} from './account-client.js?v=1';
 
-const views = {home: el('catalog'), cefr: el('cefr-view'), profile: el('profile-view')};
-const titles = {home: 'catalog-title', cefr: 'cefr-title', profile: 'profile-title'};
+const views = {home: el('catalog'), cefr: el('cefr-view'), profile: el('profile-view'), referral: el('referral-view')};
+const titles = {home: 'catalog-title', cefr: 'cefr-title', profile: 'profile-title', referral: 'referral-title'};
 const telegramApp = window.Telegram?.WebApp;
 const inTelegram = Boolean(telegramApp?.initData);
 const invite = new URLSearchParams(location.search).get('invite');
@@ -20,7 +20,7 @@ function route(focus = false) {
   const requested = location.hash.slice(1);
   el('legacy-auth').hidden = inTelegram;
   el('telegram-launch').hidden = inTelegram;
-  const target = requested === 'ielts' ? 'cefr' : requested;
+  const target = requested === 'ielts' ? 'cefr' : requested === 'referral' && !account?.telegram ? 'home' : requested;
   const segment = Object.hasOwn(views, target) ? target : 'home';
   el('app-boot').hidden = initialized;
   el('auth-view').hidden = !initialized || Boolean(account);
@@ -30,6 +30,7 @@ function route(focus = false) {
     else link.removeAttribute('aria-current');
   }
   renderPrice();
+  if (segment === 'referral') loadReferral();
   for (const [key, view] of Object.entries(views)) view.hidden = !account || segment !== key;
   if (focus && initialized) {
     el(account ? titles[segment] : 'auth-title').focus({preventScroll: true});
@@ -52,7 +53,7 @@ function setAccount(next) {
   const label = account.telegram ? 'Telegram · ' + account.login.slice(3) : account.login;
   el('profile-login').textContent = label;
   el('profile-username').textContent = label;
-  el('referral-profile').hidden = !account.telegram;
+  el('referral-profile').hidden = el('nav-referral').hidden = el('mobile-referral').hidden = !account.telegram;
   el('sign-out').hidden = Boolean(account.telegram);
   el('admin-link').hidden = account.role !== 'admin';
   el('password-form').hidden = account.role === 'admin' || account.telegram;
@@ -65,8 +66,14 @@ function examPrice(exam) {
 }
 
 const starFormatter = new Intl.NumberFormat('en', {maximumFractionDigits: 2});
+function starsAmount(units) {
+  return starFormatter.format(units / 100) + ' ⭐';
+}
 function walletAmount(units) {
-  return account?.telegram ? starFormatter.format(units / 100) + ' ⭐' : money(units);
+  if (!account?.telegram || units === 0) return money(units);
+  if (!account.starDisplayRate) return starsAmount(units);
+  const equivalent = BigInt(units) * BigInt(account.starDisplayRate) / 100n;
+  return '≈ ' + money(equivalent);
 }
 function showPrice(units) {
   if (units === null) return 'Sozlanmoqda';
@@ -82,7 +89,10 @@ export function updateBalance(balance) {
   account.balance = balance;
   const formatted = walletAmount(balance);
   el('balance-value').textContent = formatted;
-  el('balance-open').title = formatted;
+  el('balance-open').title = account.telegram ? starsAmount(balance) : formatted;
+  const detail = el('wallet-equivalent');
+  detail.hidden = !account.telegram;
+  detail.textContent = account.telegram ? starsAmount(balance) : '';
   document.querySelectorAll('[data-balance]').forEach(target => { target.textContent = formatted; });
 }
 
@@ -108,6 +118,7 @@ export async function syncAccount() {
 }
 
 async function initialize() {
+  el('boot-progress').hidden = false;
   el('boot-retry').hidden = true;
   el('boot-text').textContent = 'Yuklanmoqda…';
   try {
@@ -124,6 +135,7 @@ async function initialize() {
     initialized = true;
     route();
   } catch (error) {
+    el('boot-progress').hidden = true;
     el('boot-text').textContent = error.message;
     el('boot-retry').hidden = false;
   }
@@ -233,6 +245,7 @@ function showActivity(entries) {
 function showWallet(data) {
   if (!account) return;
   wallet = data;
+  account.starDisplayRate = data.starDisplayRate;
   updateBalance(data.balance);
   account.price = data.price;
   account.ieltsPrice = data.ieltsPrice;
@@ -247,7 +260,10 @@ function showWallet(data) {
 }
 
 async function loadWallet() {
-  showWallet(await balanceApi('wallet'));
+  const login = account?.login;
+  const data = await balanceApi('wallet');
+  if (account?.login !== login) return;
+  showWallet(data);
   note(el('wallet-load'), '');
 }
 
@@ -264,8 +280,9 @@ export async function openWallet() {
   }
 }
 
-for (const id of ['balance-open', 'profile-wallet', 'add-balance', 'mobile-wallet', 'profile-referral']) el(id).addEventListener('click', openWallet);
+for (const id of ['balance-open', 'profile-wallet', 'add-balance', 'mobile-wallet']) el(id).addEventListener('click', openWallet);
 dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+el('wallet-referral').addEventListener('click', () => dialog.close());
 el('copy-card').addEventListener('click', async () => {
   if (!wallet?.card) return;
   try {
@@ -318,26 +335,57 @@ function showTelegramWallet(data) {
   const enabled = data.price !== null || data.ieltsPrice !== null;
   el('stars-unavailable').hidden = enabled;
   el('star-form').hidden = !enabled;
+  updateStarEstimate();
+}
+
+function updateStarEstimate() {
+  const estimate = el('star-estimate');
+  const stars = el('star-amount').valueAsNumber;
+  estimate.hidden = !account?.starDisplayRate || !Number.isSafeInteger(stars) || stars < 1 || stars > 1000;
+  if (!estimate.hidden) {
+    estimate.textContent = walletAmount(stars * 100) + ' · hisobda ko‘rsatiladigan qiymat';
+  }
+}
+el('star-amount').addEventListener('input', updateStarEstimate);
+
+function showReferral(data) {
   el('referral-url').value = data.referralLink;
+  el('copy-referral').disabled = !data.referralLink;
   el('referral-total').textContent = walletAmount(data.bonus);
   el('payout-form').hidden = !data.payoutRate;
-  el('payout-rate').textContent = '1 ⭐ = ' + money(data.payoutRate) + '. So‘rov admin tomonidan ko‘rib chiqiladi.';
+  el('payout-unavailable').hidden = Boolean(data.payoutRate);
+  el('payout-unavailable').textContent = 'Bonus yechish kursi hali sozlanmagan.';
+  el('payout-rate').textContent = 'Yechish kursi · 1 ⭐ = ' + money(data.payoutRate);
   el('payout-history').replaceChildren(...data.withdrawals.map(request => {
     const row = document.createElement('li');
     const state = {pending: 'Tekshiruvda', paid: 'To‘landi', rejected: 'Rad etildi'}[request.status];
-    row.textContent = shortDate(request.at) + ' · ' + walletAmount(request.amount) + ' · ' + state;
+    row.textContent = shortDate(request.at) + ' · ' + starsAmount(request.amount) + ' · ' + state;
     return row;
   }));
+}
+
+async function loadReferral() {
+  const status = el('referral-load');
+  const login = account.login;
+  note(status, 'Bonus va havola yuklanmoqda…');
+  try {
+    await loadWallet();
+    if (account?.login !== login) return;
+    showReferral(wallet);
+    note(status, '');
+  } catch (error) {
+    if (account?.login === login) note(status, error.message, true);
+  }
 }
 
 el('copy-referral').addEventListener('click', async () => {
   const input = el('referral-url');
   try {
     await navigator.clipboard.writeText(input.value);
-    note(el('telegram-wallet-status'), 'Taklif havolasi nusxalandi.');
+    note(el('referral-copy-status'), 'Taklif havolasi nusxalandi.');
   } catch {
     input.select();
-    note(el('telegram-wallet-status'), 'Tanlangan havolani nusxalang.');
+    note(el('referral-copy-status'), 'Tanlangan havolani nusxalang.');
   }
 });
 
@@ -361,7 +409,7 @@ el('star-form').addEventListener('submit', event => {
 let payoutDraft;
 el('payout-form').addEventListener('submit', event => {
   event.preventDefault();
-  const status = el('telegram-wallet-status');
+  const status = el('payout-status');
   const units = Math.round(el('payout-amount').valueAsNumber * 100);
   const card = el('payout-card').value;
   const signature = JSON.stringify([units, card]);
@@ -372,7 +420,7 @@ el('payout-form').addEventListener('submit', event => {
       payoutDraft = undefined;
       el('payout-form').reset();
       note(status, 'Yechish so‘rovi yuborildi.');
-      await loadWallet();
+      await loadReferral();
     } catch (error) { note(status, error.message, true); }
   });
 });

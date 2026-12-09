@@ -11,9 +11,9 @@
   <link rel="stylesheet" href="/freeget.css?v=1">
   <link rel="stylesheet" href="/practice.css?v=portrait-1">
   <link rel="stylesheet" href="/account.css?v=1">
-  <link rel="stylesheet" href="/app-refresh.css?v=telegram1">
+  <link rel="stylesheet" href="/app-refresh.css?v=referral1">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="/practice.js?v=telegram1" type="module"></script>
+  <script src="/practice.js?v=referral1" type="module"></script>
 </head>
 <body>
 <div id="snowfall" class="snowfall" aria-hidden="true" hidden></div>
@@ -27,6 +27,7 @@
         <img src="/icons/wallet.png?v=freeget" alt="" width="36" height="36">
         <span class="wallet-button-text"><span>Balans</span><strong id="balance-value">0 so‘m</strong></span>
       </button>
+      <a id="nav-referral" href="#referral" class="header-control" hidden>Referral</a>
       <a id="profile-link" class="profile-link header-control" href="#profile" aria-label="Profil">
         <span id="nav-avatar" class="avatar" aria-hidden="true"></span><span class="profile-link-text">Profil</span>
       </a>
@@ -37,7 +38,9 @@
   </div>
 </header>
 <main class="shell">
-  <div id="app-boot" class="boot-card glass" role="status">
+  <div id="app-boot" class="boot-card glass" aria-live="polite">
+    <img src="/brand/freeget.png" width="159" height="53" alt="Freeget">
+    <div id="boot-progress" class="boot-progress" aria-hidden="true"></div>
     <span id="boot-text">Yuklanmoqda…</span>
     <button id="boot-retry" class="secondary compact" type="button" hidden>Qayta urinish</button>
   </div>
@@ -111,7 +114,7 @@
       <section id="referral-profile" class="profile-card glass" hidden>
         <h2>Referral dasturi</h2>
         <p>Havolangiz orqali kirgan odam Stars bilan balansini to‘ldirsa, 30% bonus olasiz.</p>
-        <button id="profile-referral" class="primary" type="button">Havola va bonusni ko‘rish</button>
+        <a class="primary" href="#referral">Havola va bonusni ko‘rish</a>
       </section>
     </div>
   </section>
@@ -269,10 +272,43 @@
     </div>
     <p class="footnote">Bu mashq uchun yaratilgan Natija namunasi.</p>
   </section>
+  <section id="referral-view" class="profile-view" aria-labelledby="referral-title" hidden>
+    <div class="section-nav"><a href="#home">← Barcha bo‘limlar</a></div>
+    <header class="referral-hero glass">
+      <div><h1 id="referral-title" tabindex="-1">Referral</h1>
+      <p>Taklif qilgan odamingizning tasdiqlangan Stars to‘lovidan 30% bonus oling.</p></div>
+      <div class="referral-summary"><span>Yechish mumkin bo‘lgan bonus</span><strong id="referral-total">—</strong></div>
+    </header>
+    <p id="referral-load" class="account-status" role="status"></p>
+    <div class="profile-grid">
+      <section class="profile-card glass">
+        <h2>Taklif havolangiz</h2>
+        <label for="referral-url">Havolani do‘stingizga yuboring.</label>
+        <input id="referral-url" type="url" readonly>
+        <button id="copy-referral" class="primary" type="button" disabled>Havolani nusxalash</button>
+        <p id="referral-copy-status" class="account-status" role="status"></p>
+      </section>
+      <section class="profile-card glass">
+        <h2>Bonusni yechish</h2>
+        <p id="payout-unavailable" class="field-hint">Yechish shartlari yuklanmoqda…</p>
+      <form id="payout-form" class="account-form" hidden>
+        <p id="payout-rate" class="field-hint"></p>
+        <label for="payout-amount">Bonus summasi, ⭐</label>
+        <input id="payout-amount" type="number" min="1" max="1000000" step=".01" inputmode="decimal" required>
+        <label for="payout-card">Pul tushadigan karta raqami</label>
+        <input id="payout-card" type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]{16}" maxlength="16" required>
+        <button class="secondary" type="submit">Yechish so‘rovini yuborish</button>
+      </form>
+        <p id="payout-status" class="account-status" role="status"></p>
+        <ul id="payout-history" class="activity-list"></ul>
+      </section>
+    </div>
+  </section>
 </main>
 <nav id="mobile-nav" class="mobile-nav" aria-label="Mobil menyu" hidden>
   <a href="#home"><svg aria-hidden="true"><use href="/icons/ui.svg#file-check"></use></svg> Bo‘limlar</a>
   <button id="mobile-wallet" type="button" aria-haspopup="dialog"><img src="/icons/wallet.png" alt="" width="24" height="24"> Balans</button>
+  <a id="mobile-referral" href="#referral" hidden><svg aria-hidden="true"><use href="/icons/ui.svg#arrow-up-right"></use></svg> Referral</a>
   <a href="#profile"><span id="mobile-avatar" class="avatar" aria-hidden="true"></span> Profil</a>
 </nav>
 <button id="snow-toggle" class="snow-toggle" type="button" aria-pressed="true" aria-label="Qor animatsiyasi" hidden>❄</button>
@@ -298,34 +334,23 @@
       <img class="wallet-art" src="/icons/wallet.png?v=freeget" alt="" width="120" height="120">
       <span>Mavjud summa</span>
       <strong id="wallet-value" data-balance>—</strong>
+      <small id="wallet-equivalent" hidden></small>
     </div>
     <dl class="wallet-details">
       <div><dt>CEFR PDF</dt><dd id="wallet-price">—</dd></div>
       <div><dt>IELTS PDF</dt><dd id="wallet-ielts-price">—</dd></div>
     </dl>
     <section id="telegram-wallet" class="transfer-section" hidden>
-      <h3>Telegram Stars</h3>
+      <h3>Telegram Stars orqali to‘ldirish</h3>
       <p id="stars-unavailable" class="field-hint" hidden>Stars to‘lovi hozircha faol emas.</p>
       <form id="star-form" class="account-form" hidden>
         <label for="star-amount">To‘ldirish summasi, ⭐</label>
         <input id="star-amount" type="number" min="1" max="1000" step="1" value="50" inputmode="numeric" required>
+        <p id="star-estimate" class="field-hint" hidden></p>
         <button class="primary" type="submit">Stars bilan to‘ldirish</button>
       </form>
-      <dl class="wallet-details"><div><dt>Yechish mumkin bo‘lgan bonus</dt><dd id="referral-total">—</dd></div></dl>
-      <label for="referral-url">Taklif havolangiz</label>
-      <input id="referral-url" type="url" readonly>
-      <button id="copy-referral" class="secondary" type="button">Havolani nusxalash</button>
-      <form id="payout-form" class="account-form" hidden>
-        <h3>Bonusni yechish</h3>
-        <p id="payout-rate" class="field-hint"></p>
-        <label for="payout-amount">Bonus summasi, ⭐</label>
-        <input id="payout-amount" type="number" min="1" max="1000000" step=".01" inputmode="decimal" required>
-        <label for="payout-card">Pul tushadigan karta raqami</label>
-        <input id="payout-card" type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]{16}" maxlength="16" required>
-        <button class="secondary" type="submit">Yechish so‘rovini yuborish</button>
-      </form>
       <p id="telegram-wallet-status" class="account-status" role="status"></p>
-      <ul id="payout-history" class="activity-list"></ul>
+      <a class="secondary" href="#referral" id="wallet-referral">Referral bonusini ko‘rish</a>
     </section>
     <p id="wallet-load" class="account-status" role="status"></p>
     <section id="transfer-section" class="transfer-section" aria-labelledby="transfer-title" hidden>

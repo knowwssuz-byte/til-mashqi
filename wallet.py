@@ -58,7 +58,8 @@ def add_funds(wallet, units):
 
 def with_exam_prices(settings):
     # Older ledgers used one price for both exams.
-    return {**settings, 'ieltsPrice': settings.get('ieltsPrice', settings['price'])}
+    return {**settings, 'ieltsPrice': settings.get('ieltsPrice', settings['price']),
+            'starDisplayRate': settings.get('starDisplayRate', 0)}
 
 
 def payout_rate():
@@ -111,6 +112,7 @@ class Wallets:
             'price': price,
             'ieltsPrice': ielts_price,
             'telegram': identity.login.startswith('tg:'),
+            'starDisplayRate': state['settings'].get('starDisplayRate', 0) if identity.login.startswith('tg:') else 0,
             'bonus': max(0, wallet.get('bonus', 0)),
         }
 
@@ -136,6 +138,7 @@ class Wallets:
             'balance': wallet['balance'] + wallet.get('bonus', 0),
             'bonus': max(0, wallet.get('bonus', 0)),
             'payoutRate': payout_rate() if telegram else 0,
+            'starDisplayRate': state['settings'].get('starDisplayRate', 0) if telegram else 0,
             'withdrawals': [{key: request[key] for key in ('amount', 'status', 'at')}
                             for request in sorted(withdrawals, key=lambda item: item['at'], reverse=True)[:20]],
             'activity': sorted([*orders, *credits, *topups], key=lambda item: item['at'], reverse=True)[:30],
@@ -154,8 +157,10 @@ class Wallets:
         settings = {'price': price, 'ieltsPrice': ielts_price, 'card': card, 'recipient': recipient}
 
         def save(state):
-            state['settings'] = settings
-            return True, settings
+            display_rate = payload.get('starDisplayRate', state['settings'].get('starDisplayRate', 0))
+            next_settings = {**settings, 'starDisplayRate': amount(display_rate, allow_zero=True)}
+            state['settings'] = next_settings
+            return True, next_settings
 
         return self.update(save)
 
