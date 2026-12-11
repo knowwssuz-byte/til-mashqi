@@ -229,3 +229,30 @@ body.winter { background-color: #e8f4fd; }
   .topup-entry { margin-top: 16px; }
   #entry-options button { font-size: .78rem; }
 }
+
+.payment-panel { max-width: 680px; margin: 1rem auto 2rem; padding: clamp(16px,4vw,32px); border-radius: 24px; scroll-margin-top: 80px; }
+.payment-panel .transfer-section { margin: 0; }
+.topup-entry { max-width: 680px; margin-inline: auto; }
+.payment-panel .account-form { display: grid; gap: .75rem; }
+.payment-panel [hidden] { display: none; }
+:where(button,a,input,select,textarea):focus-visible { outline: 3px solid #176b69; outline-offset: 3px; }
+:where(.primary,.secondary,.wallet-button,.mobile-nav a) { min-height: 44px; }
+.payment-panel .transfer-card { flex-wrap: wrap; }
+.payment-panel #card-number { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  .payment-panel { border-radius: 18px; }
+  .payment-panel input { font-size: 16px; max-width: 100%; box-sizing: border-box; }
+}
+
+#auth-view, .profile-card, .results, .payment-panel, .topup-entry {
+  border: 1px solid rgba(99,142,137,.28);
+  box-shadow: 0 10px 32px rgba(23,66,61,.08);
+}
+.profile-card, .results { padding: clamp(1rem, 3vw, 2rem); }
+#profile-view, #referral-view { min-width: 0; }
+#catalog :is(h1,h2), .topup-hero h1, #profile-view h1, #referral-view h1 { text-wrap: balance; }
+.account-form :is(input,select), .topup-entry input { min-height: 44px; border-radius: 12px; }
+.mobile-nav a[aria-current="page"] { background: #ddf2ec; color: #105749; border-radius: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  :where(.glass,.primary,.secondary,.mobile-nav a) { transition: none; }
+}
