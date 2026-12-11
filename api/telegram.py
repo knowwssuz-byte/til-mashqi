@@ -56,7 +56,7 @@ def direct_message(message):
     argument = pieces[1] if len(pieces) == 2 else ''
     chat = message['chat']['id']
     if command == '/start':
-        url = APP_URL
+        url = APP_URL + ('/#topup-stars' if argument == 'stars' else '')
         if re.fullmatch(r'ref_[1-9][0-9]{0,15}', argument):
             user_id = message['from']['id']
             Accounts(PrivateStore()).telegram_identity(user_id, argument)
@@ -65,7 +65,7 @@ def direct_message(message):
             'chat_id': chat, 'text': 'Freeget’ni oching yoki Stars bilan balansni to‘ldiring.',
             'reply_markup': {'inline_keyboard': [
                 [{'text': 'Freeget’ni ochish', 'web_app': {'url': url}}],
-                [{'text': 'Stars orqali to‘ldirish', 'web_app': {'url': url + ('&' if '?' in url else '/?') + 'view=topup'}}],
+                [{'text': 'Stars orqali to‘ldirish', 'web_app': {'url': url.split('#')[0] + '#topup-stars'}}],
             ]},
         })
     elif command in ('/topup', '/balance'):
@@ -120,3 +120,4 @@ class handler(BaseHTTPRequestHandler):
             return self.send_error(503)
         self.send_response(200)
         self.end_headers()
+
