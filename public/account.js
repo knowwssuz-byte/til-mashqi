@@ -10,15 +10,15 @@ const webReferral = params.get('ref');
 const dialog = el('wallet-dialog');
 const authForm = el('auth-form');
 const password = el('login-password');
-const topupForm = el('topup-form');
+
 const statusFor = {pending: 'Tekshiruvda', approved: 'Tasdiqlangan', rejected: 'Rad etilgan'};
 let account;
 let initialized = false;
 let registering = false;
 let wallet;
-let topupDraft;
-let pendingTopupAmount;
-let lastEntryMode;
+
+
+
 
 function route(focus = false) {
   const hash = location.hash.slice(1);
@@ -26,11 +26,14 @@ function route(focus = false) {
     ? 'topup' : hash;
   el('legacy-auth').hidden = inTelegram;
   el('telegram-launch').hidden = inTelegram;
-  const target = requested === 'ielts' ? 'cefr' : requested === 'referral' && (!account || account.role === 'admin') ? 'home' : requested;
+  const method = requested.startsWith('topup-') && Object.hasOwn(methods, requested.slice(6)) ? requested.slice(6) : '';
+  const target = method ? 'topup' : requested === 'ielts' ? 'cefr' : requested === 'referral' && (!account || account.role === 'admin') ? 'home' : requested;
   const segment = Object.hasOwn(views, target) ? target : 'home';
   el('app-boot').hidden = initialized;
   el('auth-view').hidden = !initialized || Boolean(account) || segment === 'topup';
-  el('site-nav').hidden = el('mobile-nav').hidden = !account;
+  el('site-nav').hidden = !account;
+  el('mobile-nav').hidden = !initialized || (!account && segment !== 'topup');
+  el('mobile-referral').hidden = account?.role === 'admin';
   for (const link of el('mobile-nav').querySelectorAll('a')) {
     if (link.hash === '#' + segment) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
@@ -40,13 +43,13 @@ function route(focus = false) {
   for (const [key, view] of Object.entries(views)) {
     view.hidden = !initialized || segment !== key || (!account && key !== 'topup');
   }
-  if (segment === 'topup') prepareTopupEntry();
+  if (segment === 'topup') renderMethods(method);
   else {
     el('payment-panel').hidden = true;
-    el('topup-entry').hidden = false;
+
   }
   if (focus && initialized) {
-    el(account || segment === 'topup' ? titles[segment] : 'auth-title').focus({preventScroll: true});
+    el(method ? 'method-title' : account || segment === 'topup' ? titles[segment] : 'auth-title').focus({preventScroll: true});
     window.scrollTo(0, 0);
   }
 }
@@ -112,14 +115,14 @@ export function updateBalance(balance) {
 export function sessionEnded() {
   if (dialog.open) dialog.close();
   el('payment-panel').hidden = true;
-  el('telegram-wallet').hidden = el('transfer-section').hidden = true;
+  el('telegram-wallet').hidden = true;
   setAccount(null);
   el('admin-link').hidden = true;
   el('password-form').reset();
   syncPasswordVisibility();
-  topupForm.reset();
+
   wallet = null;
-  topupDraft = undefined;
+
   window.dispatchEvent(new Event('freeget:session-ended'));
   route(true);
   note(el('auth-status'), 'Davom etish uchun hisobingizga kiring.');
@@ -274,12 +277,7 @@ function showWallet(data) {
   account.price = data.price;
   account.ieltsPrice = data.ieltsPrice;
   renderPrice();
-  el('transfer-section').hidden = !data.card;
-  el('transfer-unavailable').hidden = data.telegram || Boolean(data.card);
-  el('telegram-wallet').hidden = !data.telegram;
   if (data.telegram) showTelegramWallet(data);
-  el('card-recipient').textContent = data.recipient;
-  el('card-number').textContent = data.card.match(/.{4}/g)?.join(' ') || '';
   showActivity(data.activity);
 }
 
@@ -304,162 +302,68 @@ export async function openWallet() {
   }
 }
 
-async function openPayment(amount) {
-  const panel = el('payment-panel');
-  panel.hidden = false;
-  el('topup-entry').hidden = true;
-  panel.focus({preventScroll: true});
+
+const methods = {
+  stars: ['Telegram Stars', 'Telegram’da summani tanlang va Stars bilan to‘lang.'],
+  card: ['Bank kartasi', 'Karta orqali to‘ldirish ta’mirda. Hozircha pul o‘tkazmang.'],
+  admin: ['Admin bilan', 'Balans yoki to‘lov bo‘yicha savolingizni adminga yozing.'],
+  ton: ['TON', 'TON orqali to‘lov hali ochilmagan. Hozircha hamyonga pul yubormang.'],
+};
+
+async function renderMethods(method) {
+  const detail = el('method-detail');
+  const back = el('method-back');
+  el('method-list').hidden = Boolean(method);
+  detail.hidden = !method;
+  back.href = method ? '#topup' : '#home';
+  back.textContent = method ? '← To‘ldirish usullari' : '← Bosh sahifa';
+  el('topup-balance-card').hidden = !account;
+  el('topup-intro').hidden = Boolean(method);
+  el('payment-panel').hidden = true;
+  const action = el('method-action');
+  action.hidden = true;
+  if (!method) return;
+  el('method-title').textContent = methods[method][0];
+  el('method-icon').className = 'fg-icon fg-' + method;
+  detail.className = 'glass theme-' + method;
+  const message = el('method-message');
+  message.textContent = methods[method][1];
+  if (method === 'admin') {
+    try {
+      const {contact} = await balanceApi('payment-support');
+      if (location.hash !== '#topup-admin') return;
+      if (/^@[a-z][a-z0-9_]{4,31}$/i.test(contact)) {
+        action.href = 'https://t.me/' + contact.slice(1);
+        action.textContent = contact + ' ga yozish';
+        action.hidden = false;
+      } else message.textContent = 'Adminning to‘lov bo‘yicha aloqa manzili hali kiritilmagan.';
+    } catch (error) {
+      if (location.hash === '#topup-admin') message.textContent = error.message;
+    }
+  }
+  if (method !== 'stars') return;
+  if (!account?.telegram) {
+    action.href = 'https://t.me/srtificatchi_bot?start=stars';
+    action.textContent = 'Telegram’da Stars bilan to‘lash';
+    action.hidden = false;
+    return;
+  }
+  message.textContent = '';
+  el('payment-panel').hidden = el('telegram-wallet').hidden = el('star-form').hidden = false;
+  el('star-submit').disabled = true;
   el('payment-retry').hidden = true;
-  note(el('wallet-load'), 'To‘lov ma’lumotlari yuklanmoqda…');
-  try {
-    await loadWallet();
-    if (!account || views.topup.hidden) return;
-    const input = el(account.telegram ? 'star-amount' : 'topup-amount');
-    if (!account.telegram) input.value = String(amount);
-    input.dispatchEvent(new Event('input', {bubbles: true}));
-    el('edit-payment').hidden = Boolean(account.telegram);
-  } catch (error) {
+  updateStarEstimate();
+  try { await loadWallet(); }
+  catch (error) {
     if (error.status === 401) return sessionEnded();
     note(el('wallet-load'), error.message, true);
     el('payment-retry').hidden = false;
   }
 }
-el('payment-retry').addEventListener('click', () => openPayment(account?.telegram ? el('star-amount').valueAsNumber : entryAmount.valueAsNumber));
+el('payment-retry').addEventListener('click', () => renderMethods('stars'));
 el('wallet-to-topup').addEventListener('click', () => dialog.close());
-
 for (const id of ['balance-open', 'add-balance']) el(id).addEventListener('click', openWallet);
 dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-const entryAmount = el('entry-amount');
-const entryOptions = [...document.querySelectorAll('[data-entry-amount]')];
-
-function prepareTopupEntry() {
-  const stars = inTelegram || Boolean(account?.telegram);
-  const mode = stars ? 'stars' : 'card';
-  el('topup-intro').textContent = stars ? 'Telegram Stars orqali balansingizni to‘ldiring.'
-    : 'Summani tanlang va karta o‘tkazmasi uchun chekni yuboring.';
-  el('entry-amount-label').textContent = stars ? 'Summa, ⭐' : 'Summa, so‘m';
-  el('topup-balance-card').hidden = !account;
-  el('topup-entry-help').textContent = account ? '' : stars
-    ? 'Davom etish uchun ilovani Telegram botdan qayta oching.'
-    : 'Balansga to‘g‘ri yozilishi uchun chek yuborishda hisobga kiriladi.';
-  el('topup-entry-action').disabled = !account && stars;
-  el('topup-entry-action').textContent = account ? 'To‘ldirishni davom ettirish →' : 'Hisobga kirib davom etish →';
-  if (lastEntryMode !== mode) {
-    lastEntryMode = mode;
-    entryAmount.max = stars ? '1000' : '1000000000';
-    const linked = Number(params.get('amount'));
-    entryAmount.value = !stars && Number.isSafeInteger(linked) && linked >= 1 && linked <= 1000000000
-      ? String(linked) : stars ? '50' : '10000';
-    const presets = stars ? [25, 50, 100] : [10000, 25000, 50000];
-    for (const [index, button] of entryOptions.entries()) {
-      button.dataset.entryAmount = String(presets[index]);
-      button.textContent = stars ? presets[index] + ' ⭐' : money(presets[index]);
-    }
-  }
-  if (pendingTopupAmount !== undefined) {
-    entryAmount.value = String(pendingTopupAmount);
-    if (account) {
-      const amount = pendingTopupAmount;
-      pendingTopupAmount = undefined;
-      openPayment(amount);
-    }
-  }
-  if (account?.telegram && el('payment-panel').hidden) {
-    el('star-amount').value = entryAmount.value;
-    el('telegram-wallet').hidden = false;
-    el('star-form').hidden = false;
-    el('star-submit').disabled = true;
-    updateStarEstimate();
-    openPayment(Number(entryAmount.value));
-  }
-  selectEntryAmount();
-}
-function selectEntryAmount() {
-  for (const option of entryOptions) {
-    option.setAttribute('aria-pressed', String(option.dataset.entryAmount === entryAmount.value));
-  }
-}
-for (const option of entryOptions) option.addEventListener('click', () => {
-  entryAmount.value = option.dataset.entryAmount;
-  selectEntryAmount();
-});
-entryAmount.addEventListener('input', selectEntryAmount);
-el('topup-entry').addEventListener('submit', event => {
-  event.preventDefault();
-  const amount = entryAmount.valueAsNumber;
-  if (account) return openPayment(amount);
-  pendingTopupAmount = amount;
-  el('legacy-auth').open = true;
-  location.hash = 'topup-login';
-});
-
-el('wallet-referral').addEventListener('click', () => dialog.close());
-el('copy-card').addEventListener('click', async () => {
-  if (!wallet?.card) return;
-  try {
-    await navigator.clipboard.writeText(wallet.card);
-    note(el('topup-status'), 'Karta raqami nusxalandi.');
-  } catch {
-    note(el('topup-status'), 'Karta raqamini belgilab nusxalang.');
-  }
-});
-
-const amounts = [...document.querySelectorAll('[data-amount]')];
-function syncAmount() {
-  for (const option of amounts) {
-    option.setAttribute('aria-pressed', String(option.dataset.amount === el('topup-amount').value));
-  }
-}
-el('topup-amount').addEventListener('input', syncAmount);
-topupForm.addEventListener('reset', () => queueMicrotask(syncAmount));
-for (const option of amounts) {
-  option.addEventListener('click', () => {
-    el('topup-amount').value = option.dataset.amount;
-    syncAmount();
-    el('topup-reference').focus();
-  });
-}
-
-function readReceipt(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result.split(',')[1]);
-    reader.onerror = () => reject(new Error('Chek fayli ochilmadi.'));
-    reader.readAsDataURL(file);
-  });
-}
-
-topupForm.addEventListener('submit', event => {
-  event.preventDefault();
-  if (!wallet?.card) return;
-  const card = wallet.card;
-  const amount = el('topup-amount').valueAsNumber;
-  const reference = el('topup-reference').value.trim();
-  const file = el('topup-receipt').files[0];
-  if (!file || file.size > 1_500_000) {
-    note(el('topup-status'), '1,5 MB gacha chek rasmini tanlang.', true);
-    return;
-  }
-  const key = JSON.stringify([card, amount, reference]);
-  if (topupDraft?.key !== key || topupDraft.file !== file) topupDraft = {key, file, id: requestId()};
-  const draft = topupDraft;
-  whileBusy(event.submitter, async () => {
-    note(el('topup-status'), 'Yuborilmoqda…');
-    try {
-      const receipt = await readReceipt(file);
-      if (topupDraft !== draft) return;
-      await balanceApi('topup', {id: draft.id, card, amount, reference, receipt});
-      topupForm.reset();
-      topupDraft = undefined;
-      note(el('topup-status'), 'So‘rov yuborildi. Tasdiqlangach, summa balansda ko‘rinadi.');
-      try { await loadWallet(); } catch (error) { note(el('wallet-load'), error.message, true); }
-    } catch (error) {
-      if (error.status === 401) return sessionEnded();
-      note(el('topup-status'), error.message, true);
-    }
-  });
-});
-
 function showTelegramWallet(data) {
   const enabled = data.starPaymentStatus === 'ready';
   const labels = {
@@ -485,11 +389,6 @@ function updateStarEstimate() {
     estimate.textContent += ' · Jami ≈ ' + money(stars * rate);
   }
 }
-el('edit-payment').addEventListener('click', () => {
-  el('payment-panel').hidden = true;
-  el('topup-entry').hidden = false;
-  entryAmount.focus();
-});
 for (const button of document.querySelectorAll('[data-stars]')) {
   button.addEventListener('click', () => {
     el('star-amount').value = button.dataset.stars;
@@ -639,7 +538,7 @@ slider.addEventListener('input', () => {
 let refreshingPrices = false;
 async function refreshPrices() {
   if (!account?.telegram || document.hidden || refreshingPrices) return;
-  const onExam = location.hash === '#cefr' || location.hash === '#ielts' || location.hash === '#topup';
+  const onExam = location.hash === '#cefr' || location.hash === '#ielts' || location.hash.startsWith('#topup');
   if (!dialog.open && !onExam) return;
   refreshingPrices = true;
   try {
@@ -699,3 +598,4 @@ if (month === '12' || month === '1') {
   });
   showSnow();
 }
+
