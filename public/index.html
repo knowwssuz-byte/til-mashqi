@@ -11,9 +11,9 @@
   <link rel="stylesheet" href="/freeget.css?v=1">
   <link rel="stylesheet" href="/practice.css?v=portrait-1">
   <link rel="stylesheet" href="/account.css?v=1">
-  <link rel="stylesheet" href="/app-refresh.css?v=topup2">
+  <link rel="stylesheet" href="/app-refresh.css?v=compact3">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="/practice.js?v=topup2" type="module"></script>
+  <script src="/practice.js?v=compact3" type="module"></script>
 </head>
 <body>
 <div id="snowfall" class="snowfall" aria-hidden="true" hidden></div>
@@ -316,7 +316,7 @@
           <span>Mavjud balans</span><strong data-balance>—</strong>
         </div>
       </div>
-      <div class="topup-art" aria-hidden="true"><img src="/icons/wallet.png" alt="" width="245" height="245"></div>
+      
     </div>
     <form id="topup-entry" class="topup-entry glass">
       <label id="entry-amount-label" for="entry-amount">Summa, so‘m</label>
@@ -330,6 +330,7 @@
       <button id="topup-entry-action" class="primary" type="submit">Davom etish →</button>
     </form>
     <div id="payment-panel" class="payment-panel glass" tabindex="-1" hidden>
+    <button id="edit-payment" type="button" class="secondary compact" hidden>← Summani o‘zgartirish</button>
     <section id="telegram-wallet" class="transfer-section" hidden>
       <h3>Telegram Stars orqali to‘ldirish</h3>
       <p id="stars-unavailable" class="field-hint" hidden>Stars to‘lovi hozircha faol emas.</p>
@@ -337,7 +338,8 @@
         <label for="star-amount">To‘ldirish summasi, ⭐</label>
         <input id="star-amount" type="number" min="1" max="1000" step="1" value="50" inputmode="numeric" required>
         <p id="star-estimate" class="field-hint" hidden></p>
-        <button class="primary" type="submit">Stars bilan to‘ldirish</button>
+        <div class="amount-options" aria-label="Stars miqdori"><button type="button" class="secondary compact" data-stars="25">25 ⭐</button><button type="button" class="secondary compact" data-stars="50">50 ⭐</button><button type="button" class="secondary compact" data-stars="100">100 ⭐</button></div>
+        <button id="star-submit" class="primary" type="submit">Stars bilan to‘lash</button>
       </form>
       <p id="telegram-wallet-status" class="account-status" role="status"></p>
       <button id="star-check-status" class="secondary compact" type="button" hidden>To‘lov holatini tekshirish</button>
