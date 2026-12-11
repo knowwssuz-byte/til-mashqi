@@ -30,5 +30,5 @@ async function configureWebhook() {
 try { await configureWebhook(); }
 catch (error) {
   // The independent website and bank transfer flow should still deploy.
-  console.warn('Freeget Telegram: ' + error.message.replace(/\d+:[\w-]+/g, '[redacted]'));
+  console.warn('Freeget Telegram: ' + (error.cause?.code ? error.cause.code + ' ' : '') + error.message.replace(/\d+:[\w-]+/g, '[redacted]'));
 }
