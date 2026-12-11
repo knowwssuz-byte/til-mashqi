@@ -12,7 +12,7 @@ from accounts import AccountError
 
 
 def bot_token():
-    value = os.environ.get('TELEGRAM_BOT_TOKEN', '')
+    value = os.environ.get('TELEGRAM_BOT_TOKEN', '').strip()
     if not re.fullmatch(r'[0-9]+:[\w-]{30,70}', value):
         raise AccountError(503, 'Telegram ulanishi sozlanmagan.')
     return value
