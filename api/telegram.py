@@ -68,6 +68,12 @@ def direct_message(message):
                 [{'text': 'Stars orqali to‘ldirish', 'web_app': {'url': url + ('&' if '?' in url else '/?') + 'view=topup'}}],
             ]},
         })
+    elif command in ('/topup', '/balance'):
+        bot_api('sendMessage', {
+            'chat_id': chat, 'text': 'Summani tanlash va Stars orqali to‘lash uchun quyidagi tugmani bosing.',
+            'reply_markup': {'inline_keyboard': [[{'text': 'Hisobni to‘ldirish',
+                'web_app': {'url': APP_URL + '/?view=topup'}}]]},
+        })
     elif command == '/stars':
         if not re.fullmatch(r'[0-9]{1,4}', argument):
             bot_api('sendMessage', {
