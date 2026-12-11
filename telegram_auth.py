@@ -6,6 +6,7 @@ import os
 import re
 import time
 from urllib.parse import parse_qsl
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from accounts import AccountError
@@ -83,6 +84,31 @@ def bot_api(method, payload):
             result = json.load(response)
         if result.get('ok'):
             return result['result']
-    except (OSError, ValueError, KeyError):
-        pass
+    except HTTPError as error:
+        print('Freeget Telegram:', method, error.code, flush=True)
+        if error.code in (401, 404):
+            raise AccountError(503, 'Bot tokeni Telegram tomonidan qabul qilinmadi.') from None
+        if error.code == 429:
+            raise AccountError(429, 'So‘rovlar ko‘paydi. Birozdan keyin qayta urining.') from None
+    except (OSError, ValueError, KeyError) as error:
+        print('Freeget Telegram:', method, type(error).__name__, flush=True)
     raise AccountError(503, 'Telegram so‘roviga javob kelmadi. Qayta urinib ko‘ring.')
+
+_webhook_verified_at = 0.0
+
+
+def ensure_payment_webhook():
+    global _webhook_verified_at
+    if os.environ.get('VERCEL_ENV') != 'production' or time.monotonic() < _webhook_verified_at:
+        return
+    secret = os.environ.get('TELEGRAM_WEBHOOK_SECRET')
+    if not secret:
+        raise AccountError(503, 'Bot webhook siri hali sozlanmagan.')
+    url = 'https://sertifikatchi.vercel.app/api/telegram'
+    info = bot_api('getWebhookInfo', {})
+    updates = info.get('allowed_updates')
+    if (info.get('url') != url or '403' in info.get('last_error_message', '')
+            or updates and not {'message', 'pre_checkout_query'}.issubset(updates)):
+        bot_api('setWebhook', {'url': url, 'secret_token': secret,
+                               'allowed_updates': ['message', 'pre_checkout_query']})
+    _webhook_verified_at = time.monotonic() + 3600
