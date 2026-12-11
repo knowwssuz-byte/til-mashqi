@@ -64,5 +64,6 @@
         }
       ]
     }
-  ]
+  ],
+  "buildCommand": "node scripts/configure-telegram.mjs"
 }

@@ -256,3 +256,13 @@ body.winter { background-color: #e8f4fd; }
 @media (prefers-reduced-motion: reduce) {
   :where(.glass,.primary,.secondary,.mobile-nav a) { transition: none; }
 }
+
+.topup-view { max-width: 600px; margin-inline: auto; }
+.topup-view .topup-hero { display: block; min-height: 0; padding: 14px 18px; }
+.topup-view .topup-hero h1 { font-size: clamp(1.3rem,4vw,1.75rem); margin: 0; }
+.topup-view .topup-balance { display: inline-flex; align-items: baseline; gap: .6rem; padding: 4px 9px; }
+.topup-view .topup-entry, .topup-view .payment-panel { margin: .5rem 0; padding: 14px 18px; }
+.topup-view [hidden] { display: none !important; }
+.topup-view #telegram-wallet > h3, .topup-view #wallet-referral { display: none; }
+.topup-view #star-estimate { margin: 0; color: var(--green-dark); font-weight: 650; }
+.topup-view p:empty { display: none; }
