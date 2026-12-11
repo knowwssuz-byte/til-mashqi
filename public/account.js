@@ -332,7 +332,7 @@ async function renderMethods(method) {
     try {
       const {contact} = await balanceApi('payment-support');
       if (location.hash !== '#topup-admin') return;
-      if (/^@[a-z][a-z0-9_]{4,31}$/i.test(contact)) {
+      if (/^@[a-z][a-z0-9_]{4,31}$/i.test(contact) && contact.toLowerCase() !== '@admin') {
         action.href = 'https://t.me/' + contact.slice(1);
         action.textContent = contact + ' ga yozish';
         action.hidden = false;
