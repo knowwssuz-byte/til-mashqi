@@ -41,6 +41,7 @@ function route(focus = false) {
     view.hidden = !initialized || segment !== key || (!account && key !== 'topup');
   }
   if (segment === 'topup') prepareTopupEntry();
+  else el('payment-panel').hidden = true;
   if (focus && initialized) {
     el(account || segment === 'topup' ? titles[segment] : 'auth-title').focus({preventScroll: true});
     window.scrollTo(0, 0);
@@ -107,6 +108,8 @@ export function updateBalance(balance) {
 
 export function sessionEnded() {
   if (dialog.open) dialog.close();
+  el('payment-panel').hidden = true;
+  el('telegram-wallet').hidden = el('transfer-section').hidden = true;
   setAccount(null);
   el('admin-link').hidden = true;
   el('password-form').reset();
@@ -285,26 +288,40 @@ async function loadWallet() {
   note(el('wallet-load'), '');
 }
 
-export async function openWallet(amount) {
+export async function openWallet() {
   if (!account || dialog.open) return;
-  note(el('wallet-load'), 'Balans yangilanmoqda…');
-  note(el('topup-status'), '');
-  el('telegram-wallet').hidden = true;
-  el('transfer-section').hidden = el('transfer-unavailable').hidden = el('wallet-activity').hidden = true;
   dialog.showModal();
+  note(el('balance-status'), 'Balans yangilanmoqda…');
   try {
     await loadWallet();
-    if (typeof amount === 'number' && dialog.open) {
-      const target = account?.telegram ? 'star-amount' : 'topup-amount';
-      const input = el(target);
-      input.value = String(amount);
-      input.dispatchEvent(new Event('input', {bubbles:true}));
-    }
+    note(el('balance-status'), '');
+  } catch (error) {
+    if (error.status === 401) return sessionEnded();
+    note(el('balance-status'), error.message, true);
+  }
+}
+
+async function openPayment(amount) {
+  const panel = el('payment-panel');
+  panel.hidden = false;
+  panel.focus();
+  el('payment-retry').hidden = true;
+  note(el('wallet-load'), 'To‘lov ma’lumotlari yuklanmoqda…');
+  try {
+    await loadWallet();
+    if (!account || views.topup.hidden) return;
+    const input = el(account.telegram ? 'star-amount' : 'topup-amount');
+    input.value = String(amount);
+    input.dispatchEvent(new Event('input', {bubbles: true}));
+    panel.scrollIntoView({block: 'start'});
   } catch (error) {
     if (error.status === 401) return sessionEnded();
     note(el('wallet-load'), error.message, true);
+    el('payment-retry').hidden = false;
   }
 }
+el('payment-retry').addEventListener('click', () => openPayment(entryAmount.valueAsNumber));
+el('wallet-to-topup').addEventListener('click', () => dialog.close());
 
 for (const id of ['balance-open', 'add-balance']) el(id).addEventListener('click', openWallet);
 dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
@@ -340,7 +357,7 @@ function prepareTopupEntry() {
     if (account) {
       const amount = pendingTopupAmount;
       pendingTopupAmount = undefined;
-      openWallet(amount);
+      openPayment(amount);
     }
   }
   selectEntryAmount();
@@ -358,7 +375,7 @@ entryAmount.addEventListener('input', selectEntryAmount);
 el('topup-entry').addEventListener('submit', event => {
   event.preventDefault();
   const amount = entryAmount.valueAsNumber;
-  if (account) return openWallet(amount);
+  if (account) return openPayment(amount);
   pendingTopupAmount = amount;
   el('legacy-auth').open = true;
   location.hash = 'topup-login';
@@ -515,7 +532,7 @@ async function checkStarPayment(login, reference) {
   note(status, 'Telegram to‘lovini tasdiqlayapti…');
   for (const delay of [0, 900, 1500, 2300, 3500, 5000]) {
     if (delay) await new Promise(resolve => setTimeout(resolve, delay));
-    if (account?.login !== login || !dialog.open) return;
+    if (account?.login !== login || views.topup.hidden) return;
     const params = new URLSearchParams({op: 'star-status', ref: reference});
     const response = await fetch('/api/account?' + params, {cache: 'no-store', signal: AbortSignal.timeout(8000)});
     if (!response.ok) throw await responseError(response);
@@ -595,7 +612,7 @@ async function refreshPrices() {
   if (!dialog.open && !onExam) return;
   refreshingPrices = true;
   try {
-    if (dialog.open) await loadWallet();
+    if (dialog.open || (!views.topup.hidden && !el('payment-panel').hidden)) await loadWallet();
     else await syncAccount();
   } catch (error) {
     if (error.status === 401 && account) sessionEnded();
