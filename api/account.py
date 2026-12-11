@@ -12,7 +12,7 @@ from cloud_store import Conflict, PrivateStore, StorageError
 from wallet import Wallets, validate_id
 from stars import Stars, invoice_request, invoice_status
 from receipts import save_receipt
-from telegram_auth import bot_api, referral_link, telegram_user, verify_invite
+from telegram_auth import ensure_payment_webhook, bot_api, referral_link, telegram_user, verify_invite
 
 
 class handler(PdfHandler):
@@ -108,6 +108,7 @@ class handler(PdfHandler):
         if op == 'star-invoice':
             invoice_fields, reference = invoice_request(wallets.settings(), identity.login, body.get('stars'))
             auth._limit('invoice', identity.login, 20)
+            ensure_payment_webhook()
             invoice = bot_api('createInvoiceLink', invoice_fields)
             return self.respond(200, {'invoice': invoice, 'reference': reference})
         if op == 'topup':
