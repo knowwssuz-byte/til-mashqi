@@ -11,9 +11,9 @@
   <link rel="stylesheet" href="/freeget.css?v=1">
   <link rel="stylesheet" href="/practice.css?v=portrait-1">
   <link rel="stylesheet" href="/account.css?v=1">
-  <link rel="stylesheet" href="/app-refresh.css?v=topup1">
+  <link rel="stylesheet" href="/app-refresh.css?v=topup2">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="/practice.js?v=topup1" type="module"></script>
+  <script src="/practice.js?v=topup2" type="module"></script>
 </head>
 <body>
 <div id="snowfall" class="snowfall" aria-hidden="true" hidden></div>
@@ -329,6 +329,53 @@
       <p id="topup-entry-help" class="field-hint"></p>
       <button id="topup-entry-action" class="primary" type="submit">Davom etish →</button>
     </form>
+    <div id="payment-panel" class="payment-panel glass" tabindex="-1" hidden>
+    <section id="telegram-wallet" class="transfer-section" hidden>
+      <h3>Telegram Stars orqali to‘ldirish</h3>
+      <p id="stars-unavailable" class="field-hint" hidden>Stars to‘lovi hozircha faol emas.</p>
+      <form id="star-form" class="account-form" hidden>
+        <label for="star-amount">To‘ldirish summasi, ⭐</label>
+        <input id="star-amount" type="number" min="1" max="1000" step="1" value="50" inputmode="numeric" required>
+        <p id="star-estimate" class="field-hint" hidden></p>
+        <button class="primary" type="submit">Stars bilan to‘ldirish</button>
+      </form>
+      <p id="telegram-wallet-status" class="account-status" role="status"></p>
+      <button id="star-check-status" class="secondary compact" type="button" hidden>To‘lov holatini tekshirish</button>
+      <a class="secondary" href="#referral" id="wallet-referral">Referral bonusini ko‘rish</a>
+    </section>
+    <p id="wallet-load" class="account-status" role="status"></p>
+    <section id="transfer-section" class="transfer-section" aria-labelledby="transfer-title" hidden>
+      <h3 id="transfer-title">Karta orqali to‘ldirish</h3>
+      <div class="transfer-card">
+        <div><span id="card-recipient"></span><strong id="card-number"></strong></div>
+        <button id="copy-card" class="secondary compact" type="button">Nusxalash</button>
+      </div>
+      <ol class="wallet-steps">
+        <li>Bank ilovasida kartaga pul o‘tkazing.</li>
+        <li>Summani, tranzaksiya raqamini va chek rasmini yuboring.</li>
+        <li>Tasdiq holatini «Balans» oynasidagi oxirgi amallardan ko‘ring.</li>
+      </ol>
+      <form id="topup-form" class="account-form">
+        <label for="topup-amount">O‘tkazilgan summa, so‘m</label>
+        <input id="topup-amount" name="amount" type="number" inputmode="numeric" min="1" max="1000000000" step="1" required>
+        <div class="amount-options">
+          <button class="secondary compact" type="button" data-amount="10000">10 000</button>
+          <button class="secondary compact" type="button" data-amount="25000">25 000</button>
+          <button class="secondary compact" type="button" data-amount="50000">50 000</button>
+        </div>
+        <label for="topup-reference">Tranzaksiya raqami</label>
+        <input id="topup-reference" name="reference" autocapitalize="characters" autocomplete="off" minlength="4" maxlength="72" required>
+        <label for="topup-receipt">To‘lov cheki rasmi</label>
+        <input id="topup-receipt" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="receipt-help" required>
+        <small id="receipt-help" class="field-hint">PNG, JPG yoki WebP · 1,5 MB gacha</small>
+        <button class="primary spaced-button" type="submit">Tekshiruvga yuborish</button>
+        <p id="topup-status" class="account-status" role="status"></p>
+      </form>
+    </section>
+    <p id="transfer-unavailable" class="field-hint" hidden>Karta rekvizitlari kiritilgach, hisobni shu yerda to‘ldirasiz.</p>
+
+      <button id="payment-retry" class="secondary" type="button" hidden>Qayta urinish</button>
+    </div>
   </section>
 </main>
 <nav id="mobile-nav" class="mobile-nav" aria-label="Mobil menyu" hidden>
@@ -366,49 +413,8 @@
       <div><dt>CEFR PDF</dt><dd id="wallet-price">—</dd></div>
       <div><dt>IELTS PDF</dt><dd id="wallet-ielts-price">—</dd></div>
     </dl>
-    <section id="telegram-wallet" class="transfer-section" hidden>
-      <h3>Telegram Stars orqali to‘ldirish</h3>
-      <p id="stars-unavailable" class="field-hint" hidden>Stars to‘lovi hozircha faol emas.</p>
-      <form id="star-form" class="account-form" hidden>
-        <label for="star-amount">To‘ldirish summasi, ⭐</label>
-        <input id="star-amount" type="number" min="1" max="1000" step="1" value="50" inputmode="numeric" required>
-        <p id="star-estimate" class="field-hint" hidden></p>
-        <button class="primary" type="submit">Stars bilan to‘ldirish</button>
-      </form>
-      <p id="telegram-wallet-status" class="account-status" role="status"></p>
-      <button id="star-check-status" class="secondary compact" type="button" hidden>To‘lov holatini tekshirish</button>
-      <a class="secondary" href="#referral" id="wallet-referral">Referral bonusini ko‘rish</a>
-    </section>
-    <p id="wallet-load" class="account-status" role="status"></p>
-    <section id="transfer-section" class="transfer-section" aria-labelledby="transfer-title" hidden>
-      <h3 id="transfer-title">Karta orqali to‘ldirish</h3>
-      <div class="transfer-card">
-        <div><span id="card-recipient"></span><strong id="card-number"></strong></div>
-        <button id="copy-card" class="secondary compact" type="button">Nusxalash</button>
-      </div>
-      <ol class="wallet-steps">
-        <li>Bank ilovasida kartaga pul o‘tkazing.</li>
-        <li>Summani, tranzaksiya raqamini va chek rasmini yuboring.</li>
-        <li>Tasdiq holatini quyidagi amallar ro‘yxatidan ko‘ring.</li>
-      </ol>
-      <form id="topup-form" class="account-form">
-        <label for="topup-amount">O‘tkazilgan summa, so‘m</label>
-        <input id="topup-amount" name="amount" type="number" inputmode="numeric" min="1" max="1000000000" step="1" required>
-        <div class="amount-options">
-          <button class="secondary compact" type="button" data-amount="10000">10 000</button>
-          <button class="secondary compact" type="button" data-amount="25000">25 000</button>
-          <button class="secondary compact" type="button" data-amount="50000">50 000</button>
-        </div>
-        <label for="topup-reference">Tranzaksiya raqami</label>
-        <input id="topup-reference" name="reference" autocapitalize="characters" autocomplete="off" minlength="4" maxlength="72" required>
-        <label for="topup-receipt">To‘lov cheki rasmi</label>
-        <input id="topup-receipt" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="receipt-help" required>
-        <small id="receipt-help" class="field-hint">PNG, JPG yoki WebP · 1,5 MB gacha</small>
-        <button class="primary spaced-button" type="submit">Tekshiruvga yuborish</button>
-        <p id="topup-status" class="account-status" role="status"></p>
-      </form>
-    </section>
-    <p id="transfer-unavailable" class="field-hint" hidden>Karta rekvizitlari kiritilgach, hisobni shu yerda to‘ldirasiz.</p>
+    <a class="primary" id="wallet-to-topup" href="#topup">Hisobni to‘ldirish</a>
+    <p id="balance-status" role="status"></p>
     <section id="wallet-activity" class="wallet-activity" aria-labelledby="activity-title" hidden>
       <h3 id="activity-title">Oxirgi amallar</h3>
       <p id="activity-empty" class="field-hint">Hozircha amal yo‘q.</p>
