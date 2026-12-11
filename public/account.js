@@ -41,7 +41,10 @@ function route(focus = false) {
     view.hidden = !initialized || segment !== key || (!account && key !== 'topup');
   }
   if (segment === 'topup') prepareTopupEntry();
-  else el('payment-panel').hidden = true;
+  else {
+    el('payment-panel').hidden = true;
+    el('topup-entry').hidden = false;
+  }
   if (focus && initialized) {
     el(account || segment === 'topup' ? titles[segment] : 'auth-title').focus({preventScroll: true});
     window.scrollTo(0, 0);
@@ -304,23 +307,24 @@ export async function openWallet() {
 async function openPayment(amount) {
   const panel = el('payment-panel');
   panel.hidden = false;
-  panel.focus();
+  el('topup-entry').hidden = true;
+  panel.focus({preventScroll: true});
   el('payment-retry').hidden = true;
   note(el('wallet-load'), 'To‘lov ma’lumotlari yuklanmoqda…');
   try {
     await loadWallet();
     if (!account || views.topup.hidden) return;
     const input = el(account.telegram ? 'star-amount' : 'topup-amount');
-    input.value = String(amount);
+    if (!account.telegram) input.value = String(amount);
     input.dispatchEvent(new Event('input', {bubbles: true}));
-    panel.scrollIntoView({block: 'start'});
+    el('edit-payment').hidden = Boolean(account.telegram);
   } catch (error) {
     if (error.status === 401) return sessionEnded();
     note(el('wallet-load'), error.message, true);
     el('payment-retry').hidden = false;
   }
 }
-el('payment-retry').addEventListener('click', () => openPayment(entryAmount.valueAsNumber));
+el('payment-retry').addEventListener('click', () => openPayment(account?.telegram ? el('star-amount').valueAsNumber : entryAmount.valueAsNumber));
 el('wallet-to-topup').addEventListener('click', () => dialog.close());
 
 for (const id of ['balance-open', 'add-balance']) el(id).addEventListener('click', openWallet);
@@ -359,6 +363,14 @@ function prepareTopupEntry() {
       pendingTopupAmount = undefined;
       openPayment(amount);
     }
+  }
+  if (account?.telegram && el('payment-panel').hidden) {
+    el('star-amount').value = entryAmount.value;
+    el('telegram-wallet').hidden = false;
+    el('star-form').hidden = false;
+    el('star-submit').disabled = true;
+    updateStarEstimate();
+    openPayment(Number(entryAmount.value));
   }
   selectEntryAmount();
 }
@@ -451,13 +463,14 @@ topupForm.addEventListener('submit', event => {
 function showTelegramWallet(data) {
   const enabled = data.starPaymentStatus === 'ready';
   const labels = {
-    token: 'Stars to‘lovlari uchun bot ulanishi yangilanmoqda.',
-    support: 'To‘lov xizmati hozircha ochilmagan.',
+    token: 'Stars vaqtincha yopiq. Administrator bot tokenini yangilashi kerak.',
+    support: 'Administrator to‘lov bo‘yicha yordam kontaktini kiritgach, Stars ochiladi.',
     price: 'Stars to‘lovi uchun narx hali belgilanmagan.',
   };
   el('stars-unavailable').textContent = labels[data.starPaymentStatus] || '';
   el('stars-unavailable').hidden = enabled;
-  el('star-form').hidden = !enabled;
+  el('star-form').hidden = false;
+  el('star-submit').disabled = !enabled;
   updateStarEstimate();
   el('star-check-status').hidden = !readPendingInvoice();
 }
@@ -465,10 +478,23 @@ function showTelegramWallet(data) {
 function updateStarEstimate() {
   const estimate = el('star-estimate');
   const stars = el('star-amount').valueAsNumber;
-  estimate.hidden = !account?.starDisplayRate || !Number.isSafeInteger(stars) || stars < 1 || stars > 1000;
-  if (!estimate.hidden) {
-    estimate.textContent = walletAmount(stars * 100) + ' · hisobda ko‘rsatiladigan qiymat';
+  const rate = account?.starDisplayRate;
+  estimate.hidden = false;
+  estimate.textContent = rate ? '1 ⭐ = ' + money(rate) : 'So‘mdagi kurs hali belgilanmagan.';
+  if (rate && Number.isSafeInteger(stars) && stars >= 1 && stars <= 1000) {
+    estimate.textContent += ' · Jami ≈ ' + money(stars * rate);
   }
+}
+el('edit-payment').addEventListener('click', () => {
+  el('payment-panel').hidden = true;
+  el('topup-entry').hidden = false;
+  entryAmount.focus();
+});
+for (const button of document.querySelectorAll('[data-stars]')) {
+  button.addEventListener('click', () => {
+    el('star-amount').value = button.dataset.stars;
+    updateStarEstimate();
+  });
 }
 el('star-amount').addEventListener('input', updateStarEstimate);
 
@@ -567,6 +593,11 @@ el('star-form').addEventListener('submit', event => {
       const pending = readPendingInvoice();
       if (pending && Date.now() - pending.at < 120000) return await checkStarPayment(login, pending.reference);
       const {invoice, reference} = await balanceApi('star-invoice', {stars: el('star-amount').valueAsNumber});
+      if (!inTelegram || !telegramApp.isVersionAtLeast?.('6.1')) {
+        window.location.assign(invoice);
+        rememberInvoice(login, reference);
+        return;
+      }
       const result = await new Promise(resolve => telegramApp.openInvoice(invoice, resolve));
       if (result === 'paid' || result === 'pending') {
         rememberInvoice(login, reference);
