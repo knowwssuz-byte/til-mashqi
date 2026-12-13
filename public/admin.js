@@ -1,3 +1,4 @@
+import {initUsers} from './admin-users.js?v=live7';
 import {balanceApi, el, money, note, requestId, responseError, shortDate, whileBusy} from './account-client.js?v=access5';
 
 const statusLabels = {pending: 'Tekshiruvda', approved: 'Tasdiqlangan', rejected: 'Rad etilgan'};
@@ -21,6 +22,7 @@ function showTab() {
   }
 }
 showTab();
+initUsers();
 window.addEventListener('hashchange', () => {
   showTab();
   if (location.hash === '#payments') loadTopups();
@@ -73,7 +75,58 @@ function updateSwitch() {
   el('setting-card').required = el('setting-recipient').required = active;
 }
 
+const rate = el('rate-value');
+const slider = el('rate-range');
+const rateStatus = el('rate-status');
+let currentRate;
+function previewRate() {
+  const percent = rate.valueAsNumber;
+  if (rate.validity.valid) slider.value = percent;
+  el('rate-example').textContent = !rate.validity.valid ? '0 dan 100 gacha butun son kiriting.' :
+    percent === 0 ? 'Yangi bonuslar berilmaydi. Avvalgi bonuslar saqlanadi.' :
+    '100 000 so‘mdan ' + money(percent * 1000) + ' · 100 Stars’dan ' + percent + ' Stars';
+}
+function showRate(settings) {
+  currentRate = settings.referralPercent;
+  el('rate-current').textContent = 'Amalda ' + currentRate + '%';
+  el('rate-fields').disabled = false;
+  rate.value = currentRate;
+  previewRate();
+  el('rate-reload').hidden = true;
+  note(rateStatus, '');
+}
+rate.oninput = previewRate;
+slider.oninput = () => { rate.value = slider.value; previewRate(); };
+el('rate-reload').onclick = () => whileBusy(el('rate-reload'), async () => {
+  try { showRate(await balanceApi('settings')); }
+  catch (error) { handleError(rateStatus, error); }
+});
+el('rate-form').onsubmit = event => {
+  event.preventDefault();
+  if (!rate.validity.valid || el('rate-fields').disabled) return;
+  const percent = rate.valueAsNumber, previous = currentRate;
+  if (previous === percent) return note(rateStatus, 'Bu foiz allaqachon amal qilmoqda.');
+  whileBusy(el('rate-save'), async () => {
+    if (!await confirmAction('Referal foizini o‘zgartirish', previous + '% → ' + percent +
+        '%. Avval berilgan bonuslar o‘zgarmaydi.' + (percent ? '' : ' Yangi bonuslar to‘xtaydi.'), 'Saqlash')) return;
+    el('rate-fields').disabled = true;
+    note(rateStatus, 'Saqlanmoqda…');
+    try {
+      const result = await balanceApi('referral-percent', {percent, previous});
+      if (loadedSettings && loadedSettings.revision === result.previousRevision) {
+        loadedSettings.revision = result.revision;
+        loadedSettings.referralPercent = result.referralPercent;
+      }
+      showRate(result);
+      note(rateStatus, 'Saqlandi. Yangi to‘lovlar uchun bonus ' + result.referralPercent + '%.');
+    } catch (error) {
+      el('rate-reload').hidden = false;
+      handleError(rateStatus, error);
+    } finally { el('rate-fields').disabled = false; }
+  });
+};
 function showSettings(settings) {
+  showRate(settings);
   loadedSettings = settings;
   showStarSettings(settings);
   const values = {
@@ -101,6 +154,8 @@ async function loadSettings() {
     showSettings(await balanceApi('settings'));
     note(el('settings-status'), '');
   } catch (error) {
+    el('rate-reload').hidden = false;
+    handleError(rateStatus, error);
     el('bank-health').textContent = 'Karta holatini yuklab bo‘lmadi.';
     handleError(el('settings-status'), error);
   } finally { retry.disabled = false; }

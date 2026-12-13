@@ -48,7 +48,11 @@ class LocalCatalogStore:
             db.execute('INSERT OR REPLACE INTO visits VALUES (?,?)',(chat,datetime.now(timezone.utc).isoformat()))
 
     def list_items(self, prefix):
-        if prefix == LEGACY_PDF_PREFIX:
+        if prefix.endswith('/users/'):
+            with closing(sqlite3.connect(self.catalog_db)) as db:
+                for path, in db.execute('SELECT path FROM assets WHERE path GLOB ?', (prefix+'*.json',)):
+                    yield {'pathname':path}
+        elif prefix == LEGACY_PDF_PREFIX:
             for pdf in self.directory.glob('*.pdf'):
                 yield {'pathname':prefix+pdf.name,'uploadedAt':datetime.fromtimestamp(pdf.stat().st_mtime,timezone.utc).isoformat()}
         elif prefix == EXPORT_PREFIX:

@@ -12,6 +12,7 @@ from cloud_store import Conflict, PrivateStore, StorageError
 from wallet import Wallets, validate_id, payment_support, card_ready
 from stars import Stars, invoice_request, invoice_status
 from receipts import save_receipt
+from presence import heartbeat, statuses
 from telegram_auth import ensure_payment_webhook, bot_api, referral_link, telegram_user, verify_invite
 
 
@@ -51,7 +52,9 @@ class handler(PdfHandler):
         if op == 'me':
             identity = auth.current(self)
             return self.respond(200, {'account': wallets.header(identity) if identity else None})
-        identity = auth.require(self, admin=op in ('settings', 'topups', 'payouts', 'topup-receipt'))
+        identity = auth.require(self, admin=op in ('settings', 'topups', 'payouts', 'topup-receipt', 'users', 'online'))
+        if op in ('users', 'online'):
+            return self.respond(200, statuses(wallets.store, directory=op == 'users'))
         if op in ('wallet', 'referral', 'referral-qr'):
             if identity.admin and op != 'wallet':
                 raise AccountError(403, 'Referal bo‘limi foydalanuvchilar uchun.')
@@ -102,7 +105,12 @@ class handler(PdfHandler):
         if op == 'logout':
             auth.logout(self)
             return self.respond(200, {'ok': True}, [session_header(self)])
-        identity = auth.require(self, admin=op in ('settings', 'topup-decision', 'credit', 'payout-decision'))
+        identity = auth.require(self, admin=op in ('settings', 'topup-decision', 'credit', 'payout-decision', 'referral-percent'))
+        if op == 'presence':
+            heartbeat(wallets.store, identity, body)
+            return self.respond(200, {'ok': True})
+        if op == 'referral-percent':
+            return self.respond(200, wallets.set_referral_percent(body))
         if op == 'password':
             current = password_bytes(body.get('current'))
             replacement = password_bytes(body.get('replacement'), new=True)

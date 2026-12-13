@@ -83,6 +83,10 @@ def with_exam_prices(settings):
             'starDisplayRate': settings.get('starDisplayRate', 0)}
 
 
+def referral_percent(settings):
+    return settings.get('referralPercent', 30)
+
+
 def payout_rate(settings=None):
     if settings and 'starPayoutRate' in settings:
         return settings['starPayoutRate']
@@ -158,6 +162,7 @@ class Wallets:
         return {
             'login': identity.login,
             'role': 'admin' if identity.admin else 'user',
+            'referralPercent': referral_percent(state['settings']),
             'balance': wallet['balance'] + wallet.get('bonus', 0),
             'price': price,
             'ieltsPrice': ielts_price,
@@ -176,7 +181,9 @@ class Wallets:
                        if request['login'] == identity.login]
         if referral:
             from referrals import summary
-            return summary(state, wallet, identity.login, withdrawals, payout_rate(state['settings']) if telegram else 1)
+            return {**summary(state, wallet, identity.login, withdrawals,
+                              payout_rate(state['settings']) if telegram else 1),
+                    'referralPercent': referral_percent(state['settings'])}
         orders = [{
             'kind': 'pdf', 'id': request_id, 'amount': -order['price'], 'at': order['at'],
         } for request_id, order in wallet['orders'].items()]
@@ -208,12 +215,30 @@ class Wallets:
         settings = with_exam_prices(raw)
         cefr, ielts = telegram_prices(settings)
         return {**settings, 'revision': revision(raw), 'cardEnabled': card_ready(raw),
-                'starPayoutRate': payout_rate(raw),
+                'starPayoutRate': payout_rate(raw), 'referralPercent': referral_percent(raw),
                 'telegramCefrStars': settings.get('telegramCefrStars'),
                 'telegramIeltsStars': settings.get('telegramIeltsStars'),
                 'effectiveCefrStars': cefr, 'effectiveIeltsStars': ielts,
                 'starPaymentStatus': star_payment_status(settings),
                 'telegramPaymentSupport': payment_support(settings)}
+
+    def set_referral_percent(self, payload):
+        value, previous = payload.get('percent'), payload.get('previous')
+        if type(value) is not int or not 0 <= value <= 100 or type(previous) is not int:
+            raise AccountError(400, '0 dan 100 gacha butun foiz kiriting.')
+
+        def save(state):
+            settings = state['settings']
+            before = revision(settings)
+            if referral_percent(settings) not in (previous, value):
+                raise AccountError(409, 'Foiz boshqa oynada o‘zgardi. Yangilab, tekshiring.')
+            change = referral_percent(settings) != value
+            if change:
+                settings['referralPercent'] = value
+            return change, {'referralPercent': value, 'previousRevision': before,
+                            'revision': revision(settings)}
+
+        return self.update(save)
 
     def set_settings(self, payload):
         price = amount(payload.get('price'), allow_zero=True)
@@ -351,11 +376,14 @@ class Wallets:
                 wallet = state['wallets'].setdefault(request['login'], empty_wallet())
                 add_funds(wallet, request['amount'])
                 sponsor = request.get('referrer')
-                bonus = request['amount'] * 30 // 100
+                percent = referral_percent(state['settings'])
+                bonus = request['amount'] * percent // 100
+                request['referralPercent'] = percent
                 if sponsor and sponsor != request['login'] and bonus:
                     other = state['wallets'].setdefault(sponsor, empty_wallet())
                     other['bonus'] = other.get('bonus', 0) + bonus
-                    other['credits']['ref:' + request_id] = {'amount': bonus, 'kind': 'referral', 'at': stamp}
+                    other['credits']['ref:' + request_id] = {
+                        'amount': bonus, 'kind': 'referral', 'at': stamp, 'percent': percent}
                 state['approvedTransfers'][reference_key] = request_id
             request.update(status=decision, decidedAt=stamp)
             return True, request

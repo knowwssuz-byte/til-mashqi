@@ -1,5 +1,5 @@
-import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=ref6';
-import { levelFor, requestId, responseError } from './account-client.js?v=ref6';
+import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=live7';
+import { levelFor, requestId, responseError } from './account-client.js?v=live7';
 
 const form = document.getElementById('practice');
 const calculate = document.getElementById('calculate');

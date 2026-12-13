@@ -12,8 +12,8 @@
   <link rel="stylesheet" href="/studio.css?v=accounts">
   <link rel="stylesheet" href="/app-refresh.css?v=starsauto1">
   <link rel="stylesheet" href="/access.css?v=5">
-  <link rel="stylesheet" href="/dashboard.css?v=5">
-  <script src="/admin.js?v=ref6" type="module"></script>
+  <link rel="stylesheet" href="/dashboard.css?v=live7">
+  <script src="/admin.js?v=live7" type="module"></script>
 </head>
 <body>
 <header class="site-header">
@@ -37,17 +37,38 @@
       <img class="admin-art" src="/icons/admin.png" width="76" height="76" alt="">
       <div>
         <h1 id="dashboard-title">Admin panel</h1>
-        <p class="hint">To‘lovlar, balans va sertifikat namunalarini boshqaring.</p>
+        <p class="hint">Foydalanuvchilar, to‘lovlar va referal bonuslarini boshqaring.</p>
       </div>
     </div>
     <p id="admin-status" class="status" role="status"></p>
     <nav id="admin-menu" aria-label="Boshqaruv bo‘limlari">
       <a href="#payments"><span class="fg-icon fg-card"></span>Cheklar <strong id="review-count" hidden></strong></a>
+      <a href="#users"><span class="fg-icon fg-people"></span>Foydalanuvchilar</a>
       <a href="#settings-form"><svg><use href="/icons/ui.svg#file-check"></use></svg>To‘lov sozlamalari</a>
       <a href="#credit-form"><span class="fg-icon fg-admin"></span>Balans</a>
-      <a href="#payouts"><svg><use href="/icons/ui.svg#arrow-up-right"></use></svg>Bonuslar</a>
+      <a href="#payouts"><svg><use href="/icons/ui.svg#arrow-up-right"></use></svg>Referal</a>
       <a href="#samples"><svg><use href="/icons/ui.svg#upload"></use></svg>Shablonlar</a>
     </nav>
+    <section id="users" class="control-card glass" aria-labelledby="users-heading" hidden>
+      <div class="control-heading"><div><h2 id="users-heading">Foydalanuvchilar</h2>
+        <p class="hint" id="live-sync" role="status">Yuklanmoqda…</p></div>
+        <button type="button" class="secondary" id="users-refresh">Yangilash</button>
+      </div>
+      <div class="user-totals">
+        <div>Jami<strong id="users-count">—</strong></div>
+        <div>Onlayn<strong id="online-count">—</strong></div>
+        <div>Oflayn<strong id="offline-count">—</strong></div>
+      </div>
+      <div class="user-filters">
+        <label>Qidiruv<input type="search" id="users-search" placeholder="Login yoki Telegram ID"></label>
+        <label>Holat<select id="users-state"><option value="">Barchasi</option><option value="online">Onlayn</option><option value="offline">Oflayn</option></select></label>
+        <label>Hisob turi<select id="users-platform"><option value="">Barchasi</option><option value="web">Sayt</option><option value="tg">Telegram</option></select></label>
+      </div>
+      <p class="hint" id="users-results"></p>
+      <ul id="users-list"></ul>
+      <button type="button" class="secondary" id="users-more" hidden>Yana 30 ta ko‘rsatish</button>
+      <p class="hint">Onlayn — Freeget oynasi ekranda ochiq. Holat har 5 soniyada yangilanadi. Aloqa uzilsa, 60 soniyadan keyin hisob oflayn deb belgilanadi. Vaqt Toshkent bo‘yicha.</p>
+    </section>
       <form id="settings-form" class="control-card glass">
         <div class="control-heading"><h2>To‘lov sozlamalari</h2><button id="reload-settings" class="secondary" type="button">Yangilash</button></div>
         <fieldset id="settings-fields" disabled>
@@ -100,6 +121,21 @@
         <p id="credit-status" class="status" role="status"></p>
       </form>
     <section id="payouts" class="control-card request-card glass" aria-labelledby="payout-heading">
+      <form id="rate-form">
+        <div class="control-heading"><h2>Referal bonusi</h2><strong id="rate-current">—</strong></div>
+        <p class="hint">Taklif qilgan foydalanuvchi do‘stining har bir tasdiqlangan karta yoki Stars to‘lovidan ulush oladi. 0% yangi bonuslarni to‘xtatadi.</p>
+        <fieldset id="rate-fields" disabled>
+          <label for="rate-value">Bonus foizi</label>
+          <div class="rate-controls">
+            <input type="number" id="rate-value" min="0" max="100" step="1" required inputmode="numeric">
+            <input type="range" id="rate-range" min="0" max="100" step="1" aria-label="Bonus foizini tanlash">
+          </div>
+          <div id="rate-example" aria-live="polite"></div>
+          <button class="primary" id="rate-save" type="submit">Foizni saqlash</button>
+        </fieldset>
+        <p class="status" id="rate-status" role="status">Yuklanmoqda…</p>
+        <button class="secondary" id="rate-reload" type="button" hidden>Foizni yangilash</button>
+      </form>
       <div class="control-heading"><h2 id="payout-heading">Bonus yechish so‘rovlari</h2>
         <button id="refresh-payouts" class="secondary" type="button">Yangilash</button>
       </div>

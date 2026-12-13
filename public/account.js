@@ -1,6 +1,7 @@
-import {referralPage} from './referrals.js?v=ref6';
-import {clearTransfer, openTransfer} from './transfers.js?v=ref6';
-import {balanceApi, el, levelFor, money, note, priceLabel, responseError, shortDate, whileBusy} from './account-client.js?v=ref6';
+import {trackAccount} from './presence.js?v=live7';
+import {referralPage} from './referrals.js?v=live7';
+import {clearTransfer, openTransfer} from './transfers.js?v=live7';
+import {balanceApi, el, levelFor, money, note, priceLabel, responseError, shortDate, whileBusy} from './account-client.js?v=live7';
 
 const views = {home: el('catalog'), cefr: el('cefr-view'), profile: el('profile-view'), referral: el('referral-view'), topup: el('topup-view')};
 const titles = {home: 'catalog-title', cefr: 'cefr-title', profile: 'profile-title', referral: 'referral-title', topup: 'topup-title'};
@@ -19,7 +20,7 @@ let account;
 let initialized = false;
 let registering = false;
 let wallet;
-const referrals = referralPage(() => account, updateBalance, sessionEnded);
+const referrals = referralPage(() => account, updateBalance, sessionEnded, showBonusRate);
 
 
 
@@ -75,6 +76,12 @@ function renderPrice() {
   el('wallet-ielts-price').textContent = showPrice(examPrice('ielts'));
 }
 
+function showBonusRate(percent) {
+  el('profile-reward-info').textContent = percent ?
+    'Taklif qilgan do‘stingizning har bir tasdiqlangan to‘lovidan ' + percent + '% bonus oling.' :
+    'Yangi bonuslar vaqtincha to‘xtatilgan.';
+}
+
 function setAccount(next) {
   if (account?.login !== next?.login) {
     clearTransfer();
@@ -84,7 +91,9 @@ function setAccount(next) {
     el('wallet-activity').hidden = true;
   }
   account = next;
+  trackAccount(account);
   if (!account) return;
+  showBonusRate(account.referralPercent);
   const initial = account.login[0].toUpperCase();
   el('mobile-avatar').textContent = el('nav-avatar').textContent = el('profile-avatar').textContent = initial;
   const label = account.telegram ? 'Telegram · ' + account.login.slice(3) : account.login;
@@ -256,9 +265,10 @@ authForm.addEventListener('submit', event => {
 
 el('sign-out').addEventListener('click', event => whileBusy(event.currentTarget, async () => {
   try {
+    await trackAccount(null);
     await balanceApi('logout', {});
     location.replace('/');
-  } catch (error) { note(el('profile-status'), error.message, true); }
+  } catch (error) { trackAccount(account); note(el('profile-status'), error.message, true); }
 }));
 
 const passwordFields = ['current-password', 'new-password', 'confirm-password'];

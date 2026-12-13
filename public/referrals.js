@@ -1,6 +1,6 @@
-import {balanceApi, el, money, note, requestId, shortDate, whileBusy} from './account-client.js?v=ref6';
+import {balanceApi, el, money, note, requestId, shortDate, whileBusy} from './account-client.js?v=live7';
 
-export function referralPage(current, updateBalance, expired) {
+export function referralPage(current, updateBalance, expired, showBonusRate) {
   const form = el('payout-form');
   const amount = el('payout-amount');
   const card = el('payout-card');
@@ -22,7 +22,7 @@ export function referralPage(current, updateBalance, expired) {
     if (!data) return;
     const number = example.valueAsNumber;
     el('ref-estimate').textContent = example.validity.valid && Number.isInteger(number) ?
-      display(data.telegram ? number * 30 : Math.floor(number * 30 / 100)) : '—';
+      display(data.telegram ? number * data.referralPercent : Math.floor(number * data.referralPercent / 100)) : '—';
   }
 
   function showNet() {
@@ -48,7 +48,7 @@ export function referralPage(current, updateBalance, expired) {
       const sum = document.createElement('b');
       li.dataset.state = row.status;
       icon.className = 'fg-icon ' + (reward ? 'fg-people' : 'fg-card');
-      title.textContent = states[row.status];
+      title.textContent = states[row.status] + (reward ? ' · ' + row.percent + '%' : '');
       when.textContent = shortDate(row.at) + (reward ? '' : ' · •••• ' + row.tail);
       sum.textContent = reward ? (row.status === 'earned' ? '+' : '') + display(row.amount) : money(row.payout);
       detail.append(title, when);
@@ -66,14 +66,18 @@ export function referralPage(current, updateBalance, expired) {
     const tg = data.telegram;
     updateBalance(data.balance);
     el('ref-body').hidden = false;
-    el('ref-description').textContent = tg ?
-      'Do‘stingiz Stars bilan hisobini to‘ldirsa, sizga 30% bonus tushadi.' :
-      'Do‘stingiz karta orqali hisobini to‘ldirsa, sizga 30% bonus tushadi.';
+    const percent = data.referralPercent;
+    showBonusRate(percent);
+    el('ref-rate-tag').textContent = percent + '%';
+    el('ref-rate-label').textContent = 'Sizga ' + percent + '% bonus';
+    el('ref-description').textContent = percent ?
+      'Do‘stingiz ' + (tg ? 'Stars bilan' : 'karta orqali') + ' hisobini to‘ldirsa, sizga ' + percent + '% bonus tushadi.' :
+      'Yangi bonuslar vaqtincha to‘xtatilgan. Avvalgi bonuslaringiz saqlanadi.';
     el('ref-instruction').textContent = tg ? 'Do‘stingiz shu havola orqali botni birinchi marta ochishi kerak.' :
       'Do‘stingiz shu havola orqali yangi hisob yaratishi kerak.';
     el('ref-terms').textContent = tg ?
-      'Har bir Stars to‘lovining 30 foizi bonus bo‘ladi. Qaytarilgan to‘lovning bonusi bekor qilinadi.' :
-      'Do‘stingiz yuborgan chekni admin tasdiqlaganda sizga summaning 30 foizi tushadi. Kasr qismi butun so‘mgacha pastga yaxlitlanadi. Qo‘lda qo‘shilgan balans uchun bonus berilmaydi.';
+      'Har bir Stars to‘lovining ' + percent + ' foizi bonus bo‘ladi. Qaytarilgan to‘lovning bonusi bekor qilinadi.' :
+      'Do‘stingiz yuborgan chekni admin tasdiqlaganda sizga summaning ' + percent + ' foizi tushadi. Kasr qismi butun so‘mgacha pastga yaxlitlanadi. Qo‘lda qo‘shilgan balans uchun bonus berilmaydi.';
     el('referral-total').textContent = display(data.available);
     el('ref-payers').textContent = data.payers;
     el('ref-count').textContent = data.count;

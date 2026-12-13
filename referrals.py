@@ -42,7 +42,7 @@ def summary(state, wallet, login, withdrawals, rate):
             earned += credit['amount']
             count += 1
         history.append({'kind': 'reward', 'amount': credit['amount'], 'at': credit['at'],
-                        'status': 'cancelled' if key in refunded else 'earned'})
+                        'percent': credit.get('percent', 30), 'status': 'cancelled' if key in refunded else 'earned'})
     pending = paid = 0
     for item in withdrawals:
         if item['status'] == 'pending':

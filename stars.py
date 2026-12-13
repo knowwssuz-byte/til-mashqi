@@ -2,7 +2,7 @@
 import re
 import secrets
 from accounts import AccountError
-from wallet import add_funds, empty_wallet, now, payout_rate, validate_id
+from wallet import add_funds, empty_wallet, now, payout_rate, referral_percent, validate_id
 
 
 def invoice_request(settings, login, units):
@@ -50,13 +50,14 @@ class Stars:
             wallet = state['wallets'].setdefault(login, empty_wallet())
             add_funds(wallet, stars * 100)
             wallet['credits'][charge_id] = {'amount': stars * 100, 'kind': 'star-topup', 'at': now()}
-            if referrer and referrer != login:
+            percent = referral_percent(state['settings'])
+            bonus = stars * percent if referrer and referrer != login else 0
+            if bonus:
                 other = state['wallets'].setdefault(referrer, empty_wallet())
-                bonus = stars * 30
                 other['bonus'] = other.get('bonus', 0) + bonus
-                other['credits'][charge_id] = {'amount': bonus, 'kind': 'referral', 'at': now()}
+                other['credits'][charge_id] = {'amount': bonus, 'kind': 'referral', 'at': now(), 'percent': percent}
             payments[charge_id] = {'login': login, 'referrer': referrer, 'payload': payload,
-                                   'stars': stars, 'refunded': False}
+                                   'stars': stars, 'refunded': False, 'referralBonus': bonus, 'referralPercent': percent}
             return True, None
         return self.wallets.update(credit_once)
 
@@ -67,9 +68,12 @@ class Stars:
                 return False, None
             wallet = state['wallets'][record['login']]
             wallet['balance'] -= record['stars'] * 100
-            if record['referrer']:
+            # Older payments predate configurable rates. Reverse the original award only.
+            if record['referrer'] and record['referrer'] != record['login'] and record.get('referralBonus', 1):
                 other = state['wallets'][record['referrer']]
-                other['bonus'] -= record['stars'] * 30
+                old_credit = other['credits'].get(charge_id, {})
+                bonus = record.get('referralBonus', old_credit.get('amount', record['stars'] * 30))
+                other['bonus'] -= bonus
                 if other['bonus'] < 0 or other['balance'] + other['bonus'] < 0:
                     pending = (entry for entry in state.get('withdrawals', {}).values()
                                if entry['login'] == record['referrer'] and entry['status'] == 'pending')

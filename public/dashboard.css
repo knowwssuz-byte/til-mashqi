@@ -49,7 +49,6 @@
 @media(max-width:730px){
   #admin-menu {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
   #admin-menu a {padding:6px 3px;font-size:.85rem;gap:4px;line-height:1.2}
-  #admin-menu a:first-child {grid-column:1/-1}
   .pricing,.request-filters {grid-template-columns:1fr;gap:8px}
   .bank-settings,.pricing section {padding:13px}
   #dashboard .page-heading {padding:16px}
@@ -62,4 +61,47 @@
   .control-card h2 {font-size:1.1rem}
   .transfer-status {flex-basis:100%;text-align:center}
   #dashboard>.control-card,#samples {scroll-margin-top:264px}
+}
+
+/* Referal va foydalanuvchilar */
+#admin-menu a {padding-inline:8px}
+.user-totals,.user-filters {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
+.user-totals div,#rate-form {background:linear-gradient(120deg,#eef8f5,#f6fafb);border:1px solid #dcece8;border-radius:18px;padding:18px;color:#385953}
+.user-totals div {font-weight:650;font-size:.9rem}
+.user-totals strong {display:block;margin-top:6px;font-size:1.8rem;font-variant-numeric:tabular-nums}
+.user-totals div:nth-child(2) {background:linear-gradient(120deg,#00675a,#00866a);color:white}
+.user-filters {grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr))}
+.user-filters input,.user-filters select {width:100%;height:46px;min-width:0;margin:6px 0 0;border:1px solid #cddeda;border-radius:12px;padding:8px 12px;background:white;color:#163d39;font:inherit}
+#users-list {list-style:none;margin:6px 0 14px;padding:0}
+#users-list li {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #e4edeb;overflow-wrap:anywhere}
+.user-avatar {display:grid;place-items:center;width:42px;height:42px;border-radius:15px;background:#e7f4ff;color:#215d85;font-weight:750}
+#users-list small {display:block;margin-top:4px;color:#56726e;line-height:1.4}
+.user-state,#rate-current {display:inline-flex;align-items:center;gap:6px;border-radius:22px;background:#eff3f5;color:#526276;font-size:.86rem;font-weight:700;padding:7px 11px;white-space:nowrap}
+.user-state:before {content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+[data-online=true] .user-state,#rate-current {background:#d7f8e8;color:#006449}
+#live-sync.bad {color:#a83329}
+#rate-form {margin:0 0 28px;padding:clamp(14px,3vw,26px)}
+#rate-fields {padding:0;border:0;margin:18px 0 0;min-width:0}
+.rate-controls {display:grid;grid-template-columns:88px minmax(0,1fr);gap:18px;align-items:center}
+#rate-range {margin:0;width:100%;min-width:0;accent-color:#007662;cursor:pointer;padding:0;box-shadow:none}
+#rate-value {font-size:1.2rem;text-align:center;font-weight:700}
+#rate-example {font-weight:650;color:#146354;line-height:1.6;margin:12px 0 18px}
+#rate-status:empty {display:none}
+@media(max-width:1000px) and (min-width:701px) {
+  #admin-menu {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:700px) {
+  #admin-menu {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #admin-menu a {padding-inline:2px;font-size:clamp(.74rem,3.45vw,.88rem);gap:3px}
+  #admin-menu .fg-icon {width:21px;height:21px}
+  .user-filters {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .user-filters label:first-child {grid-column:1/-1}
+  .user-totals {gap:6px;margin:14px 0}
+  .user-totals div {font-size:.8rem;padding:12px 8px;border-radius:13px}
+  .user-totals strong {font-size:1.4rem}
+  #users-list li {gap:8px}
+  .user-avatar {width:34px;height:34px;font-size:.8rem;border-radius:12px}
+  .user-state,#rate-current {font-size:.76rem;padding:6px 8px}
+  #users-list small {font-size:.76rem}
+  #rate-save {width:100%}
 }

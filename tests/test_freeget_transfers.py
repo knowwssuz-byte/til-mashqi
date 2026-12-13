@@ -186,3 +186,90 @@ class TransferTests(unittest.TestCase):
         self.wallet.set_settings(dict(self.params, starPayoutRate=300))
         summary = self.wallet.details(account, referral=True)
         self.assertEqual((summary['pending'], summary['rate']), (300, 300))
+
+    def test_rate_range_conflict_and_other_settings(self):
+        self.assertEqual(self.wallet.settings()['referralPercent'], 30)
+        for value in (-1, 101, 5.1, True, '40', None):
+            with self.assertRaises(AccountError):
+                self.wallet.set_referral_percent(dict(percent=value, previous=30))
+        before = self.wallet.settings()['revision']
+        changed = self.wallet.set_referral_percent(dict(percent=17, previous=30))
+        self.assertEqual(changed['previousRevision'], before)
+        with self.assertRaises(AccountError):
+            self.wallet.set_referral_percent(dict(percent=11, previous=30))
+        self.wallet.set_settings(dict(self.params, revision=changed['revision'], price=1200))
+        self.assertEqual(self.wallet.header(self.user)['referralPercent'], 17)
+
+    def test_card_bonus_rate_at_approval_and_history(self):
+        self.submit()
+        self.wallet.set_referral_percent(dict(percent=17, previous=30))
+        self.decide()
+        self.wallet.set_referral_percent(dict(percent=100, previous=17))
+        self.decide()
+        self.assertEqual(self.wallet.read()['wallets']['sponsor']['bonus'], 4250)
+        summary = self.wallet.details(Identity('sponsor', 'test'), referral=True)
+        self.assertEqual(summary['referralPercent'], 100)
+        self.assertEqual(summary['history'][0]['percent'], 17)
+
+    def test_no_bonus_still_credits_customer(self):
+        self.wallet.set_referral_percent(dict(percent=0, previous=30))
+        self.submit()
+        self.decide()
+        self.assertEqual(self.wallet.header(self.user)['balance'], 25000)
+        self.assertNotIn('sponsor', self.wallet.read()['wallets'])
+
+    def test_stars_refunds_keep_original_rate(self):
+        service = Stars(self.wallet)
+        def charge(key):
+            service.credit('tg:88', 'tg:99', key, 'fixture', 20)
+        self.wallet.set_referral_percent(dict(percent=17, previous=30))
+        charge('first')
+        self.wallet.set_referral_percent(dict(percent=0, previous=17))
+        charge('paused')
+        self.wallet.set_referral_percent(dict(percent=100, previous=0))
+        charge('full')
+        self.assertEqual(self.wallet.read()['wallets']['tg:99']['bonus'], 2340)
+        for key in ['first', 'paused', 'first']:
+            service.refund(key)
+        self.assertEqual(self.wallet.read()['wallets']['tg:99']['bonus'], 2000)
+
+    def test_directory_excludes_secrets_and_admin(self):
+        from accounts import user_path
+        from presence import statuses
+        for key in ['admin', 'customer', 'tg:999', 'tg%3A888', 'other/path']:
+            self.store.put(user_path(key), {'password': 'never_return_this'})
+        result = statuses(self.store, directory=True)
+        self.assertEqual(result['users'], ['customer', 'tg:888', 'tg:999'])
+        self.assertNotIn('never_return_this', str(result))
+
+    def test_presence_multitab_old_updates_and_expiry(self):
+        from unittest.mock import patch
+        from presence import heartbeat, statuses
+        def send(tab, sequence, visible):
+            heartbeat(self.store, self.user, dict(login='customer', tab=tab*32,
+                      sequence=sequence, visible=visible))
+        def online():
+            return statuses(self.store)['activity'][0]['online']
+        with patch('presence.time.time', return_value=1000) as clock:
+            send('a', 1, True)
+            send('b', 1, True)
+            send('a', 3, False)
+            self.assertTrue(online())
+            send('b', 2, False)
+            send('a', 2, True)
+            self.assertFalse(online())
+            send('a', 4, True)
+            clock.return_value = 1059
+            self.assertTrue(online())
+            clock.return_value = 1060
+            self.assertFalse(online())
+            clock.return_value = 1200
+            self.assertEqual(statuses(self.store)['activity'], [])
+            self.assertEqual(statuses(self.store, directory=True)['activity'][0]['seen'], 1000)
+
+    def test_presence_identity_and_payload(self):
+        from presence import heartbeat
+        data = dict(login=self.user.login, tab='a'*32, sequence=1, visible=True)
+        for override in [dict(login='someone'), dict(tab=''), dict(sequence=-5), dict(visible='false')]:
+            with self.assertRaises(AccountError):
+                heartbeat(self.store, self.user, dict(data, **override))

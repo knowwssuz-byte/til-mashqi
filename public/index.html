@@ -13,9 +13,9 @@
   <link rel="stylesheet" href="/account.css?v=1">
   <link rel="stylesheet" href="/app-refresh.css?v=methods4">
   <link rel="stylesheet" href="/access.css?v=5">
-  <link rel="stylesheet" href="/referrals.css?v=ref6">
+  <link rel="stylesheet" href="/referrals.css?v=live7">
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="/practice.js?v=ref6" type="module"></script>
+  <script src="/practice.js?v=live7" type="module"></script>
 </head>
 <body>
 <div id="snowfall" class="snowfall" aria-hidden="true" hidden></div>
@@ -131,7 +131,7 @@
       </form>
       <section id="referral-profile" class="profile-card glass" hidden>
         <h2>Referal dasturi</h2>
-        <p>Taklif qilgan do‘stingizning har bir tasdiqlangan to‘lovidan 30% bonus oling.</p>
+        <p id="profile-reward-info">Takliflar va bonuslar tarixini kuzating.</p>
         <a class="primary" href="#referral">Havola va bonusni ko‘rish</a>
       </section>
     </div>
@@ -302,7 +302,7 @@
           <h1 id="referral-title" tabindex="-1">Referal dasturi</h1>
           <p id="ref-description"></p>
         </div>
-        <div class="ref-orbit" aria-hidden="true"><span class="fg-icon fg-people"></span><strong>30%</strong><b>✦</b></div>
+        <div class="ref-orbit" aria-hidden="true"><span class="fg-icon fg-people"></span><strong id="ref-rate-tag"></strong><b>✦</b></div>
         <div class="ref-funds">
           <div><span>Mavjud bonus</span><strong id="referral-total"></strong></div>
           <button type="button" id="ref-withdraw">Kartaga yechish <svg aria-hidden="true"><use href="/icons/ui.svg#arrow-up-right"/></svg></button>
@@ -332,7 +332,7 @@
           <h2>Bonus kalkulyatori</h2>
           <label for="ref-example" id="ref-example-label">Do‘stingiz to‘laydigan summa</label>
           <input id="ref-example" type="number" inputmode="numeric" min="1" step="1">
-          <div class="ref-estimate"><span>Sizga 30% bonus</span><output id="ref-estimate" for="ref-example"></output></div>
+          <div class="ref-estimate"><span id="ref-rate-label"></span><output id="ref-estimate" for="ref-example"></output></div>
         </section>
       </div>
       <section class="ref-card ref-log">
