@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="/app-refresh.css?v=starsauto1">
   <link rel="stylesheet" href="/access.css?v=5">
   <link rel="stylesheet" href="/dashboard.css?v=5">
-  <script src="/admin.js?v=access5" type="module"></script>
+  <script src="/admin.js?v=ref6" type="module"></script>
 </head>
 <body>
 <header class="site-header">
@@ -79,6 +79,9 @@
         <label for="setting-stars-ielts">IELTS narxi, ⭐</label>
         <input id="setting-stars-ielts" type="number" min="0" max="1000" step="1" inputmode="numeric">
         <small class="hint">Bo‘sh maydon — saytdagi so‘m narxi kurs bo‘yicha Stars’ga aylanadi. 0 ⭐ — bepul.</small>
+        <label for="setting-payout-rate">Referal bonusini yechish kursi, so‘m / ⭐</label>
+        <input id="setting-payout-rate" type="number" min="0" max="9999999" step="1" inputmode="numeric" required>
+        <small class="hint">0 bo‘lsa, Telegram bonusini kartaga yechish yopiladi. Oldingi so‘rovlar summasi o‘zgarmaydi.</small>
         <p id="effective-stars-prices" class="hint" role="status"></p>
         </section></div></fieldset>
         <div class="actions"><button class="primary" id="settings-save" type="submit" disabled>Sozlamalarni saqlash</button></div>
@@ -111,7 +114,7 @@
       <div class="bank-state"><span id="bank-health">Karta tekshirilmoqda…</span><a href="#settings-form">Kartani sozlash →</a></div>
       <p id="topups-status" class="status" role="status">Yuklanmoqda…</p>
       <div class="request-filters">
-        <label>So‘rov qidirish<input id="topup-search" type="search" placeholder="Login yoki tranzaksiya"></label>
+        <label>So‘rov qidirish<input id="topup-search" type="search" placeholder="Login yoki chek raqami"></label>
         <label>Holat<select id="topup-filter"><option value="">Barchasi</option><option value="pending">Tekshiruvda</option><option value="approved">Tasdiqlangan</option><option value="rejected">Rad etilgan</option></select></label>
       </div>
       <p id="topup-no-match" class="hint" hidden>Mos so‘rov topilmadi.</p>

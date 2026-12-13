@@ -78,7 +78,7 @@ function showSettings(settings) {
   showStarSettings(settings);
   const values = {
     'setting-price': settings.price, 'setting-ielts-price': settings.ieltsPrice ?? settings.price,
-    'setting-star-display': settings.starDisplayRate ?? 0,
+    'setting-star-display': settings.starDisplayRate ?? 0, 'setting-payout-rate': settings.starPayoutRate ?? 0,
     'setting-stars-cefr': settings.telegramCefrStars, 'setting-stars-ielts': settings.telegramIeltsStars,
     'setting-stars-support': settings.telegramPaymentSupport, 'setting-recipient': settings.recipient,
     'setting-card': settings.card?.match(/.{1,4}/g)?.join(' ')
@@ -120,6 +120,7 @@ el('settings-form').addEventListener('submit', event => {
       price: el('setting-price').valueAsNumber,
       ieltsPrice: el('setting-ielts-price').valueAsNumber,
       starDisplayRate: el('setting-star-display').valueAsNumber,
+      starPayoutRate: el('setting-payout-rate').valueAsNumber,
       telegramPaymentSupport: el('setting-stars-support').value.trim(),
       cardEnabled: el('setting-card-enabled').checked,
       card: el('setting-card').value.replace(/[ -]/g, ''),
@@ -170,6 +171,10 @@ el('credit-form').addEventListener('submit', event => {
   });
 });
 
+function receiptLabel(request) {
+  return request.automatic ? 'Chek № ' + request.reference.slice(3, 13) : 'Tranzaksiya ' + request.reference;
+}
+
 function decisionButton(request, decision, label, style) {
   const button = document.createElement('button');
   button.type = 'button';
@@ -179,8 +184,8 @@ function decisionButton(request, decision, label, style) {
   button.addEventListener('click', () => whileBusy(button, async () => {
     const approve = decision === 'approved';
     if (!await confirmAction(approve ? 'To‘lovni tasdiqlaysizmi?' : 'So‘rov rad etilsinmi?',
-      '@' + request.login + ' · ' + money(request.amount) + '\nTranzaksiya ' + request.reference +
-      ' · •••• ' + request.cardTail + (approve ? '\nTushumni bank ilovasida tekshiring. Tasdiqlangach, balans yangilanadi.' : ''), label)) return;
+      '@' + request.login + ' · ' + money(request.amount) + '\n' + receiptLabel(request) +
+      ' · •••• ' + request.cardTail + (approve ? '\nBank ilovasida summa va vaqtni solishtiring. Bu tushum oldin hisobga olinmaganini tekshiring. Tasdiqlangach, balans yangilanadi.' : ''), label)) return;
     const actions = button.parentElement;
     if (!actions) return;
     for (const item of actions.querySelectorAll('button')) item.disabled = true;
@@ -211,7 +216,7 @@ function makeRow(request) {
   status.className = 'transfer-status';
   status.dataset.state = request.status;
   heading.textContent = '@' + request.login + ' · ' + money(request.amount);
-  reference.textContent = 'Tranzaksiya ' + request.reference + ' · karta •••• ' + request.cardTail;
+  reference.textContent = receiptLabel(request) + ' · karta •••• ' + request.cardTail;
   time.textContent = shortDate(request.at);
   status.textContent = statusLabels[request.status];
   detail.append(heading, reference, time);

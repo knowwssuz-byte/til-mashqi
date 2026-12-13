@@ -110,7 +110,7 @@ export async function openTransfer(account, load, expired) {
       el('transfer-tracker').hidden = !last;
       if (last) {
         el('transfer-state').textContent = {pending:'Chek tekshiruvda', approved:'Balans to‘ldirildi', rejected:'So‘rov rad etildi'}[last.status];
-        el('transfer-last').textContent = [money(last.amount), last.reference, shortDate(last.at)].join(' · ');
+        el('transfer-last').textContent = [money(last.amount), shortDate(last.at)].join(' · ');
       }
       const changed = bank && bank !== data.card;
       bank = data.card;
@@ -125,7 +125,7 @@ export async function openTransfer(account, load, expired) {
       }
       el('bank-number').textContent = bank.match(/.{4}/g).join(' ');
       el('bank-recipient').textContent = data.recipient;
-      message.textContent = 'Bank ilovasida ushbu kartaga pul o‘tkazing. Chekni yuboring. Admin tasdiqlagach, summa ' + owner + ' hisobiga tushadi.';
+      message.textContent = 'Bank ilovasida ushbu kartaga pul o‘tkazing. Summani kiriting va chek rasmini yuboring. Admin tasdiqlagach, summa ' + owner + ' hisobiga tushadi.';
       if (changed) {
         form.reset();
         clearImage();
@@ -152,7 +152,7 @@ form.onsubmit = event => {
     note(status, 'Chek rasmini tanlang va u ochilishini kuting.', true);
     return;
   }
-  const fields = {login: owner, amount: el('transfer-amount').valueAsNumber, reference: el('transfer-ref').value.trim(), card: bank};
+  const fields = {login: owner, amount: el('transfer-amount').valueAsNumber, card: bank};
   const signature = JSON.stringify([owner, fields]);
   if (draft?.signature !== signature || draft.file !== selection.file)
     draft = {signature, file: selection.file, id: requestId()};

@@ -116,3 +116,73 @@ class TransferTests(unittest.TestCase):
         credit = dict(id=str(uuid.uuid4()), login='sponsor', amount=3000)
         for _ in range(2):
             self.assertEqual(self.wallet.credit(auth, credit)['balance'], 10500)
+
+    def test_registration_password_length(self):
+        from accounts import password_bytes
+        with self.assertRaises(AccountError):
+            password_bytes('abc12', new=True)
+        self.assertEqual(password_bytes('abc123', new=True), b'abc123')
+        self.assertEqual(password_bytes('123456', new=True), b'123456')
+        self.assertEqual(password_bytes('existing-password-123', new=True), b'existing-password-123')
+
+    def test_no_bank_reference(self):
+        self.body.pop('reference')
+        record = self.submit()
+        self.assertTrue(record['automatic'])
+        self.assertEqual(record, self.submit())
+        with self.assertRaises(AccountError):
+            self.submit(dict(self.body, id=str(uuid.uuid4())))
+        self.decide()
+        with self.assertRaises(AccountError):
+            self.submit(dict(self.body, id=str(uuid.uuid4())), login='other')
+        self.assertEqual(self.wallet.header(self.user)['balance'], 25000)
+
+    def test_referral_metrics_and_payout(self):
+        sponsor = Identity('sponsor', 'test')
+        self.body.pop('reference')
+        self.submit()
+        self.decide()
+        self.body['id'] = str(uuid.uuid4())
+        self.submit(receipt='local-testtwo')
+        self.decide()
+        result = self.wallet.details(sponsor, referral=True)
+        self.assertEqual((result['payers'], result['count'], result['earned']), (1, 2, 15000))
+        self.assertNotIn('customer', str(result))
+        req = dict(id=str(uuid.uuid4()), units=5000, card=self.params['card'])
+        service = Stars(self.wallet)
+        service.request_payout('sponsor', req)
+        with self.assertRaises(AccountError):
+            service.request_payout('sponsor', dict(req, id=str(uuid.uuid4())))
+        pending = self.wallet.details(sponsor, referral=True)
+        self.assertEqual((pending['available'], pending['pending']), (10000, 5000))
+        self.assertNotIn(req['card'], str(pending))
+        service.decide(dict(id=req['id'], decision='paid'))
+        paid = self.wallet.details(sponsor, referral=True)
+        self.assertEqual((paid['available'], paid['pending'], paid['paid']), (10000, 0, 5000))
+
+    def test_telegram_refunds_dont_inflate_summary(self):
+        service = Stars(self.wallet)
+        account = Identity('tg:77', 'test')
+        service.credit('tg:88', account.login, 'sample', 'fixture', 50)
+        service.credit('tg:88', account.login, 'sample', 'fixture', 50)
+        self.assertEqual(self.wallet.details(account, referral=True)['earned'], 1500)
+        service.refund('sample')
+        summary = self.wallet.details(account, referral=True)
+        self.assertEqual((summary['available'], summary['earned'], summary['payers']), (0, 0, 0))
+        self.assertEqual(summary['history'][0]['status'], 'cancelled')
+
+    def test_rate_change_after_confirmation(self):
+        service = Stars(self.wallet)
+        account = Identity('tg:77', 'test')
+        service.credit('tg:88', account.login, 'sample', 'fixture', 50)
+        self.wallet.set_settings(dict(self.params, starPayoutRate=0))
+        req = dict(id=str(uuid.uuid4()), units=150, card=self.params['card'], rate=100)
+        with self.assertRaises(AccountError):
+            service.request_payout(account.login, req)
+        self.wallet.set_settings(dict(self.params, starPayoutRate=200))
+        with self.assertRaises(AccountError):
+            service.request_payout(account.login, req)
+        service.request_payout(account.login, dict(req, rate=200))
+        self.wallet.set_settings(dict(self.params, starPayoutRate=300))
+        summary = self.wallet.details(account, referral=True)
+        self.assertEqual((summary['pending'], summary['rate']), (300, 300))

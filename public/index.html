@@ -13,8 +13,9 @@
   <link rel="stylesheet" href="/account.css?v=1">
   <link rel="stylesheet" href="/app-refresh.css?v=methods4">
   <link rel="stylesheet" href="/access.css?v=5">
+  <link rel="stylesheet" href="/referrals.css?v=ref6">
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="/practice.js?v=access5" type="module"></script>
+  <script src="/practice.js?v=ref6" type="module"></script>
 </head>
 <body>
 <div id="snowfall" class="snowfall" aria-hidden="true" hidden></div>
@@ -28,7 +29,7 @@
         <img src="/icons/wallet.png?v=freeget" alt="" width="36" height="36">
         <span class="wallet-button-text"><span>Balans</span><strong id="balance-value">0 so‘m</strong></span>
       </button>
-      <a id="nav-referral" href="#referral" class="header-control" hidden>Referral</a>
+      <a id="nav-referral" href="#referral" class="header-control" hidden>Referal</a>
       <a id="profile-link" class="profile-link header-control" href="#profile" aria-label="Profil">
         <span id="nav-avatar" class="avatar" aria-hidden="true"></span><span class="profile-link-text">Profil</span>
       </a>
@@ -77,7 +78,7 @@
               <svg aria-hidden="true"><use href="/icons/ui.svg#eye"></use></svg>
             </button>
           </div>
-          <small id="password-hint" class="field-hint" hidden>Kamida 15 ta belgi kiriting. Bir nechta so‘zdan foydalanishingiz mumkin.</small>
+          <small id="password-hint" class="field-hint" hidden>Kamida 6 ta belgi kiriting. Bir nechta so‘zdan foydalanishingiz mumkin.</small>
           <p id="auth-status" class="account-status" role="status"></p>
           <button id="auth-submit" class="primary auth-submit" type="submit">
             <span id="auth-action">Kirish</span><svg aria-hidden="true"><use href="/icons/ui.svg#arrow-right"></use></svg>
@@ -120,8 +121,8 @@
         <label for="current-password">Joriy parol</label>
         <input id="current-password" name="current" type="password" autocomplete="current-password" maxlength="128" required>
         <label for="new-password">Yangi parol</label>
-        <input id="new-password" name="replacement" type="password" autocomplete="new-password" minlength="15" maxlength="128" required>
-        <small class="field-hint">Kamida 15 belgi.</small>
+        <input id="new-password" name="replacement" type="password" autocomplete="new-password" minlength="6" maxlength="128" required>
+        <small class="field-hint">Kamida 6 belgi.</small>
         <label for="confirm-password">Yangi parolni takrorlang</label>
         <input id="confirm-password" type="password" autocomplete="new-password" maxlength="128" required>
         <label class="password-option"><input id="show-profile-passwords" type="checkbox"> Parollarni ko‘rsatish</label>
@@ -129,8 +130,8 @@
         <p id="password-status" class="account-status" role="status"></p>
       </form>
       <section id="referral-profile" class="profile-card glass" hidden>
-        <h2>Referral dasturi</h2>
-        <p>Havolangiz orqali kirgan odam Stars bilan balansini to‘ldirsa, 30% bonus olasiz.</p>
+        <h2>Referal dasturi</h2>
+        <p>Taklif qilgan do‘stingizning har bir tasdiqlangan to‘lovidan 30% bonus oling.</p>
         <a class="primary" href="#referral">Havola va bonusni ko‘rish</a>
       </section>
     </div>
@@ -289,37 +290,89 @@
     </div>
     <p class="footnote">Bu mashq uchun yaratilgan Natija namunasi.</p>
   </section>
-  <section id="referral-view" class="profile-view" aria-labelledby="referral-title" hidden>
-    <div class="section-nav"><a href="#home">← Barcha bo‘limlar</a></div>
-    <header class="referral-hero glass">
-      <div><img class="feature-logo" src="/icons/referral-glass.webp" width="68" height="68" alt=""><h1 id="referral-title" tabindex="-1">Referral</h1>
-      <p>Taklif qilgan odamingizning tasdiqlangan to‘lovidan 30% bonus oling.</p></div>
-      <div class="referral-summary"><span>Yechish mumkin bo‘lgan bonus</span><strong id="referral-total">—</strong></div>
-    </header>
-    <p id="referral-load" class="account-status" role="status"></p>
-    <div class="profile-grid">
-      <section class="profile-card glass">
-        <h2>Taklif havolangiz</h2>
-        <label for="referral-url">Havolani do‘stingizga yuboring.</label>
-        <input id="referral-url" type="url" readonly>
-        <button id="copy-referral" class="primary" type="button" disabled>Havolani nusxalash</button>
-        <p id="referral-copy-status" class="account-status" role="status"></p>
-      </section>
-      <section class="profile-card glass">
-        <h2>Bonusni yechish</h2>
-        <p id="payout-unavailable" class="field-hint">Yechish shartlari yuklanmoqda…</p>
-      <form id="payout-form" class="account-form" hidden>
-        <p id="payout-rate" class="field-hint"></p>
-        <label id="payout-amount-label" for="payout-amount">Bonus summasi</label>
-        <input id="payout-amount" type="number" min="1" max="1000000" step=".01" inputmode="decimal" required>
-        <label for="payout-card">Pul tushadigan karta raqami</label>
-        <input id="payout-card" type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]{16}" maxlength="16" required>
-        <button class="secondary" type="submit">Yechish so‘rovini yuborish</button>
-      </form>
-        <p id="payout-status" class="account-status" role="status"></p>
-        <ul id="payout-history" class="activity-list"></ul>
-      </section>
+  <section id="referral-view" aria-labelledby="referral-title" hidden>
+    <div class="ref-top">
+      <a href="#home"><svg aria-hidden="true"><use href="/icons/ui.svg#arrow-left"/></svg> Bo‘limlar</a>
+      <button id="ref-refresh" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg> Yangilash</button>
     </div>
+    <p id="referral-load" class="account-status" role="status"></p>
+    <div id="ref-body" hidden>
+      <header class="ref-banner">
+        <div>
+          <h1 id="referral-title" tabindex="-1">Referal dasturi</h1>
+          <p id="ref-description"></p>
+        </div>
+        <div class="ref-orbit" aria-hidden="true"><span class="fg-icon fg-people"></span><strong>30%</strong><b>✦</b></div>
+        <div class="ref-funds">
+          <div><span>Mavjud bonus</span><strong id="referral-total"></strong></div>
+          <button type="button" id="ref-withdraw">Kartaga yechish <svg aria-hidden="true"><use href="/icons/ui.svg#arrow-up-right"/></svg></button>
+        </div>
+      </header>
+      <dl class="ref-stats">
+        <div><dt>To‘lov qilgan do‘stlar</dt><dd id="ref-payers"></dd></div>
+        <div><dt>Bonusli to‘lovlar</dt><dd id="ref-count"></dd></div>
+        <div><dt>Jami bonus</dt><dd id="ref-earned"></dd></div>
+        <div><dt>Kartaga tushgan</dt><dd id="ref-paid"></dd></div>
+      </dl>
+      <div class="ref-layout">
+        <section class="ref-card ref-invite">
+          <h2>Do‘stni taklif qilish</h2>
+          <p id="ref-instruction"></p>
+          <div class="ref-url">
+            <input id="referral-url" aria-label="Shaxsiy taklif havolasi" type="url" readonly>
+            <button id="copy-referral" type="button" aria-label="Havolani nusxalash" title="Nusxalash"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></svg></button>
+          </div>
+          <div class="ref-buttons">
+            <button id="ref-share" type="button" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8 11 7-4m-7 6 7 4"/></svg>Ulashish</button>
+            <button id="ref-show-qr" type="button" class="secondary"><svg aria-hidden="true"><use href="/icons/ui.svg#scan-line"/></svg>QR-kod</button>
+          </div>
+          <p id="referral-copy-status" role="status"></p>
+        </section>
+        <section class="ref-card ref-calc">
+          <h2>Bonus kalkulyatori</h2>
+          <label for="ref-example" id="ref-example-label">Do‘stingiz to‘laydigan summa</label>
+          <input id="ref-example" type="number" inputmode="numeric" min="1" step="1">
+          <div class="ref-estimate"><span>Sizga 30% bonus</span><output id="ref-estimate" for="ref-example"></output></div>
+        </section>
+      </div>
+      <section class="ref-card ref-log">
+        <div><h2>Amallar tarixi</h2>
+          <select id="ref-filter" aria-label="Tarixni saralash">
+            <option value="all">Barchasi</option><option value="reward">Bonuslar</option>
+            <option value="payout">Pul yechish</option><option value="pending">Tekshiruvda</option>
+          </select>
+        </div>
+        <p id="ref-pending" hidden></p>
+        <ul id="ref-log"></ul><p id="ref-empty"></p>
+        <button id="ref-more" type="button" class="secondary" hidden>Yana ko‘rsatish</button>
+      </section>
+      <details class="ref-card ref-help">
+        <summary>Bonus qanday hisoblanadi?</summary>
+        <p id="ref-terms"></p>
+        <p>Bonusni saytda ishlatish yoki kartaga yechish mumkin. Yechish so‘rovini admin tekshiradi. Rad etilgan summa bonus balansiga qaytadi.</p>
+      </details>
+    </div>
+    <dialog id="ref-qr" aria-labelledby="qr-heading" class="ref-modal">
+      <div class="ref-modal-title"><h2 id="qr-heading">Taklif QR-kodi</h2><button type="button" data-dismiss aria-label="Yopish">×</button></div>
+      <img id="ref-qr-image" width="264" height="264" alt="Taklif havolangizning QR-kodi">
+      <p id="ref-qr-note" role="status"></p>
+      <a class="primary" id="ref-download" href="/api/account?op=referral-qr" download="freeget-taklif.png"><svg aria-hidden="true"><use href="/icons/ui.svg#download"/></svg>QR-kodni saqlash</a>
+    </dialog>
+    <dialog class="ref-modal" id="ref-payout" aria-labelledby="ref-payout-title">
+      <div class="ref-modal-title"><h2 id="ref-payout-title">Bonusni yechish</h2><button type="button" data-dismiss aria-label="Yopish">×</button></div>
+      <p id="ref-balance"></p>
+      <p id="payout-unavailable"></p>
+      <form id="payout-form" class="account-form" hidden>
+        <p id="payout-rate"></p>
+        <div class="ref-amount"><label id="payout-amount-label" for="payout-amount">Summa</label><button id="ref-max" type="button">Hammasi</button></div>
+        <input id="payout-amount" type="number" min="1" step="1" inputmode="decimal" required>
+        <label for="payout-card">Kartangiz raqami</label>
+        <input id="payout-card" type="text" inputmode="numeric" autocomplete="off" placeholder="0000 0000 0000 0000" maxlength="19" required>
+        <p id="ref-net"></p>
+        <button id="payout-send" class="primary" type="submit">So‘rov yuborish</button>
+      </form>
+      <p id="payout-status" role="status"></p>
+    </dialog>
   </section>
   <section id="topup-view" class="topup-view" aria-labelledby="topup-title" hidden>
     <div class="section-nav"><a id="method-back" href="#home">← Bosh sahifa</a></div>
@@ -350,8 +403,6 @@
           <label for="transfer-amount">O‘tkazilgan summa, so‘m</label>
           <input id="transfer-amount" type="number" inputmode="numeric" placeholder="Masalan, 25000" min="1" max="1000000000" step="1" required>
           <div class="quick-sums"><button type="button" data-sum="10000">10 000</button><button type="button" data-sum="25000">25 000</button><button type="button" data-sum="50000">50 000</button><button type="button" data-sum="100000">100 000</button></div>
-          <label for="transfer-ref">Chekdagi tranzaksiya raqami</label>
-          <input id="transfer-ref" placeholder="ID yoki RRN" autocomplete="off" minlength="4" maxlength="72" required>
           <label for="transfer-image">Chek rasmi</label>
           <input id="transfer-image" type="file" accept="image/jpeg,image/png,image/webp" required>
           <small>JPG, PNG yoki WebP · 12 MB gacha. PIN, CVV va SMS kodlarini yubormang.</small>
@@ -376,7 +427,7 @@
       </form>
       <p id="telegram-wallet-status" class="account-status" role="status"></p>
       <button id="star-check-status" class="secondary compact" type="button" hidden>To‘lov holatini tekshirish</button>
-      <a class="secondary" href="#referral" id="wallet-referral">Referral bonusini ko‘rish</a>
+      <a class="secondary" href="#referral" id="wallet-referral">Referal bonusini ko‘rish</a>
     </section>
     <p id="wallet-load" class="account-status" role="status"></p>
 <button id="payment-retry" type="button" class="secondary" hidden>Qayta urinish</button></div>
@@ -386,7 +437,7 @@
 <nav id="mobile-nav" class="mobile-nav" aria-label="Bo‘limlar menyusi" hidden>
   <a href="#home"><span class="fg-icon fg-book" aria-hidden="true"></span> Bo‘limlar</a>
   <a id="mobile-wallet" href="#topup"><span class="fg-icon fg-wallet" aria-hidden="true"></span> To‘ldirish</a>
-  <a id="mobile-referral" href="#referral" hidden><span class="fg-icon fg-people" aria-hidden="true"></span> Referral</a>
+  <a id="mobile-referral" href="#referral" hidden><span class="fg-icon fg-people" aria-hidden="true"></span> Referal</a>
   <a href="#profile"><span class="fg-icon fg-user" aria-hidden="true"></span><span id="mobile-avatar" hidden aria-hidden="true"></span> Profil</a>
 </nav>
 <button id="snow-toggle" class="snow-toggle" type="button" aria-pressed="true" aria-label="Qor animatsiyasi" hidden>❄</button>

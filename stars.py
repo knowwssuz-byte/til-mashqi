@@ -85,9 +85,8 @@ class Stars:
         units = body.get('units')
         card = body.get('card')
         telegram = login.startswith("tg:")
-        rate = payout_rate() if telegram else 100
-        if not rate:
-            raise AccountError(409, 'Yechish kursi hali sozlanmagan.')
+        if body.get('login', login) != login:
+            raise AccountError(409, 'Hisob o‘zgardi. Ma’lumotlarni yangilang.')
         if type(units) is not int or not 1 <= units <= 100_000_000 or (telegram and units < 100):
             raise AccountError(400, 'Kamida 1 ⭐ kiriting.' if telegram else 'Kamida 1 so‘m kiriting.')
         if not isinstance(card, str) or not re.fullmatch(r'[0-9]{16}', card):
@@ -100,9 +99,17 @@ class Stars:
                 if (previous['login'], previous['amount'], previous['card']) != (login, units, card):
                     raise AccountError(409, 'So‘rov ma’lumotlari o‘zgargan.')
                 return False, previous['status']
+            rate = payout_rate(state['settings']) if telegram else 100
+            if not rate:
+                raise AccountError(409, 'Yechish kursi hali sozlanmagan.')
+            if telegram and body.get('rate') != rate:
+                raise AccountError(409, 'Kurs o‘zgardi. Yangi summani tekshiring.')
             wallet = state['wallets'].setdefault(login, empty_wallet())
             if min(wallet.get('bonus', 0), wallet['balance'] + wallet.get('bonus', 0)) < units:
-                raise AccountError(402, 'Yechish uchun referral bonusi yetarli emas.')
+                raise AccountError(402, 'Yechish uchun referal bonusi yetarli emas.')
+            if any(item['login'] == login and item['status'] == 'pending'
+                   and item['amount'] == units and item['card'] == card for item in requests.values()):
+                raise AccountError(409, 'Shu kartaga ayni summa uchun so‘rov tekshiruvda.')
             wallet['bonus'] -= units
             requests[request_id] = {'login': login, 'amount': units, 'payout': units * rate // 100,
                                     'card': card, 'status': 'pending', 'at': now()}

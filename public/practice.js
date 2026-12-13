@@ -1,5 +1,5 @@
-import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=access5';
-import { levelFor, requestId, responseError } from './account-client.js?v=access5';
+import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=ref6';
+import { levelFor, requestId, responseError } from './account-client.js?v=ref6';
 
 const form = document.getElementById('practice');
 const calculate = document.getElementById('calculate');

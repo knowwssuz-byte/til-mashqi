@@ -52,13 +52,19 @@ class handler(PdfHandler):
             identity = auth.current(self)
             return self.respond(200, {'account': wallets.header(identity) if identity else None})
         identity = auth.require(self, admin=op in ('settings', 'topups', 'payouts', 'topup-receipt'))
-        if op == 'wallet':
-            details = wallets.details(identity)
-            if details['telegram']:
-                details['referralLink'] = referral_link(identity.login)
-            elif not identity.admin:
-                from cert_config import SITE
-                details['referralLink'] = SITE + '/?' + urlencode({'ref': identity.login})
+        if op in ('wallet', 'referral', 'referral-qr'):
+            if identity.admin and op != 'wallet':
+                raise AccountError(403, 'Referal bo‘limi foydalanuvchilar uchun.')
+            link = (referral_link(identity.login) if identity.login.startswith('tg:') else
+                    'https://sertifikatchi.vercel.app/?' + urlencode({'ref': identity.login}))
+            if op == 'referral-qr':
+                if not link:
+                    raise AccountError(409, 'Havola mavjud emas.')
+                from referrals import qr_png
+                return self.send_content(200, 'image/png', qr_png(link))
+            details = wallets.details(identity, referral=op == 'referral')
+            if not identity.admin:
+                details['referralLink'] = link
             return self.respond(200, details)
         if op == 'topup-receipt':
             query = parse_qs(urlsplit(self.path).query)

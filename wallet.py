@@ -83,7 +83,9 @@ def with_exam_prices(settings):
             'starDisplayRate': settings.get('starDisplayRate', 0)}
 
 
-def payout_rate():
+def payout_rate(settings=None):
+    if settings and 'starPayoutRate' in settings:
+        return settings['starPayoutRate']
     value = os.environ.get('TELEGRAM_PAYOUT_UZS_PER_STAR', '')
     return int(value) if re.fullmatch(r'[0-9]{1,7}', value) else 0
 
@@ -164,7 +166,7 @@ class Wallets:
             'bonus': max(0, wallet.get('bonus', 0)),
         }
 
-    def details(self, identity):
+    def details(self, identity, *, referral=False):
         state = self.read()
         wallet = wallet_for(state, identity.login)
         price, ielts_price = exam_prices(state['settings'], identity.login)
@@ -172,6 +174,9 @@ class Wallets:
         show_card = not telegram and card_ready(state['settings'])
         withdrawals = [request for request in state.get('withdrawals', {}).values()
                        if request['login'] == identity.login]
+        if referral:
+            from referrals import summary
+            return summary(state, wallet, identity.login, withdrawals, payout_rate(state['settings']) if telegram else 1)
         orders = [{
             'kind': 'pdf', 'id': request_id, 'amount': -order['price'], 'at': order['at'],
         } for request_id, order in wallet['orders'].items()]
@@ -188,7 +193,7 @@ class Wallets:
             'lastTopup': max(topups, key=lambda x: x['at'], default=None),
             'balance': wallet['balance'] + wallet.get('bonus', 0),
             'bonus': max(0, wallet.get('bonus', 0)),
-            'payoutRate': payout_rate() if telegram else 1,
+            'payoutRate': payout_rate(state['settings']) if telegram else 1,
             'starDisplayRate': state['settings'].get('starDisplayRate', 0) if telegram else 0,
             'withdrawals': [{key: request[key] for key in ('amount', 'status', 'at')}
                             for request in sorted(withdrawals, key=lambda item: item['at'], reverse=True)[:20]],
@@ -203,6 +208,7 @@ class Wallets:
         settings = with_exam_prices(raw)
         cefr, ielts = telegram_prices(settings)
         return {**settings, 'revision': revision(raw), 'cardEnabled': card_ready(raw),
+                'starPayoutRate': payout_rate(raw),
                 'telegramCefrStars': settings.get('telegramCefrStars'),
                 'telegramIeltsStars': settings.get('telegramIeltsStars'),
                 'effectiveCefrStars': cefr, 'effectiveIeltsStars': ielts,
@@ -229,6 +235,11 @@ class Wallets:
                 settings['cardEnabled'] = bool(card) and state['settings']['cardEnabled']
             display_rate = payload.get('starDisplayRate', state['settings'].get('starDisplayRate', 0))
             next_settings = {**state['settings'], **settings, 'starDisplayRate': amount(display_rate, allow_zero=True)}
+            if 'starPayoutRate' in payload:
+                rate = payload['starPayoutRate']
+                if type(rate) is not int or not 0 <= rate <= 9999999:
+                    raise AccountError(400, 'Bonus yechish kursini 0–9 999 999 so‘m oralig‘ida kiriting.')
+                next_settings['starPayoutRate'] = rate
             for key in ('telegramCefrStars', 'telegramIeltsStars'):
                 if key in payload:
                     price_stars = payload[key]
@@ -262,9 +273,6 @@ class Wallets:
             raise AccountError(409, 'Hisob o‘zgardi. Sahifani yangilang.')
         validate_id(payload.get('id'))
         amount(payload.get('amount'))
-        reference = clean_text(payload.get('reference'), 72)
-        if len(transfer_ref(reference)) < 4 or not any(c.isalnum() for c in reference):
-            raise AccountError(400, 'Chekdagi tranzaksiya raqamini kiriting.')
         if not card_ready(settings) or settings['card'] != payload.get('card'):
             raise AccountError(409, 'Karta sozlamalari o‘zgardi. Sahifani yangilang yoki adminga yozing.', 'card-changed')
 
@@ -273,9 +281,13 @@ class Wallets:
             raise AccountError(400, 'Chek rasmini yuklang.')
         request_id = validate_id(payload.get('id'))
         units = amount(payload.get('amount'))
-        reference = clean_text(payload.get('reference'), 72)
-        if len(reference) < 4:
-            raise AccountError(400, 'Chekdagi tranzaksiya raqamini kiriting.')
+        # Retain references from old clients. New receipts have an internal number only.
+        reference = clean_text(payload.get('reference') or '', 72)
+        if reference and (len(transfer_ref(reference)) < 4 or not any(c.isalnum() for c in reference)):
+            raise AccountError(400, 'So‘rov ma’lumotlarini tekshiring.')
+        automatic = not reference
+        if automatic:
+            reference = 'FG-' + request_id.replace('-', '').upper()
         stamp = now()
 
         def submit(state):
@@ -292,10 +304,10 @@ class Wallets:
                 same_transfer = (item['cardTail'] == card[-4:] and
                                  transfer_ref(item['reference']) == transfer_ref(reference))
                 if same_transfer or receipt_hash(item.get('receipt')) == receipt_hash(receipt):
-                    raise AccountError(409, 'Ushbu tranzaksiya yoki chek avval yuborilgan.')
+                    raise AccountError(409, 'Ushbu chek avval yuborilgan.')
             record = {
                 'id': request_id, 'login': login, 'amount': units,
-                'reference': reference, 'cardTail': card[-4:], 'status': 'pending', 'at': stamp,
+                'reference': reference, 'automatic': automatic, 'cardTail': card[-4:], 'status': 'pending', 'at': stamp,
                 'receipt': receipt, 'referrer': referrer,
             }
             state['topups'][request_id] = record

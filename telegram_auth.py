@@ -70,7 +70,7 @@ def verify_invite(user_id, invite):
 
 
 def referral_link(login):
-    bot = os.environ.get('TELEGRAM_BOT_USERNAME', '')
+    bot = (os.environ.get('TELEGRAM_BOT_USERNAME') or 'srtificatchi_bot').strip().lstrip('@')
     if not re.fullmatch(r'[a-zA-Z0-9_]{5,32}', bot):
         return ''
     return f'https://t.me/{bot}?start=ref_{login.split(":")[1]}'

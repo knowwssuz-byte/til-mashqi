@@ -1,5 +1,6 @@
-import {clearTransfer, openTransfer} from './transfers.js?v=access5';
-import {balanceApi, el, levelFor, money, note, priceLabel, requestId, responseError, shortDate, whileBusy} from './account-client.js?v=access5';
+import {referralPage} from './referrals.js?v=ref6';
+import {clearTransfer, openTransfer} from './transfers.js?v=ref6';
+import {balanceApi, el, levelFor, money, note, priceLabel, responseError, shortDate, whileBusy} from './account-client.js?v=ref6';
 
 const views = {home: el('catalog'), cefr: el('cefr-view'), profile: el('profile-view'), referral: el('referral-view'), topup: el('topup-view')};
 const titles = {home: 'catalog-title', cefr: 'cefr-title', profile: 'profile-title', referral: 'referral-title', topup: 'topup-title'};
@@ -7,7 +8,8 @@ const telegramApp = window.Telegram?.WebApp;
 const inTelegram = Boolean(telegramApp?.initData);
 const params = new URLSearchParams(location.search);
 const invite = params.get('invite');
-const webReferral = params.get('ref');
+const inviteName = params.get('ref')?.trim().toLowerCase();
+const webReferral = /^[a-z0-9_]{3,32}$/.test(inviteName || '') ? inviteName : '';
 const dialog = el('wallet-dialog');
 const authForm = el('auth-form');
 const password = el('login-password');
@@ -17,6 +19,7 @@ let account;
 let initialized = false;
 let registering = false;
 let wallet;
+const referrals = referralPage(() => account, updateBalance, sessionEnded);
 
 
 
@@ -46,7 +49,8 @@ function route(focus = false) {
     else link.removeAttribute('aria-current');
   }
   renderPrice();
-  if (segment === 'referral') loadReferral();
+  if (segment === 'referral') referrals.load();
+  else referrals.leave();
   for (const [key, view] of Object.entries(views)) {
     view.hidden = !initialized || segment !== key || (!account && key !== 'topup');
   }
@@ -74,6 +78,7 @@ function renderPrice() {
 function setAccount(next) {
   if (account?.login !== next?.login) {
     clearTransfer();
+    referrals.reset();
     wallet = null;
     el('activity-list').replaceChildren();
     el('wallet-activity').hidden = true;
@@ -189,14 +194,14 @@ function authMode(register) {
   registering = register;
   reveal(false);
   password.value = '';
-  el('entry-hint').textContent = register ? 'Login tanlang va yangi parol yarating.' :
+  el('entry-hint').textContent = register ? (webReferral ? 'Taklif havolasi orqali yangi hisob yarating.' : 'Login tanlang va yangi parol yarating.') :
     (location.hash === '#card-login' ? 'Karta orqali to‘ldirish uchun hisobga kiring.' : 'Login va parolingizni kiriting.');
   el('auth-title').textContent = registering ? 'Hisob yaratish' : 'Hisobga kirish';
   el('auth-action').textContent = registering ? 'Hisob yaratish' : 'Kirish';
   el('auth-question').textContent = registering ? 'Hisobingiz bormi?' : 'Hisobingiz yo‘qmi?';
   el('auth-toggle').textContent = registering ? 'Kirish' : 'Hisob yaratish';
   el('password-hint').hidden = !registering;
-  password.minLength = registering ? 15 : 1;
+  password.minLength = registering ? 6 : 1;
   password.maxLength = registering ? 128 : 160;
   password.autocomplete = registering ? 'new-password' : 'current-password';
   note(el('auth-status'), '');
@@ -211,10 +216,10 @@ authForm.addEventListener('submit', event => {
   event.preventDefault();
   const login = el('login-name');
   login.value = login.value.trim();
-  if (!login.validity.valid || !password.value || (registering && password.value.length < 15)) {
+  if (!login.validity.valid || !password.value || (registering && Array.from(password.value).length < 6)) {
     const wrongLogin = !login.validity.valid;
     note(el('auth-status'), wrongLogin ? 'Login uchun 3–32 ta lotin harfi, raqam yoki pastki chiziq kiriting.' :
-      (registering ? 'Kamida 15 belgili parol tanlang.' : 'Parolni kiriting.'), true);
+      (registering ? 'Kamida 6 belgili parol tanlang.' : 'Parolni kiriting.'), true);
     (wrongLogin ? login : password).focus();
     return;
   }
@@ -229,6 +234,11 @@ authForm.addEventListener('submit', event => {
       reveal(false);
       authMode(false);
       setAccount(result.account);
+      if (webReferral) {
+        const clean = new URL(location.href);
+        clean.searchParams.delete('ref');
+        history.replaceState(null, '', clean);
+      }
       if (location.hash === '#card-login') {
         location.replace('#topup-card');
       } else if (location.hash === '#topup-login') {
@@ -290,7 +300,7 @@ function showActivity(entries) {
     const type = document.createElement('b');
     const date = document.createElement('span');
     const amount = document.createElement('strong');
-    type.textContent = {pdf: 'Namuna PDF', credit: 'Balans to‘ldirildi', topup: 'Karta o‘tkazmasi', 'star-topup': 'Stars to‘lovi', referral: 'Referral bonusi'}[entry.kind];
+    type.textContent = {pdf: 'Namuna PDF', credit: 'Balans to‘ldirildi', topup: 'Karta o‘tkazmasi', 'star-topup': 'Stars to‘lovi', referral: 'Referal bonusi'}[entry.kind];
     date.textContent = shortDate(entry.at) + (entry.status ? ' · ' + statusFor[entry.status] : '');
     amount.textContent = entry.kind === 'pdf' && entry.amount === 0 ? 'Bepul' : walletAmount(entry.amount);
     detail.append(type, date);
@@ -447,50 +457,6 @@ for (const button of document.querySelectorAll('[data-stars]')) {
 }
 el('star-amount').addEventListener('input', updateStarEstimate);
 
-function showReferral(data) {
-  el('referral-url').value = data.referralLink;
-  el('copy-referral').disabled = !data.referralLink;
-  el('referral-total').textContent = walletAmount(data.bonus);
-  el('payout-form').hidden = !data.payoutRate;
-  el('payout-unavailable').hidden = Boolean(data.payoutRate);
-  el('payout-unavailable').textContent = 'Bonus yechish kursi hali sozlanmagan.';
-  el('payout-rate').hidden = !data.telegram;
-  el('payout-rate').textContent = 'Yechish kursi · 1 ⭐ = ' + money(data.payoutRate);
-  el('payout-amount-label').textContent = data.telegram ? 'Bonus summasi, ⭐' : 'Bonus summasi, so‘m';
-  el('payout-amount').step = data.telegram ? '.01' : '1';
-  el('payout-history').replaceChildren(...data.withdrawals.map(request => {
-    const row = document.createElement('li');
-    const state = {pending: 'Tekshiruvda', paid: 'To‘landi', rejected: 'Rad etildi'}[request.status];
-    row.textContent = shortDate(request.at) + ' · ' + (data.telegram ? starsAmount(request.amount) : money(request.amount)) + ' · ' + state;
-    return row;
-  }));
-}
-
-async function loadReferral() {
-  const status = el('referral-load');
-  const login = account.login;
-  note(status, 'Bonus va havola yuklanmoqda…');
-  try {
-    await loadWallet();
-    if (account?.login !== login) return;
-    showReferral(wallet);
-    note(status, '');
-  } catch (error) {
-    if (account?.login === login) note(status, error.message, true);
-  }
-}
-
-el('copy-referral').addEventListener('click', async () => {
-  const input = el('referral-url');
-  try {
-    await navigator.clipboard.writeText(input.value);
-    note(el('referral-copy-status'), 'Taklif havolasi nusxalandi.');
-  } catch {
-    input.select();
-    note(el('referral-copy-status'), 'Tanlangan havolani nusxalang.');
-  }
-});
-
 function readPendingInvoice() {
   try { return JSON.parse(sessionStorage.getItem('freeget-stars-' + account.login)); }
   catch { return null; }
@@ -559,25 +525,6 @@ el('star-form').addEventListener('submit', event => {
   });
 });
 
-let payoutDraft;
-el('payout-form').addEventListener('submit', event => {
-  event.preventDefault();
-  const status = el('payout-status');
-  const units = Math.round(el('payout-amount').valueAsNumber * (account.telegram ? 100 : 1));
-  const card = el('payout-card').value;
-  const signature = JSON.stringify([units, card]);
-  if (payoutDraft?.signature !== signature) payoutDraft = {signature, id: requestId()};
-  whileBusy(event.submitter, async () => {
-    try {
-      await balanceApi('payout', {id: payoutDraft.id, units, card});
-      payoutDraft = undefined;
-      el('payout-form').reset();
-      note(status, 'Yechish so‘rovi yuborildi.');
-      await loadReferral();
-    } catch (error) { note(status, error.message, true); }
-  });
-});
-
 const slider = el('demo-score');
 slider.addEventListener('input', () => {
   const level = levelFor(Number(slider.value));
@@ -606,6 +553,7 @@ window.addEventListener('hashchange', () => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || !account) return;
+  if (!views.referral.hidden) return referrals.load();
   if (account.telegram) {
     refreshPrices();
   } else {
