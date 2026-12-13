@@ -1,0 +1,65 @@
+#dashboard {max-width:960px;margin:auto}
+.admin-main {padding-top:22px}
+#dashboard .page-heading {
+  color:white; padding:22px 26px;
+  background:radial-gradient(ellipse at 94% -35%,#43abac,transparent 65%),linear-gradient(116deg,#003534,#04695c);
+}
+#dashboard .page-heading h1 {font-size:1.85rem;letter-spacing:-.03em}
+.page-heading .hint {color:#dcf9ef}
+#admin-menu {display:flex;flex-wrap:wrap;gap:6px;padding:6px;margin-bottom:16px;background:#fff9;border-radius:19px;box-shadow:0 7px 24px #0f3b4210}
+#admin-menu a {display:flex;align-items:center;justify-content:center;flex:1 0 auto;gap:7px;text-decoration:none;min-height:46px;padding:7px 11px;font-size:.93rem;color:#20413f;font-weight:700;border-radius:14px}
+#admin-menu .fg-icon {width:27px;height:27px}
+#admin-menu a:hover {background:#e6f6f1}
+#admin-menu a[aria-current] {background:#005f53;color:white;box-shadow:0 5px 14px #1c675830}
+#review-count {background:#ffdf95;color:#523809;border-radius:12px;min-width:23px;text-align:center;padding:2px}
+#dashboard>.control-card,#samples .glass {background:#ffffffeb;min-width:0}
+#dashboard>.control-card,#samples {scroll-margin-top:165px}
+.control-card h2 {font-size:1.35rem;letter-spacing:-.025em}
+.control-card h3 {font-size:1.04rem}
+#settings-fields {min-width:0;margin:16px 0;padding:0;border:none}
+.pricing,.request-filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.pricing section,.bank-settings,.bank-state {background:#f3f8f8;border-radius:18px;padding:18px;border:1px solid #dfece9}
+.bank-state,.bank-settings {background:linear-gradient(120deg,#e0f7f1,#ecf3ff);border-color:#c3e7df;margin-bottom:14px}
+.bank-state {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:.9rem;margin-top:16px;padding:14px;font-weight:700}
+.bank-state a {text-underline-offset:3px}
+#bank-health[data-active=false] {color:#884400}
+.controls .hint,.control-card .hint {line-height:1.48;margin-top:8px}
+.switch {display:flex;align-items:center;gap:9px;margin:0;min-height:44px;cursor:pointer}
+#setting-card-enabled {appearance:none;position:relative;width:48px;height:28px;min-height:28px;flex:none;background:#718984;border:0;border-radius:20px;margin:0;cursor:pointer}
+#setting-card-enabled:checked {background:#00795e}
+#setting-card-enabled:before {content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:white;box-shadow:0 2px 5px #0002;transition:transform .2s}
+#setting-card-enabled:checked:before {transform:translateX(20px)}
+#setting-card-enabled:focus-visible {outline:2px solid #004d41}
+#dashboard input:not([type=checkbox]),#dashboard select {border-radius:12px;min-height:46px}
+#dashboard .secondary {min-height:42px;padding:8px 14px;font-size:.9rem}
+#dashboard .status:not(:empty) {background:#eaf6f1;border-radius:12px;padding:12px;color:#005a48;line-height:1.5}
+#dashboard .status.bad:not(:empty) {color:#9a2d40;background:#fff0f2}
+#credit-form {max-width:600px;margin:auto}
+#credit-form .primary,.admin-main #settings-save {width:100%}
+.topup-row {padding:16px 0;gap:12px}
+.topup-detail {gap:7px}
+.topup-detail a {width:fit-content;text-underline-offset:3px;font-size:.9rem;font-weight:700}
+.topup-actions {gap:8px}
+.topup-actions .secondary {color:#8e2940}
+#confirm-action {width:min(calc(100% - 28px),440px);border:0;border-radius:22px;color:var(--ink);padding:24px;box-shadow:0 24px 80px #003d3d4d}
+#confirm-action::backdrop {background:#021f2d77;backdrop-filter:blur(4px)}
+#confirm-action h2 {font-size:1.2rem}
+#confirm-info {white-space:pre-line;line-height:1.6;overflow-wrap:anywhere}
+#confirm-action .actions {justify-content:end}
+@media(max-width:730px){
+  #admin-menu {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  #admin-menu a {padding:6px 3px;font-size:.85rem;gap:4px;line-height:1.2}
+  #admin-menu a:first-child {grid-column:1/-1}
+  .pricing,.request-filters {grid-template-columns:1fr;gap:8px}
+  .bank-settings,.pricing section {padding:13px}
+  #dashboard .page-heading {padding:16px}
+  #dashboard .page-heading h1 {font-size:1.45rem}
+  .header-inner .brand {min-width:0}
+  .site-header .header-inner {gap:4px}
+  .header-inner .header-control {padding-inline:8px;font-size:.78rem}
+  .topup-actions {width:100%}
+  .topup-actions button {flex:1}
+  .control-card h2 {font-size:1.1rem}
+  .transfer-status {flex-basis:100%;text-align:center}
+  #dashboard>.control-card,#samples {scroll-margin-top:264px}
+}

@@ -1,4 +1,4 @@
-import {balanceApi, el, money, note, requestId, responseError, shortDate, whileBusy} from './account-client.js?v=1';
+import {balanceApi, el, money, note, requestId, responseError, shortDate, whileBusy} from './account-client.js?v=access5';
 
 const statusLabels = {pending: 'Tekshiruvda', approved: 'Tasdiqlangan', rejected: 'Rad etilgan'};
 let sample;
@@ -6,6 +6,39 @@ let candidate;
 let uploadBusy = false;
 let creditDraft;
 let requests = [];
+let visibleLimit = 30;
+let topupSequence = 0;
+let payoutSequence = 0;
+let loadedSettings;
+const menu = [...el('admin-menu').querySelectorAll('a')];
+
+function showTab() {
+  const current = menu.find(link => link.hash === location.hash) || menu[0];
+  for (const link of menu) {
+    el(link.hash.slice(1)).hidden = link !== current;
+    if (link === current) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+}
+showTab();
+window.addEventListener('hashchange', () => {
+  showTab();
+  if (location.hash === '#payments') loadTopups();
+  if (location.hash === '#payouts') loadPayouts();
+});
+
+function confirmAction(title, message, label) {
+  const dialog = el('confirm-action');
+  if (dialog.open) return Promise.resolve(false);
+  el('confirm-title').textContent = title;
+  el('confirm-info').textContent = message;
+  el('approve-action').textContent = label;
+  dialog.returnValue = 'no';
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'yes'), {once:true});
+    dialog.showModal();
+  });
+}
 
 function handleError(target, error) {
   if (error.status === 401 || error.status === 403) {
@@ -34,40 +67,83 @@ function showStarSettings(settings) {
     'Botda CEFR ' + price(settings.effectiveCefrStars) + ' · IELTS ' + price(settings.effectiveIeltsStars) + '. ' + status;
 }
 
-async function loadSettings() {
-  try {
-    const settings = await balanceApi('settings');
-    showStarSettings(settings);
-    el('setting-price').value = settings.price;
-    el('setting-ielts-price').value = settings.ieltsPrice ?? settings.price;
-    el('setting-star-display').value = settings.starDisplayRate ?? 0;
-    el('setting-stars-cefr').value = settings.telegramCefrStars ?? '';
-    el('setting-stars-ielts').value = settings.telegramIeltsStars ?? '';
-    el('setting-stars-support').value = settings.telegramPaymentSupport ?? '';
-    el('setting-card').value = settings.card;
-    el('setting-recipient').value = settings.recipient;
-    el('settings-form').querySelector('button').disabled = false;
-  } catch (error) { handleError(el('settings-status'), error); }
+function updateSwitch() {
+  const active = el('setting-card-enabled').checked;
+  el('card-enabled-label').textContent = active ? 'To‘lov yoqilgan' : 'To‘lov o‘chiq';
+  el('setting-card').required = el('setting-recipient').required = active;
 }
 
+function showSettings(settings) {
+  loadedSettings = settings;
+  showStarSettings(settings);
+  const values = {
+    'setting-price': settings.price, 'setting-ielts-price': settings.ieltsPrice ?? settings.price,
+    'setting-star-display': settings.starDisplayRate ?? 0,
+    'setting-stars-cefr': settings.telegramCefrStars, 'setting-stars-ielts': settings.telegramIeltsStars,
+    'setting-stars-support': settings.telegramPaymentSupport, 'setting-recipient': settings.recipient,
+    'setting-card': settings.card?.match(/.{1,4}/g)?.join(' ')
+  };
+  for (const [id, value] of Object.entries(values)) el(id).value = value ?? '';
+  el('setting-card-enabled').checked = settings.cardEnabled;
+  updateSwitch();
+  el('settings-fields').disabled = el('settings-save').disabled = false;
+  el('bank-health').dataset.active = String(settings.cardEnabled);
+  el('bank-health').textContent = settings.cardEnabled ?
+    'Karta faol · •••• ' + settings.card.slice(-4) : 'Karta orqali to‘ldirish o‘chiq';
+}
+
+async function loadSettings() {
+  const retry = el('reload-settings');
+  if (retry.disabled) return;
+  retry.disabled = el('settings-save').disabled = el('settings-fields').disabled = true;
+  note(el('settings-status'), 'Sozlamalar yuklanmoqda…');
+  try {
+    showSettings(await balanceApi('settings'));
+    note(el('settings-status'), '');
+  } catch (error) {
+    el('bank-health').textContent = 'Karta holatini yuklab bo‘lmadi.';
+    handleError(el('settings-status'), error);
+  } finally { retry.disabled = false; }
+}
+el('reload-settings').onclick = loadSettings;
+el('setting-card-enabled').onchange = updateSwitch;
+el('setting-card').onblur = event => {
+  const digits = event.target.value.replace(/[ -]/g, '');
+  if (/^[0-9]{16}$/.test(digits)) event.target.value = digits.match(/.{4}/g).join(' ');
+};
 el('settings-form').addEventListener('submit', event => {
   event.preventDefault();
-  whileBusy(event.submitter, async () => {
+  if (!loadedSettings || el('settings-fields').disabled) return;
+  whileBusy(el('settings-save'), async () => {
+    const payload = {
+      revision: loadedSettings.revision,
+      price: el('setting-price').valueAsNumber,
+      ieltsPrice: el('setting-ielts-price').valueAsNumber,
+      starDisplayRate: el('setting-star-display').valueAsNumber,
+      telegramPaymentSupport: el('setting-stars-support').value.trim(),
+      cardEnabled: el('setting-card-enabled').checked,
+      card: el('setting-card').value.replace(/[ -]/g, ''),
+      recipient: el('setting-recipient').value.trim()
+    };
+    for (const [key, id] of [['telegramCefrStars','setting-stars-cefr'],['telegramIeltsStars','setting-stars-ielts']]) {
+      if (el(id).value !== '' || loadedSettings[key] != null) {
+        payload[key] = el(id).value === '' ? null : el(id).valueAsNumber;
+      }
+    }
+    if (payload.cardEnabled && (payload.card !== loadedSettings.card ||
+        payload.recipient !== loadedSettings.recipient || !loadedSettings.cardEnabled)) {
+      if (!/^[0-9]{16}$/.test(payload.card) || payload.recipient.length < 2)
+        return note(el('settings-status'), '16 ta raqam va karta egasini kiriting.', true);
+      if (!await confirmAction('Karta ma’lumotlarini tekshiring', payload.card.match(/.{4}/g).join(' ') +
+        '\n' + payload.recipient + '\nUshbu rekvizitlar saytda ko‘rinadi.', 'Saqlash')) return;
+    }
+    el('reload-settings').disabled = el('settings-fields').disabled = true;
     note(el('settings-status'), 'Saqlanmoqda…');
     try {
-      await balanceApi('settings', {
-        price: el('setting-price').valueAsNumber,
-        ieltsPrice: el('setting-ielts-price').valueAsNumber,
-        starDisplayRate: el('setting-star-display').valueAsNumber,
-        telegramCefrStars: el('setting-stars-cefr').value === '' ? null : el('setting-stars-cefr').valueAsNumber,
-        telegramIeltsStars: el('setting-stars-ielts').value === '' ? null : el('setting-stars-ielts').valueAsNumber,
-        telegramPaymentSupport: el('setting-stars-support').value.trim(),
-        card: el('setting-card').value,
-        recipient: el('setting-recipient').value,
-      });
-      await loadSettings();
+      showSettings(await balanceApi('settings', payload));
       note(el('settings-status'), 'Narx va to‘lov sozlamalari saqlandi.');
     } catch (error) { handleError(el('settings-status'), error); }
+    finally { el('reload-settings').disabled = el('settings-fields').disabled = false; }
   });
 });
 
@@ -81,7 +157,9 @@ el('credit-form').addEventListener('submit', event => {
   };
   const signature = JSON.stringify(fields);
   if (creditDraft?.signature !== signature) creditDraft = {signature, id: requestId()};
-  whileBusy(event.submitter, async () => {
+  whileBusy(event.submitter || form.querySelector('button'), async () => {
+    if (!await confirmAction('Balansga pul qo‘shilsinmi?', '@' + fields.login + ' · ' + money(fields.amount) +
+      '\nKarta cheki uchun «Cheklar» bo‘limidan foydalaning.', 'Pul qo‘shish')) return;
     note(el('credit-status'), 'Balans yangilanmoqda…');
     try {
       const result = await balanceApi('credit', {...fields, id: creditDraft.id});
@@ -99,7 +177,12 @@ function decisionButton(request, decision, label, style) {
   button.textContent = label;
   button.setAttribute('aria-label', label + ' · ' + request.login + ' · ' + money(request.amount));
   button.addEventListener('click', () => whileBusy(button, async () => {
+    const approve = decision === 'approved';
+    if (!await confirmAction(approve ? 'To‘lovni tasdiqlaysizmi?' : 'So‘rov rad etilsinmi?',
+      '@' + request.login + ' · ' + money(request.amount) + '\nTranzaksiya ' + request.reference +
+      ' · •••• ' + request.cardTail + (approve ? '\nTushumni bank ilovasida tekshiring. Tasdiqlangach, balans yangilanadi.' : ''), label)) return;
     const actions = button.parentElement;
+    if (!actions) return;
     for (const item of actions.querySelectorAll('button')) item.disabled = true;
     note(el('topups-status'), 'So‘rov yangilanmoqda…');
     try {
@@ -142,27 +225,33 @@ function makeRow(request) {
   }
   actions.append(status);
   if (request.status === 'pending') {
-    actions.append(decisionButton(request, 'approved', 'Tasdiqlash', 'primary'),
-      decisionButton(request, 'rejected', 'Rad etish', 'secondary'));
+    if (request.receipt) actions.append(decisionButton(request, 'approved', 'Tasdiqlash', 'primary'));
+    actions.append(decisionButton(request, 'rejected', 'Rad etish', 'secondary'));
   }
   row.append(detail, actions);
   return row;
 }
 
 function renderTopups() {
-  const query = el('topup-search').value.trim().toLowerCase();
+  const query = el('topup-search').value.trim().replace(/^@/, '').toLowerCase();
   const status = el('topup-filter').value;
   const visible = requests.filter(request => (!status || request.status === status)
     && (!query || [request.login, request.reference].some(value => value.toLowerCase().includes(query))));
-  el('topup-requests').replaceChildren(...visible.map(makeRow));
+  el('topup-requests').replaceChildren(...visible.slice(0, visibleLimit).map(makeRow));
+  el('more-payments').hidden = visible.length <= visibleLimit;
   el('topup-no-match').hidden = visible.length > 0 || requests.length === 0;
 }
+el('more-payments').onclick = () => { visibleLimit += 30; renderTopups(); };
 el('topup-search').addEventListener('input', renderTopups);
 el('topup-filter').addEventListener('change', renderTopups);
 
 async function loadTopups(message) {
   try {
+    const sequence = ++topupSequence;
     const result = await balanceApi('topups');
+    if (sequence !== topupSequence) return;
+    el('review-count').hidden = !result.pending;
+    el('review-count').textContent = result.pending;
     el('topups-count').textContent = result.pending + ' ta tekshiruvda';
     requests = result.requests;
     renderTopups();
@@ -177,7 +266,7 @@ el('refresh-topups').addEventListener('click', event => whileBusy(event.currentT
 
 async function sampleApi(op, options = {}, params = {}) {
   const response = await fetch('/api/manage?' + new URLSearchParams({op, ...params}), {
-    ...options, cache: 'no-store', signal: AbortSignal.timeout(30000),
+    ...options, cache: 'no-store', signal: AbortSignal.timeout(95000),
     headers: {...options.headers, ...(options.method === 'POST' && {'X-Admin-Request': '1'})},
   });
   if (!response.ok) throw await responseError(response);
@@ -211,6 +300,7 @@ async function upload(op) {
   const mode = el('sample-mode').value;
   if (!file || file.size > 4000000) return note(el('sample-status'), '4 MB gacha PDF tanlang.', true);
   if (op === 'publish' && (candidate?.file !== file || candidate.mode !== mode)) return;
+  if (op === 'publish' && !await confirmAction('Namunani almashtirasizmi?', file.name, 'E’lon qilish')) return;
   uploadBusy = true;
   el('sample').disabled = el('sample-mode').disabled = el('preview').disabled = el('publish').disabled = true;
   note(el('sample-status'), op === 'preview' ? 'PDF ochilmoqda…' : 'Namuna saqlanmoqda…');
@@ -230,7 +320,10 @@ async function upload(op) {
       resetCandidate();
       note(el('sample-status'), 'Yangi namuna e’lon qilindi.');
     }
-  } catch (error) { handleError(el('sample-status'), error); }
+  } catch (error) {
+    if (error.status === 409) { resetCandidate(); await loadSample(); }
+    handleError(el('sample-status'), error);
+  }
   finally {
     uploadBusy = false;
     el('sample').disabled = el('sample-mode').disabled = el('preview').disabled = false;
@@ -246,7 +339,9 @@ Promise.allSettled([loadSettings(), loadTopups(), loadSample()]);
 async function loadPayouts() {
   const status = el('payouts-status');
   try {
+    const sequence = ++payoutSequence;
     const {requests} = await balanceApi('payouts');
+    if (sequence !== payoutSequence) return;
     el('payout-requests').replaceChildren(...requests.map(request => {
       const row = document.createElement('li');
       row.className = 'topup-row';
@@ -255,7 +350,7 @@ async function loadPayouts() {
       const card = document.createElement('small');
       const source = request.login.startsWith('tg:') ? ' · ' + request.amount / 100 + ' ⭐' : '';
       heading.textContent = request.login + source + ' · ' + money(request.payout);
-      card.textContent = request.card.match(/.{4}/g).join(' ');
+      card.textContent = (request.card?.match(/.{1,4}/g)?.join(' ') || 'Karta topilmadi') + ' · ' + shortDate(request.at);
       detail.className = 'topup-detail';
       detail.append(heading, card);
       const actions = document.createElement('div');
@@ -266,11 +361,14 @@ async function loadPayouts() {
         button.type = 'button';
         button.textContent = label;
         button.addEventListener('click', () => whileBusy(button, async () => {
-          if (decision === 'paid' && !window.confirm('Kartaga pul o‘tkazilganini tasdiqlaysizmi?')) return;
+          if (!await confirmAction(decision === 'paid' ? 'Kartaga pul o‘tkazildimi?' : 'Bonus foydalanuvchiga qaytarilsinmi?',
+            heading.textContent + '\n' + card.textContent, label)) return;
+          for (const item of actions.children) item.disabled = true;
           try {
             await balanceApi('payout-decision', {id: request.id, decision});
             await loadPayouts();
           } catch (error) { handleError(status, error); }
+          finally { for (const item of actions.children) item.disabled = false; }
         }));
         actions.append(button);
       }

@@ -32,7 +32,9 @@ export async function balanceApi(op, payload) {
     options.headers = {'Content-Type': 'application/json', 'X-Freeget-Request': '1'};
     options.body = JSON.stringify(payload);
   }
-  const response = await fetch('/api/account?op=' + encodeURIComponent(op), options);
+  let response;
+  try { response = await fetch('/api/account?op=' + encodeURIComponent(op), options); }
+  catch { throw new Error('Aloqa uzildi. Internetni tekshirib, qayta urinib ko‘ring.'); }
   if (!response.ok) throw await responseError(response);
   return response.json();
 }

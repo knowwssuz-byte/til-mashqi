@@ -1,4 +1,5 @@
-import {balanceApi, el, levelFor, money, note, priceLabel, requestId, responseError, shortDate, whileBusy} from './account-client.js?v=1';
+import {clearTransfer, openTransfer} from './transfers.js?v=access5';
+import {balanceApi, el, levelFor, money, note, priceLabel, requestId, responseError, shortDate, whileBusy} from './account-client.js?v=access5';
 
 const views = {home: el('catalog'), cefr: el('cefr-view'), profile: el('profile-view'), referral: el('referral-view'), topup: el('topup-view')};
 const titles = {home: 'catalog-title', cefr: 'cefr-title', profile: 'profile-title', referral: 'referral-title', topup: 'topup-title'};
@@ -25,12 +26,18 @@ function route(focus = false) {
   const requested = params.get('view') === 'topup' && (!hash || hash.startsWith('tgWebApp'))
     ? 'topup' : hash;
   el('legacy-auth').hidden = inTelegram;
+  el('card-link').hidden = Boolean(inTelegram || account?.telegram);
+  if (inTelegram && initialized && !account) {
+    el('boot-text').textContent = 'Seans tugadi. Telegram orqali qayta kiring.';
+    el('boot-retry').hidden = false;
+
+  }
   el('telegram-launch').hidden = inTelegram;
   const method = requested.startsWith('topup-') && Object.hasOwn(methods, requested.slice(6)) ? requested.slice(6) : '';
   const target = method ? 'topup' : requested === 'ielts' ? 'cefr' : requested === 'referral' && (!account || account.role === 'admin') ? 'home' : requested;
   const segment = Object.hasOwn(views, target) ? target : 'home';
-  el('app-boot').hidden = initialized;
-  el('auth-view').hidden = !initialized || Boolean(account) || segment === 'topup';
+  el('app-boot').hidden = initialized && !(inTelegram && !account);
+  el('auth-view').hidden = inTelegram || !initialized || Boolean(account) || segment === 'topup';
   el('site-nav').hidden = !account;
   el('mobile-nav').hidden = !initialized || (!account && segment !== 'topup');
   el('mobile-referral').hidden = account?.role === 'admin';
@@ -48,6 +55,9 @@ function route(focus = false) {
     el('payment-panel').hidden = true;
 
   }
+  if (segment !== 'topup' && !account && !registering) {
+    el('entry-hint').textContent = hash === 'card-login' ? 'Karta orqali to‘ldirish uchun hisobga kiring.' : 'Login va parolingizni kiriting.';
+  }
   if (focus && initialized) {
     el(method ? 'method-title' : account || segment === 'topup' ? titles[segment] : 'auth-title').focus({preventScroll: true});
     window.scrollTo(0, 0);
@@ -62,6 +72,12 @@ function renderPrice() {
 }
 
 function setAccount(next) {
+  if (account?.login !== next?.login) {
+    clearTransfer();
+    wallet = null;
+    el('activity-list').replaceChildren();
+    el('wallet-activity').hidden = true;
+  }
   account = next;
   if (!account) return;
   const initial = account.login[0].toUpperCase();
@@ -150,7 +166,6 @@ async function initialize() {
     } else {
       await syncAccount();
       if (webReferral && !account) {
-        el('legacy-auth').open = true;
         authMode(true);
       }
     }
@@ -172,6 +187,10 @@ function reveal(show) {
 el('reveal-password').addEventListener('click', () => reveal(password.type === 'password'));
 function authMode(register) {
   registering = register;
+  reveal(false);
+  password.value = '';
+  el('entry-hint').textContent = register ? 'Login tanlang va yangi parol yarating.' :
+    (location.hash === '#card-login' ? 'Karta orqali to‘ldirish uchun hisobga kiring.' : 'Login va parolingizni kiriting.');
   el('auth-title').textContent = registering ? 'Hisob yaratish' : 'Hisobga kirish';
   el('auth-action').textContent = registering ? 'Hisob yaratish' : 'Kirish';
   el('auth-question').textContent = registering ? 'Hisobingiz bormi?' : 'Hisobingiz yo‘qmi?';
@@ -190,7 +209,16 @@ el('auth-toggle').addEventListener('click', () => {
 
 authForm.addEventListener('submit', event => {
   event.preventDefault();
-  whileBusy(event.submitter, async () => {
+  const login = el('login-name');
+  login.value = login.value.trim();
+  if (!login.validity.valid || !password.value || (registering && password.value.length < 15)) {
+    const wrongLogin = !login.validity.valid;
+    note(el('auth-status'), wrongLogin ? 'Login uchun 3–32 ta lotin harfi, raqam yoki pastki chiziq kiriting.' :
+      (registering ? 'Kamida 15 belgili parol tanlang.' : 'Parolni kiriting.'), true);
+    (wrongLogin ? login : password).focus();
+    return;
+  }
+  whileBusy(el('auth-submit'), async () => {
     note(el('auth-status'), registering ? 'Hisob yaratilmoqda…' : 'Kirish tekshirilmoqda…');
     const fields = Object.fromEntries(new FormData(authForm));
     if (registering && webReferral) fields.referral = webReferral;
@@ -201,7 +229,9 @@ authForm.addEventListener('submit', event => {
       reveal(false);
       authMode(false);
       setAccount(result.account);
-      if (location.hash === '#topup-login') {
+      if (location.hash === '#card-login') {
+        location.replace('#topup-card');
+      } else if (location.hash === '#topup-login') {
         location.replace('#topup');
       } else {
         route(true);
@@ -285,8 +315,14 @@ async function loadWallet() {
   const login = account?.login;
   const data = await balanceApi('wallet');
   if (account?.login !== login) return;
+  if (data.login && data.login !== login) {
+    sessionEnded();
+    location.reload();
+    return;
+  }
   showWallet(data);
   note(el('wallet-load'), '');
+  return data;
 }
 
 export async function openWallet() {
@@ -305,7 +341,7 @@ export async function openWallet() {
 
 const methods = {
   stars: ['Telegram Stars', 'Telegram’da summani tanlang va Stars bilan to‘lang.'],
-  card: ['Bank kartasi', 'Karta orqali to‘ldirish ta’mirda. Hozircha pul o‘tkazmang.'],
+  card: ['Bank kartasi', 'Rekvizitlar yuklanmoqda…'],
   admin: ['Admin bilan', 'Balans yoki to‘lov bo‘yicha savolingizni adminga yozing.'],
   ton: ['TON', 'TON orqali to‘lov hali ochilmagan. Hozircha hamyonga pul yubormang.'],
 };
@@ -322,12 +358,26 @@ async function renderMethods(method) {
   el('payment-panel').hidden = true;
   const action = el('method-action');
   action.hidden = true;
-  if (!method) return;
+  for (const id of ['transfer','transfer-status','transfer-tracker']) el(id).hidden = true;
+  if (!method) {
+    if (!inTelegram && !account?.telegram) {
+      const hint = el('card-link').querySelector('small');
+      try {
+        const {cardReady} = await balanceApi('payment-support');
+        hint.textContent = cardReady ? 'O‘tkazma va chek' : 'Hozircha yopiq';
+      } catch { hint.textContent = 'O‘tkazma va chek'; }
+    }
+    return;
+  }
   el('method-title').textContent = methods[method][0];
   el('method-icon').className = 'fg-icon fg-' + method;
   detail.className = 'glass theme-' + method;
   const message = el('method-message');
   message.textContent = methods[method][1];
+  if (method === 'card') {
+    el('transfer-status').hidden = false;
+    return openTransfer(account, loadWallet, sessionEnded);
+  }
   if (method === 'admin') {
     try {
       const {contact} = await balanceApi('payment-support');
@@ -559,7 +609,8 @@ document.addEventListener('visibilitychange', () => {
   if (account.telegram) {
     refreshPrices();
   } else {
-    const refresh = dialog.open ? loadWallet() : syncAccount();
+    const refresh = location.hash === '#topup-card' ? renderMethods('card') :
+      dialog.open ? loadWallet() : syncAccount();
     refresh.catch(error => { if (error.status === 401) sessionEnded(); });
   }
 });

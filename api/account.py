@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from accounts import AccountError, Accounts, normalize_login, password_bytes, same_origin, session_header
 from certificate_http import PdfHandler
 from cloud_store import Conflict, PrivateStore, StorageError
-from wallet import Wallets, validate_id, payment_support
+from wallet import Wallets, validate_id, payment_support, card_ready
 from stars import Stars, invoice_request, invoice_status
 from receipts import save_receipt
 from telegram_auth import ensure_payment_webhook, bot_api, referral_link, telegram_user, verify_invite
@@ -46,7 +46,8 @@ class handler(PdfHandler):
 
     def handle_get(self, op, auth, wallets):
         if op == 'payment-support':
-            return self.respond(200, {'contact': payment_support(wallets.read()['settings'])})
+            settings = wallets.read()['settings']
+            return self.respond(200, {'contact': payment_support(settings), 'cardReady': card_ready(settings)})
         if op == 'me':
             identity = auth.current(self)
             return self.respond(200, {'account': wallets.header(identity) if identity else None})
@@ -114,11 +115,16 @@ class handler(PdfHandler):
             invoice = bot_api('createInvoiceLink', invoice_fields)
             return self.respond(200, {'invoice': invoice, 'reference': reference})
         if op == 'topup':
-            raise AccountError(503, 'Karta orqali to‘ldirish ta’mirda.')
+            wallets.check_transfer(identity.login, body, wallets.read()['settings'])
+            auth._limit('card', identity.login, 10)
+            receipt = save_receipt(wallets.store, identity.login, validate_id(body.get('id')), body.get('receipt'))
+            record = wallets.request_topup(identity.login, body, receipt, auth.referrer(identity.login))
+            return self.respond(201, {'id': record['id'], 'status': record['status']})
         if op == 'settings':
             return self.respond(200, wallets.set_settings(body))
         if op == 'topup-decision':
-            return self.respond(200, wallets.decide_topup(body))
+            record = wallets.decide_topup(body)
+            return self.respond(200, {'id': record['id'], 'status': record['status']})
         if op == 'credit':
             return self.respond(200, wallets.credit(auth, body))
         raise AccountError(404, 'Amal topilmadi.')
