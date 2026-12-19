@@ -1,0 +1,28 @@
+@font-face{font-family:Manrope;src:url(/crystal/manrope.woff) format('woff');font-weight:200 800;font-display:swap}
+:root,body{--ink:#f4f7ff;--muted:#afc1db;--green:#52f5d6;--green-dark:#63ecd5;--line:#adccff2b;--page:#080d1d;--glass-fill:#182541e6;--glass-edge:#c5dbff38;color-scheme:dark;color:#f4f7ff;font-family:Manrope,system-ui,sans-serif;background:#080d1d}
+body{background:radial-gradient(ellipse 70% 80vh at 20% 0,#143367ab,transparent),radial-gradient(ellipse 60% 65vh at 95% 30%,#32176080,transparent),#080d1d}
+body .site-header{background:#0a1023ee;backdrop-filter:blur(18px);border-color:var(--line)}
+body .brand{width:auto;display:flex;align-items:center;gap:4px;text-decoration:none}
+body .brand img{height:44px;width:44px}.wordmark{font-size:27px;color:white;font-weight:800;letter-spacing:-1.4px}.wordmark span{color:#54f4e0}
+#dashboard .page-heading{background:linear-gradient(120deg,#17405b,#222f6d 65%,#422d68);border:1px solid #abcdff38}
+#admin-menu{display:grid;grid-template-columns:repeat(3,1fr);background:#0e1831a8;border:1px solid var(--line);padding:8px}
+#admin-menu a{color:#e2edff;background:#91aeed0d;font-size:14px;transition:.25s;min-height:56px}
+#admin-menu a[aria-current],#admin-menu a:hover{background:linear-gradient(130deg,#14596b,#283e71);box-shadow:inset 0 0 0 1px #7dffed66}
+#admin-menu .fg-icon{background:center/contain no-repeat;mask:none}
+#admin-menu .fg-card{background-image:url(/crystal/card.png)}#admin-menu .fg-people{background-image:url(/crystal/people.png)}#admin-menu .fg-admin{background-image:url(/crystal/wallet.png)}
+#dashboard>.control-card,#samples .glass,#confirm-action,body .header-control{background:linear-gradient(145deg,#202d4b,#131c32);color:#f3f7ff;border:1px solid #b0cfff2b;box-shadow:inset 0 1px 0 #fff1,0 16px 42px #0002}
+#dashboard :is(h1,h2,h3,label,legend,dt,dd,strong,summary){color:var(--ink)}
+#dashboard :is(.hint,p,small),#users-list small{color:var(--muted)}
+#dashboard :is(.pricing section,.bank-settings,.bank-state,.user-totals div,#rate-form,.topup-card,.request-item,.request-row,.user-row,li){background:#111d35;border-color:var(--line);color:var(--ink)}
+#dashboard :is(input:not([type=checkbox]):not([type=radio]),select,textarea){background:#0b1429;color:white;border-color:#adcfff44;font-size:16px}
+#dashboard input::file-selector-button,body .secondary,#dashboard .secondary{background:#24385c;color:#e3efff;border-color:#76dbff33}
+body .primary,#dashboard .primary{background:linear-gradient(165deg,#6fffea,#1dd9bc);color:#062b34;box-shadow:inset 0 -2px #13a499}
+#dashboard .status:not(:empty),#dashboard [data-online=true] .user-state,#dashboard #rate-current{color:#71ffea;background:#115054}
+#dashboard .status.bad:not(:empty),#dashboard #bank-health[data-active=false],#dashboard .topup-actions .secondary{color:#ffbdc2;background:#532a41}
+#dashboard .user-avatar{background:#2b4273;color:white}
+@media(max-width:680px){#admin-menu{grid-template-columns:repeat(2,minmax(0,1fr))}#admin-menu a{font-size:12px;gap:5px;padding:6px}#admin-menu img,#admin-menu .fg-icon{width:23px;height:23px;flex:none}body .brand img{width:30px}body .wordmark{font-size:21px}body .header-inner{flex-wrap:wrap;height:auto;gap:8px;padding:10px 0}body .header-control{font-size:12px;padding:8px}#dashboard .page-heading{padding:16px}#dashboard .page-heading h1{font-size:23px}}
+#dashboard .topup-row,#dashboard .topup-detail{background:#111c32;color:#edf4ff;border-color:var(--line)}
+#dashboard .topup-row{padding:15px;border-radius:16px;margin-bottom:10px}
+#dashboard .topup-detail small,#dashboard .topup-row span{color:#afc4e3}
+#dashboard #admin-menu .fg-icon{display:inline-block;flex:none}
+#dashboard #admin-menu .fg-icon::before{display:none}

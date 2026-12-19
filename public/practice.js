@@ -1,4 +1,4 @@
-import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=sb1';
+import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=prism1';
 import { levelFor, requestId, responseError } from './account-client.js?v=live7';
 
 const form = document.getElementById('practice');
@@ -151,9 +151,11 @@ form.addEventListener('input', () => {
 });
 
 let isIelts;
+const drafts = [[],[]];
 function selectExam() {
   if (!['#ielts', '#cefr'].includes(location.hash)) return;
   const next = location.hash === '#ielts';
+  if (isIelts !== undefined) drafts[Number(isIelts)] = skills.map(key => form.elements[key].value);
   if (next === isIelts) return;
   isIelts = next;
   resetDocument();
@@ -162,7 +164,7 @@ function selectExam() {
   const title = document.getElementById('cefr-title');
   title.textContent = isIelts ? 'IELTS Academic · mashq natijasi' : 'CEFR sertifikat namunasi';
   const intro = title.closest('.intro');
-  intro.querySelector('img').src = isIelts ? '/icons/ielts.png' : '/icons/cefr.png';
+  intro.querySelector('img').src = isIelts ? '/crystal/ielts.png' : '/crystal/cefr.png';
   intro.querySelector('p').textContent = isIelts
     ? 'Overall band va taxminiy CEFR darajasi. PDFda NAMUNA belgisi bo‘ladi.'
     : 'Ma’lumotlarni kiriting. Tayyor sertifikatni shu sahifada ko‘rasiz.';
@@ -180,7 +182,8 @@ function selectExam() {
   document.getElementById('average').previousElementSibling.textContent = isIelts ? 'Overall band' : 'O‘rtacha ball';
   for (const skill of skills) {
     const input = form.elements[skill];
-    input.value = '';
+    input.value = drafts[Number(isIelts)][skills.indexOf(skill)] || '';
+    input.inputMode = isIelts ? 'decimal' : 'numeric';
     input.max = isIelts ? '9' : '75';
     input.step = isIelts ? '0.5' : '1';
     input.placeholder = isIelts ? 'Masalan, 7.5' : '0–75';
@@ -276,6 +279,7 @@ function showDocument(files, shareUrl, requestBody) {
 form.addEventListener('submit', async event => {
   event.preventDefault();
   const pricing = checkout(isIelts ? 'ielts' : 'cefr');
+  if (activeRequest) return;
   if (!pricing) return sessionEnded();
   if (pricing.expectedPrice === null) {
     statusText.textContent = 'Telegram uchun narx hali sozlanmagan.';
@@ -423,6 +427,7 @@ window.addEventListener('freeget:session-ended', () => {
   if (dialog.open) dialog.close();
   resetDocument();
   form.reset();
+  drafts[0] = drafts[1] = [];
   loadPortrait();
   person.textContent = '';
   statusText.textContent = '';
@@ -444,3 +449,146 @@ if (window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-m
     });
   });
 }
+
+// The calculator and the PDF form use the same thresholds and rounding.
+const sheet = document.getElementById('quick-sheet');
+const controls = [...sheet.querySelectorAll('input')];
+const choices = [...sheet.querySelectorAll('.exam-tabs button')];
+let bandMode = false;
+const temporary = [[], []];
+
+function scoreText(inputs, band, partial) {
+  const count = inputs.filter(input => input.value !== '').length;
+  const invalid = inputs.some(input => input.validity.badInput || (input.value !== '' && !input.validity.valid));
+  if (invalid) return band ? '0–9 oralig‘ida 0.5 qadam bilan kiriting.' : '0–75 oralig‘ida butun son kiriting.';
+  if (!count && !partial) return '';
+  if (count < 4) return count + ' / 4 ko‘nikma kiritildi';
+  const total = inputs.reduce((sum, field) => sum + field.valueAsNumber, 0);
+  const value = band ? Math.round(total / 2) / 2 : Math.round(total / 4);
+  return band ? 'Overall ' + value.toFixed(1) + ' · taxminan ' + estimatedLevel(value)
+    : value + ' ball · taxminan ' + levelFor(value);
+}
+function quickUpdate() {
+  document.getElementById('quick-score').value = scoreText(controls,bandMode,true);
+}
+function selectMode(index) {
+  temporary[Number(bandMode)] = controls.map(input => input.value);
+  bandMode = index === 1;
+  choices.forEach((button,i) => button.setAttribute('aria-pressed',String(i===index)));
+  controls.forEach((input,i) => {
+    input.max = bandMode ? '9' : '75';
+    input.step = bandMode ? '0.5' : '1';
+    input.inputMode = bandMode ? 'decimal' : 'numeric';
+    input.placeholder = bandMode ? '0–9' : '0–75';
+    input.value = temporary[index][i] || '';
+  });
+  quickUpdate();
+}
+choices.forEach((button,i)=>button.addEventListener('click',()=>selectMode(i)));
+sheet.addEventListener('input',quickUpdate);
+document.querySelector('[data-quick]').addEventListener('click',()=>{
+  if (['#cefr','#ielts'].includes(location.hash)) selectMode(Number(isIelts));
+  quickUpdate();
+  sheet.showModal();
+});
+sheet.querySelector('.dialog-close').onclick=()=>sheet.close();
+sheet.addEventListener('click',e=>{
+  const rect=sheet.getBoundingClientRect();
+  if(e.target===sheet && (e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)) sheet.close();
+});
+document.getElementById('quick-reset').onclick=()=>{
+  controls.forEach(input=>input.value='');
+  quickUpdate();
+  controls[0].focus();
+};
+function updateLive() {
+  const live = document.getElementById('live-score');
+  live.value = scoreText(skills.map(key=>form.elements[key]),isIelts,false);
+  live.hidden = !live.value;
+  for(const link of document.querySelectorAll('.exam-tabs a')){
+    if (link.hash===location.hash) link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  }
+}
+form.addEventListener('input',updateLive);
+window.addEventListener('hashchange',()=>{updateLive();window.scrollTo(0,0)});
+window.addEventListener('freeget:session-ended',()=>{
+  controls.forEach(input=>input.value='');
+  temporary[0]=temporary[1]=[];
+  sheet.close();
+  updateLive();
+});
+updateLive();
+
+// Project a pair of tilted particle orbits. Stop the frame loop off screen.
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+function createOrbit(host) {
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden','true');
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  host.prepend(canvas);
+  let width, height, frame, visible = false, last = 0;
+  const draw = now => {
+    if (!visible || motion.matches || document.hidden) return;
+    frame = requestAnimationFrame(draw);
+    if (now - last < 33 || !width) return;
+    last = now;
+    const t = now / 1000;
+    context.clearRect(0,0,width,height);
+    for (let j = 0; j < 2; j++) {
+      const r = width * (.40 + j*.047);
+      const tilt = -.38 + j*.09;
+      context.save();
+      context.translate(width/2,height/2);
+      context.rotate(tilt);
+      context.beginPath();
+      context.ellipse(0,0,r,height*(.264+j*.065),0,0,2*Math.PI);
+      context.strokeStyle = j ? '#8b89ff42' : '#73d7ff52';
+      context.lineWidth = .8;
+      context.stroke();
+      for (let i=0;i<9;i++) {
+        const a = i * 2*Math.PI/9 + (j ? -.108 : .16)*t;
+        const depth = Math.sin(a);
+        const size = (.65+.25*depth+.16*Math.sin(t*2+i))*(i%3 ? 2.2 : 5.2);
+        const x = r*Math.cos(a), y = height*(.264+j*.065)*depth;
+        context.fillStyle = j ? '#b9b1ff' : '#8dfffb';
+        context.beginPath();
+        for (let n=0; n<8; n++) {
+          const radius = n%2 ? size*.3 : size;
+          context.lineTo(x+radius*Math.cos(n*Math.PI/4),y+radius*Math.sin(n*Math.PI/4));
+        }
+        context.fill();
+      }
+      context.restore();
+    }
+  };
+  function run() {
+    cancelAnimationFrame(frame);
+    if (motion.matches) context.clearRect(0,0,width,height);
+    else if (visible && !document.hidden) frame=requestAnimationFrame(draw);
+  }
+  new ResizeObserver(()=>{
+    width=canvas.clientWidth; height=canvas.clientHeight;
+    const scale=Math.min(devicePixelRatio,2);
+    canvas.width=width*scale;canvas.height=height*scale;
+    context.setTransform(scale,0,0,scale,0,0);
+  }).observe(host);
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;run()}).observe(host);
+  document.addEventListener('visibilitychange',run);
+  motion.addEventListener('change',run);
+  host.parentElement.addEventListener('pointermove',event=>{
+    if(motion.matches||event.pointerType==='touch')return;
+    const box=host.parentElement.getBoundingClientRect();
+    const x=(event.clientX-box.left)/box.width-.5;
+    const y=(event.clientY-box.top)/box.height-.5;
+    host.style.setProperty('--yaw',x*16+'deg');
+    host.style.setProperty('--pitch',-y*13+'deg');
+    host.style.setProperty('--offset',x*16+'px');
+  });
+  host.parentElement.addEventListener('pointerleave',()=>{
+    for(const key of ['--yaw','--pitch','--offset']) host.style.removeProperty(key);
+  });
+}
+if('ResizeObserver' in window && 'IntersectionObserver' in window)
+  document.querySelectorAll('.hero-art,.orbit').forEach(createOrbit);

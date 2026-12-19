@@ -44,9 +44,9 @@ function route(focus = false) {
   el('auth-view').hidden = inTelegram || !initialized || Boolean(account) || segment === 'topup';
   el('site-nav').hidden = !account;
   el('mobile-nav').hidden = !initialized || (!account && segment !== 'topup');
-  el('mobile-referral').hidden = account?.role === 'admin';
+  el('mobile-referral').hidden = !account || account.role === 'admin';
   for (const link of el('mobile-nav').querySelectorAll('a')) {
-    if (link.hash === '#' + segment) link.setAttribute('aria-current', 'page');
+    if (link.hash === '#' + segment || (segment === 'cefr' && link.hash === '#home')) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
   renderPrice();
@@ -61,7 +61,7 @@ function route(focus = false) {
 
   }
   if (segment !== 'topup' && !account && !registering) {
-    el('entry-hint').textContent = hash === 'card-login' ? 'Karta orqali to‘ldirish uchun hisobga kiring.' : 'Login va parolingizni kiriting.';
+    el('entry-hint').textContent = hash === 'card-login' ? 'Karta orqali to‘ldirish uchun hisobga kiring.' : 'Davom etish uchun ma’lumotlaringizni kiriting.';
   }
   if (focus && initialized) {
     el(method ? 'method-title' : account || segment === 'topup' ? titles[segment] : 'auth-title').focus({preventScroll: true});
@@ -201,10 +201,12 @@ function reveal(show) {
 el('reveal-password').addEventListener('click', () => reveal(password.type === 'password'));
 function authMode(register) {
   registering = register;
+  const panel = el('auth-title').parentElement;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) panel.animate([{transform:'perspective(750px) rotateY(-6deg)',opacity:0.68},{transform:'none',opacity:1}],{duration:330,easing:'ease-out'});
   reveal(false);
   password.value = '';
   el('entry-hint').textContent = register ? (webReferral ? 'Taklif havolasi orqali yangi hisob yarating.' : 'Login tanlang va yangi parol yarating.') :
-    (location.hash === '#card-login' ? 'Karta orqali to‘ldirish uchun hisobga kiring.' : 'Login va parolingizni kiriting.');
+    (location.hash === '#card-login' ? 'Karta orqali to‘ldirish uchun hisobga kiring.' : 'Davom etish uchun ma’lumotlaringizni kiriting.');
   el('auth-title').textContent = registering ? 'Hisob yaratish' : 'Hisobga kirish';
   el('auth-action').textContent = registering ? 'Hisob yaratish' : 'Kirish';
   el('auth-question').textContent = registering ? 'Hisobingiz bormi?' : 'Hisobingiz yo‘qmi?';
@@ -237,6 +239,7 @@ authForm.addEventListener('submit', event => {
     const fields = Object.fromEntries(new FormData(authForm));
     if (registering && webReferral) fields.referral = webReferral;
     el('auth-toggle').disabled = true;
+    login.readOnly = password.readOnly = true;
     try {
       const result = await balanceApi(registering ? 'register' : 'login', fields);
       authForm.reset();
@@ -259,13 +262,14 @@ authForm.addEventListener('submit', event => {
       note(el('auth-status'), error.message, true);
     } finally {
       el('auth-toggle').disabled = false;
+      login.readOnly = password.readOnly = false;
     }
   });
 });
 
 el('sign-out').addEventListener('click', event => whileBusy(event.currentTarget, async () => {
   try {
-    await trackAccount(null);
+    void trackAccount(null);
     await balanceApi('logout', {});
     location.replace('/');
   } catch (error) { trackAccount(account); note(el('profile-status'), error.message, true); }
@@ -282,6 +286,11 @@ el('password-form').addEventListener('submit', event => {
   event.preventDefault();
   const form = event.currentTarget;
   whileBusy(event.submitter, async () => {
+    if (el('current-password').value === el('new-password').value) {
+      note(el('password-status'), 'Yangi parol joriy paroldan farq qilishi kerak.', true);
+      el('new-password').focus();
+      return;
+    }
     if (el('new-password').value !== el('confirm-password').value) {
       note(el('password-status'), 'Yangi parollar mos kelmadi.', true);
       el('confirm-password').focus();
@@ -331,10 +340,12 @@ function showWallet(data) {
   showActivity(data.activity);
 }
 
+let walletSequence = 0;
 async function loadWallet() {
+  const version = ++walletSequence;
   const login = account?.login;
   const data = await balanceApi('wallet');
-  if (account?.login !== login) return;
+  if (account?.login !== login || version !== walletSequence) return;
   if (data.login && data.login !== login) {
     sessionEnded();
     location.reload();
@@ -385,7 +396,7 @@ async function renderMethods(method) {
       try {
         const {cardReady} = await balanceApi('payment-support');
         hint.textContent = cardReady ? 'O‘tkazma va chek' : 'Hozircha yopiq';
-      } catch { hint.textContent = 'O‘tkazma va chek'; }
+      } catch { hint.textContent = 'Holatni tekshirish'; }
     }
     return;
   }
@@ -576,34 +587,3 @@ if (inTelegram) window.setInterval(refreshPrices, 60000);
 el('boot-retry').addEventListener('click', initialize);
 initialize();
 
-const month = new Intl.DateTimeFormat('en', {month: 'numeric', timeZone: 'Asia/Tashkent'}).format(new Date());
-const snowToggle = el('snow-toggle');
-const snowfall = el('snowfall');
-if (month === '12' || month === '1') {
-  const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let enabled = true;
-  try { enabled = localStorage.getItem('freeget-snow') !== 'off'; } catch { /* Optional preference. */ }
-  function showSnow() {
-    snowToggle.hidden = preference.matches;
-    snowfall.hidden = !enabled || preference.matches;
-    snowToggle.setAttribute('aria-pressed', String(!snowfall.hidden));
-    if (!snowfall.hidden && !snowfall.childElementCount) {
-      for (let index = 0; index < 18; index += 1) {
-        const flake = document.createElement('i');
-        flake.style.setProperty('--left', (index * 47 % 100) + '%');
-        flake.style.setProperty('--size', (3 + index % 5) + 'px');
-        flake.style.setProperty('--duration', (9 + index % 7) + 's');
-        flake.style.setProperty('--delay', (-index * 1.7) + 's');
-        snowfall.append(flake);
-      }
-    }
-  }
-  document.body.classList.add('winter');
-  preference.addEventListener('change', showSnow);
-  snowToggle.addEventListener('click', () => {
-    enabled = !enabled;
-    try { localStorage.setItem('freeget-snow', enabled ? 'on' : 'off'); } catch { /* Optional preference. */ }
-    showSnow();
-  });
-  showSnow();
-}

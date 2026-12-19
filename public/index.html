@@ -3,77 +3,70 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ecf7f3">
+  <meta name="theme-color" content="#090e20">
   <meta name="description" content="CEFR yoki IELTS ballaringizni hisoblang, sertifikat namunasini ko‘ring va PDFni yuklab oling.">
   <title>freeget · Sertifikat namunalari</title>
-  <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
-  <link rel="alternate icon" href="/brand/favicon.ico">
-  <link rel="stylesheet" href="/freeget.css?v=1">
-  <link rel="stylesheet" href="/practice.css?v=portrait-1">
-  <link rel="stylesheet" href="/account.css?v=1">
-  <link rel="stylesheet" href="/app-refresh.css?v=methods4">
-  <link rel="stylesheet" href="/access.css?v=5">
-  <link rel="stylesheet" href="/referrals.css?v=live7">
+  <link rel="icon" href="/crystal/mark.png">
+  <link rel="preload" as="font" type="font/woff" href="/crystal/manrope.woff" crossorigin>
+  <link rel="stylesheet" href="/prism.css?v=1">
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="/practice.js?v=sb1" type="module"></script>
+  <script src="/practice.js?v=prism1" type="module"></script>
 </head>
 <body>
-<div id="snowfall" class="snowfall" aria-hidden="true" hidden></div>
+<div class="sky" aria-hidden="true"></div>
 <header class="site-header">
   <div class="shell header-inner">
     <a class="brand" href="#home" aria-label="freeget bosh sahifasi">
-      <img src="/brand/freeget.png" width="159" height="53" alt="freeget">
+      <img class="gem" width="50" height="50" alt="" src="/crystal/mark.png" loading="lazy"><span class="wordmark">free<span>get</span></span>
     </a>
+    <button class="quick" aria-label="Tez hisoblash" aria-haspopup="dialog" data-quick type="button"><img class="gem" width="24" height="24" alt="" src="/crystal/flash.png" loading="lazy"> Tez hisoblash</button>
     <nav id="site-nav" aria-label="Asosiy menyu" hidden>
       <button id="balance-open" class="wallet-button header-control" type="button" aria-haspopup="dialog">
-        <img src="/icons/wallet.png?v=freeget" alt="" width="36" height="36">
+        <img src="/crystal/wallet.png" alt="" width="36" height="36">
         <span class="wallet-button-text"><span>Balans</span><strong id="balance-value">0 so‘m</strong></span>
       </button>
-      <a id="nav-referral" href="#referral" class="header-control" hidden>Referal</a>
+      <a id="nav-referral" href="#referral" class="header-control" hidden><img class="gem" width="30" height="30" alt="" src="/crystal/gift.png" loading="lazy">Referal</a>
       <a id="profile-link" class="profile-link header-control" href="#profile" aria-label="Profil">
-        <span id="nav-avatar" class="avatar" aria-hidden="true"></span><span class="profile-link-text">Profil</span>
+        <span id="nav-avatar" class="avatar" hidden aria-hidden="true"></span><img class="gem" width="33" height="33" alt="" src="/crystal/user.png" loading="lazy"><span class="profile-link-text">Profil</span>
       </a>
       <a id="admin-link" class="admin-link header-control" href="/admin" aria-label="Admin panel" hidden>
-        <img src="/icons/admin.png" alt="" width="32" height="32"><span>Admin panel</span>
+        <img src="/crystal/crown.png" alt="" width="32" height="32"><span>Admin panel</span>
       </a>
     </nav>
   </div>
 </header>
 <main class="shell">
   <div id="app-boot" class="boot-card glass" aria-live="polite">
-    <img src="/brand/freeget.png" width="159" height="53" alt="Freeget">
+    <img class="gem" width="80" height="80" alt="" src="/crystal/mark.png" loading="lazy">
     <div id="boot-progress" class="boot-progress" aria-hidden="true"></div>
     <span id="boot-text">Yuklanmoqda…</span>
     <button id="boot-retry" class="secondary compact" type="button" hidden>Qayta urinish</button>
   </div>
   <section id="auth-view" class="auth-view glass" aria-labelledby="auth-title" hidden>
     <div class="entry-scene">
-      <img class="entry-logo" src="/brand/freeget-reverse.png" alt="freeget" width="150" height="50">
       <div class="orbit" aria-hidden="true">
-        <i></i><i></i><i></i>
-        <img src="/brand/certificate.png" alt="" width="440" height="440">
-        <span class="float-label cefr-tag">CEFR</span>
-        <span class="float-label ielts-tag">IELTS</span>
-        <b>✦</b><b>✦</b><b>✦</b>
+        <img class="diploma" src="/crystal/diploma.webp" width="760" height="760" alt="" fetchpriority="high">
+        <span class="chip c1"><img class="gem" width="32" height="32" alt="" src="/crystal/cefr.png" loading="lazy">CEFR</span>
+        <span class="chip c2"><img class="gem" width="31" height="31" alt="" src="/crystal/ielts.png" loading="lazy">IELTS</span>
       </div>
-      <div class="entry-copy"><h2>Natijangizni<br> oldindan ko‘ring.</h2>
-        <p>Ballaringizni hisoblang va sertifikat namunasini PDF shaklida yuklab oling.</p>
+      <div class="entry-copy"><h2>Ballingizni <em>bilib oling</em></h2>
+        <p>CEFR va IELTS natijangizni hisoblang va sertifikat namunasini yuklab oling.</p>
       </div>
     </div>
     <div class="entry-body">
       <h1 id="auth-title" tabindex="-1">Hisobga kirish</h1>
-      <p class="entry-hint" id="entry-hint">Login va parolingizni kiriting.</p>
+      <p class="entry-hint" id="entry-hint">Davom etish uchun ma’lumotlaringizni kiriting.</p>
       <div id="legacy-auth">
         <form id="auth-form" class="account-form" method="post" novalidate>
           <label for="login-name">Login</label>
           <div class="entry-field">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 6 0 0 1 16 0v1"/></svg>
-            <input id="login-name" name="login" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Loginni kiriting" maxlength="32" pattern="[A-Za-z0-9_]{3,32}" required>
+            <input id="login-name" enterkeyhint="next" name="login" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Loginni kiriting" maxlength="32" pattern="[A-Za-z0-9_]{3,32}" required>
           </div>
           <label for="login-password">Parol</label>
           <div class="entry-field">
             <svg aria-hidden="true"><use href="/icons/ui.svg#lock-keyhole"></use></svg>
-            <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Parolni kiriting" maxlength="160" aria-describedby="password-hint" required>
+            <input id="login-password" enterkeyhint="go" name="password" type="password" autocomplete="current-password" placeholder="Parolni kiriting" maxlength="160" aria-describedby="password-hint" required>
             <button id="reveal-password" type="button" class="reveal" aria-label="Parolni ko‘rsatish" aria-pressed="false">
               <svg aria-hidden="true"><use href="/icons/ui.svg#eye"></use></svg>
             </button>
@@ -90,8 +83,7 @@
         </div>
       </div>
       <div class="entry-divider">yoki</div>
-      <a id="telegram-launch" class="secondary" href="https://t.me/srtificatchi_bot">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><circle fill="#178aca" cx="12" cy="12" r="12"/><path fill="white" d="M5 11.4 18.2 6c1.1-.5 1.2.2 1 1.3l-2.1 10c-.2.9-.7 1-1.4.5L11 14.3c-.5-.4-.2-.9.2-1.3l5.1-4.7c.3-.3 0-.4-.3-.2l-7 4.5c-.5.3-.8.4-1.5.2L5 12.1c-.7-.2-.7-.5 0-.7"/></svg>
+      <a id="telegram-launch" class="secondary" href="https://t.me/srtificatchi_bot"><img class="gem" width="30" height="30" alt="" src="/crystal/plane.png" loading="lazy">
         Telegram’da ochish
       </a>
       <p id="telegram-status" class="account-status" role="status"></p>
@@ -101,14 +93,14 @@
   <section id="profile-view" class="profile-view" aria-labelledby="profile-title" hidden>
     <div class="section-nav"><a href="#home"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#arrow-left"></use></svg> Barcha bo‘limlar</a></div>
     <div class="profile-banner glass">
-      <img class="feature-logo profile-logo" src="/icons/profile-glass.webp" width="58" height="58" alt="">
+      <img class="feature-logo profile-logo" src="/crystal/user.png" width="58" height="58" alt="">
       <span hidden id="profile-avatar" class="avatar profile-avatar" aria-hidden="true"></span>
       <div><h1 id="profile-title" tabindex="-1">Profil</h1><p id="profile-login"></p></div>
       <button id="sign-out" class="secondary" type="button"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#log-out"></use></svg> Chiqish</button>
     </div>
     <div class="profile-grid">
       <section class="profile-card glass">
-        <h2>Hisob</h2>
+        <h2><img class="gem" width="32" height="32" alt="" src="/crystal/shield.png" loading="lazy">Hisob</h2>
         <dl class="account-details">
           <div><dt>Login</dt><dd id="profile-username"></dd></div>
           <div><dt>Balans</dt><dd data-balance>—</dd></div>
@@ -117,7 +109,7 @@
         <p id="profile-status" class="account-status" role="status"></p>
       </section>
       <form id="password-form" class="profile-card glass account-form">
-        <h2>Parolni almashtirish</h2>
+        <h2><img class="gem" width="32" height="32" alt="" src="/crystal/lock.png" loading="lazy">Parolni almashtirish</h2>
         <label for="current-password">Joriy parol</label>
         <input id="current-password" name="current" type="password" autocomplete="current-password" maxlength="128" required>
         <label for="new-password">Yangi parol</label>
@@ -130,7 +122,7 @@
         <p id="password-status" class="account-status" role="status"></p>
       </form>
       <section id="referral-profile" class="profile-card glass" hidden>
-        <h2>Referal dasturi</h2>
+        <h2><img class="gem" width="32" height="32" alt="" src="/crystal/gift.png" loading="lazy">Referal dasturi</h2>
         <p id="profile-reward-info">Takliflar va bonuslar tarixini kuzating.</p>
         <a class="primary" href="#referral">Havola va bonusni ko‘rish</a>
       </section>
@@ -138,9 +130,9 @@
   </section>
   <section id="catalog" class="catalog" aria-labelledby="catalog-title" hidden>
     <div class="hero glass">
-      <div class="hero-copy">
-        <h1 id="catalog-title" tabindex="-1">Sertifikat namunasini <span>tayyorlang.</span></h1>
-        <p>CEFR yoki IELTS ballaringizni kiriting, natijani ko‘ring va PDFni saqlang.</p>
+      <div class="hero-copy"><div class="kicker"><img class="gem" width="26" height="26" alt="" src="/crystal/trophy.png" loading="lazy"> Imtihon studiyasi</div>
+        <h1 id="catalog-title" tabindex="-1">Natijangizni <em>hisoblang</em></h1>
+        <p>Imtihonni tanlang va ballaringiz asosida PDF namuna tayyorlang.</p>
         <div class="score-demo" aria-labelledby="demo-label">
           <div class="demo-heading">
             <label id="demo-label" for="demo-score">CEFR ballini sinab ko‘ring</label>
@@ -151,38 +143,38 @@
         </div>
       </div>
       <div class="hero-art" aria-hidden="true">
-        <img src="/brand/certificate.png" alt="" width="312" height="312" fetchpriority="high">
+        <img src="/crystal/diploma.png" alt="" width="312" height="312" loading="lazy">
       </div>
     </div>
     <div class="catalog-heading">
-      <h2>Bo‘limlar</h2>
+      <h2>Imtihonni tanlang</h2>
     </div>
     <div class="catalog-grid">
       <a class="course-card glass cefr-card" href="#cefr">
         <div class="course-visual">
-          <img src="/icons/cefr.png?v=freeget" alt="" width="144" height="144">
+          <img src="/crystal/cefr.png" alt="" width="144" height="144">
         </div>
         <div class="course-copy">
           <h3>CEFR</h3>
-          <p>To‘rtta ko‘nikma, taxminiy daraja va QR kodli PDF namuna.</p>
-          <span class="card-action">Formani ochish <svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#arrow-right"></use></svg></span>
+          <p>Daraja va QR kodli PDF</p>
+          <span class="card-action">Boshlash <svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#arrow-right"></use></svg></span>
         </div>
       </a>
       <a class="course-card glass ielts-card" href="#ielts">
-        <div class="course-visual"><img src="/icons/ielts.png?v=freeget" alt="" width="144" height="144"></div>
+        <div class="course-visual"><img src="/crystal/ielts.png" alt="" width="144" height="144"></div>
         <div class="course-copy">
           <h3>IELTS Academic</h3>
-          <p>Overall band, taxminiy CEFR darajasi va PDF mashq hisoboti.</p>
-          <span class="card-action">Formani ochish →</span>
+          <p>Overall band va PDF hisobot</p>
+          <span class="card-action">Boshlash →</span>
         </div>
       </a>
       <button class="course-card glass national-card" type="button" data-coming="Milliy sertifikat" aria-haspopup="dialog">
         <span class="course-visual">
-          <img src="/icons/national.png?v=freeget" alt="" width="144" height="144">
+          <img src="/crystal/national.png" alt="" width="144" height="144">
         </span>
         <span class="course-copy">
           <span class="card-title">Milliy sertifikat</span>
-          <span class="card-description">Fanlar bo‘yicha natijalar va sertifikat namunasi.</span>
+          <span class="card-description">Fanlar bo‘yicha natija</span>
           <span class="card-action coming-action"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#clock-3"></use></svg> Tez orada</span>
         </span>
       </button>
@@ -194,12 +186,13 @@
       <a href="#home"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#arrow-left"></use></svg> Barcha bo‘limlar</a>
     </div>
     <div class="intro glass">
-      <img src="/icons/cefr.png?v=freeget" alt="" width="84" height="84">
+      <img src="/crystal/cefr.png" alt="" width="84" height="84">
       <div>
         <h1 id="cefr-title" tabindex="-1">CEFR sertifikat namunasi</h1>
         <p>Ma’lumotlarni kiriting. Tayyor sertifikatni shu sahifada ko‘rasiz.</p>
       </div>
     </div>
+    <nav class="exam-tabs" aria-label="Imtihon"><a href="#cefr">CEFR</a><a href="#ielts">IELTS Academic</a></nav>
     <div class="workspace">
       <form id="practice" class="panel glass" method="post" autocomplete="off">
         <h2 class="panel-title"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#file-check"></use></svg> Ma’lumotlaringiz</h2>
@@ -213,7 +206,7 @@
             <input id="passport" placeholder="AD 3443344" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" pattern="[A-Za-z]{2} ?[0-9]{7}" aria-describedby="passport-help">
             <small id="passport-help">Yuklanadigan PDFda raqam to‘liq chiqadi. QR havolasida seriya va oxirgi ikki raqam ko‘rinadi.</small>
           </label>
-          <label>Boshlanish sanasi<input name="issued" type="date" min="1900-01-01" max="2097-12-31" required></label>
+          <label class="date-label">Boshlanish sanasi<input name="issued" type="date" min="1900-01-01" max="2097-12-31" required></label>
           <fieldset id="ielts-details" hidden disabled>
               <div class="field-grid">
                 <label>Tug‘ilgan sana<input name="birth" type="date" required></label>
@@ -241,15 +234,16 @@
             <button id="portrait-remove" class="portrait-remove" type="button" hidden>Suratni olib tashlash</button>
           </div>
         </div>
-        <fieldset>
+        <fieldset class="score-fields">
           <legend>Ko‘nikmalar <span class="optional-label">0–75 ball</span></legend>
           <div class="field-grid">
-            <label>Listening<input name="listening" type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="0–75" required></label>
-            <label>Reading<input name="reading" type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="0–75" required></label>
-            <label>Writing<input name="writing" type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="0–75" required></label>
-            <label>Speaking<input name="speaking" type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="0–75" required></label>
+            <label><img class="gem" width="25" height="25" alt="" src="/crystal/listening.png" loading="lazy">Listening<input name="listening" type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="0–75" required></label>
+            <label><img class="gem" width="25" height="25" alt="" src="/crystal/reading.png" loading="lazy">Reading<input name="reading" type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="0–75" required></label>
+            <label><img class="gem" width="25" height="25" alt="" src="/crystal/writing.png" loading="lazy">Writing<input name="writing" type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="0–75" required></label>
+            <label><img class="gem" width="25" height="25" alt="" src="/crystal/speaking.png" loading="lazy">Speaking<input name="speaking" type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="0–75" required></label>
           </div>
         </fieldset>
+        <output id="live-score" class="live" hidden></output>
         <p class="share-note"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#scan-line"></use></svg> <span>QR havolasiga ega odam ism, ballar va yuklangan suratni ko‘ra oladi.</span></p>
         <button id="calculate" class="primary" type="submit">
           <span>Natijani hisoblash</span><span id="calculate-price" class="price-pill"></span>
@@ -270,25 +264,25 @@
         </div>
         <p id="status" class="result-status" role="status" aria-live="polite">Formani to‘ldirib, «Natijani hisoblash»ni bosing.</p>
         <div id="preview-placeholder" class="preview-placeholder" aria-hidden="true">
-          <img class="paper-placeholder" src="/icons/preview-document.png" alt="" width="130" height="130" loading="lazy">
+          <img class="paper-placeholder" src="/crystal/check.png" alt="" width="130" height="130" loading="lazy">
         </div>
         <div id="result-actions" class="result-actions" hidden>
-          <button id="download" class="download" type="button">
+          <button id="download" class="download" type="button"><img class="gem" width="32" height="32" alt="" src="/crystal/pdf.png" loading="lazy">
             <span>PDF yuklab olish <small id="download-kind">QR kodli namuna</small></span><span class="download-arrow"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#download"></use></svg></span>
           </button>
-          <button id="download-image" class="download" type="button">
+          <button id="download-image" class="download" type="button"><img class="gem" width="32" height="32" alt="" src="/crystal/photo.png" loading="lazy">
             <span>Rasm yuklab olish <small>PNG</small></span><span class="download-arrow"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#download"></use></svg></span>
           </button>
           <a id="pdf-link" class="pdf-link" target="_blank" rel="noopener" hidden><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#scan-line"></use></svg> QR havolasini ochish</a>
         </div>
         <button id="preview-open" class="preview-open" type="button" aria-label="Sertifikatni kattalashtirish" aria-haspopup="dialog" hidden>
-          <img id="certificate-preview" alt="To‘ldirilgan Natija namunasi" width="923" height="1305">
+          <img id="certificate-preview" alt="Natija namunasi" width="923" height="1305">
           <span><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#maximize-2"></use></svg> Kattalashtirish</span>
         </button>
         <a id="preview-fallback" class="pdf-link" target="_blank" rel="noopener" hidden><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#arrow-up-right"></use></svg> PDF ko‘rinishini ochish</a>
       </section>
     </div>
-    <p class="footnote">Bu mashq uchun yaratilgan Natija namunasi.</p>
+    <p class="footnote">Ushbu namuna faqat mashq uchun.</p>
   </section>
   <section id="referral-view" aria-labelledby="referral-title" hidden>
     <div class="ref-top">
@@ -302,7 +296,7 @@
           <h1 id="referral-title" tabindex="-1">Referal dasturi</h1>
           <p id="ref-description"></p>
         </div>
-        <div class="ref-orbit" aria-hidden="true"><span class="fg-icon fg-people"></span><strong id="ref-rate-tag"></strong><b>✦</b></div>
+        <div class="ref-orbit" aria-hidden="true"><img class="gem" width="115" height="115" alt="" src="/crystal/gift.png" loading="lazy"><strong id="ref-rate-tag"></strong><b>✦</b></div>
         <div class="ref-funds">
           <div><span>Mavjud bonus</span><strong id="referral-total"></strong></div>
           <button type="button" id="ref-withdraw">Kartaga yechish <svg aria-hidden="true"><use href="/icons/ui.svg#arrow-up-right"/></svg></button>
@@ -316,7 +310,7 @@
       </dl>
       <div class="ref-layout">
         <section class="ref-card ref-invite">
-          <h2>Do‘stni taklif qilish</h2>
+          <h2><img class="gem" width="32" height="32" alt="" src="/crystal/link.png" loading="lazy">Do‘stni taklif qilish</h2>
           <p id="ref-instruction"></p>
           <div class="ref-url">
             <input id="referral-url" aria-label="Shaxsiy taklif havolasi" type="url" readonly>
@@ -324,19 +318,19 @@
           </div>
           <div class="ref-buttons">
             <button id="ref-share" type="button" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8 11 7-4m-7 6 7 4"/></svg>Ulashish</button>
-            <button id="ref-show-qr" type="button" class="secondary"><svg aria-hidden="true"><use href="/icons/ui.svg#scan-line"/></svg>QR-kod</button>
+            <button id="ref-show-qr" type="button" class="secondary"><img class="gem" width="25" height="25" alt="" src="/crystal/qr.png" loading="lazy">QR kod</button>
           </div>
           <p id="referral-copy-status" role="status"></p>
         </section>
         <section class="ref-card ref-calc">
-          <h2>Bonus kalkulyatori</h2>
+          <h2><img class="gem" width="32" height="32" alt="" src="/crystal/stars.png" loading="lazy">Bonus kalkulyatori</h2>
           <label for="ref-example" id="ref-example-label">Do‘stingiz to‘laydigan summa</label>
           <input id="ref-example" type="number" inputmode="numeric" min="1" step="1">
           <div class="ref-estimate"><span id="ref-rate-label"></span><output id="ref-estimate" for="ref-example"></output></div>
         </section>
       </div>
       <section class="ref-card ref-log">
-        <div><h2>Amallar tarixi</h2>
+        <div><h2><img class="gem" width="32" height="32" alt="" src="/crystal/clock.png" loading="lazy">Amallar tarixi</h2>
           <select id="ref-filter" aria-label="Tarixni saralash">
             <option value="all">Barchasi</option><option value="reward">Bonuslar</option>
             <option value="payout">Pul yechish</option><option value="pending">Tekshiruvda</option>
@@ -393,7 +387,7 @@
       <a id="method-action" class="primary" hidden></a>
       <div id="transfer" hidden>
         <section class="bank-face">
-          <div><span>Qabul qiluvchi karta</span><img src="/brand/freeget-reverse.png" alt="freeget" width="95" height="32"></div>
+          <div><span>Qabul qiluvchi karta</span><img class="gem" width="32" height="32" alt="" src="/crystal/mark.png" loading="lazy"></div>
           <div><strong id="bank-number"></strong><button type="button" id="copy-bank" aria-label="Karta raqamini nusxalash">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></svg>
           </button></div>
@@ -440,7 +434,7 @@
   <a id="mobile-referral" href="#referral" hidden><span class="fg-icon fg-people" aria-hidden="true"></span> Referal</a>
   <a href="#profile"><span class="fg-icon fg-user" aria-hidden="true"></span><span id="mobile-avatar" hidden aria-hidden="true"></span> Profil</a>
 </nav>
-<button id="snow-toggle" class="snow-toggle" type="button" aria-pressed="true" aria-label="Qor animatsiyasi" hidden>❄</button>
+
 
 <dialog id="site-dialog" class="dialog" aria-labelledby="dialog-title" aria-describedby="dialog-text">
   <form method="dialog" class="dialog-inner">
@@ -457,10 +451,10 @@
     <form method="dialog">
       <button class="dialog-close" aria-label="Yopish" autofocus><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#x"></use></svg></button>
     </form>
-    <h2 id="wallet-title">Hisob va balans</h2>
+    <h2 id="wallet-title"><img class="gem" width="32" height="32" alt="" src="/crystal/wallet.png" loading="lazy">Hisob va balans</h2>
     <div class="wallet-hero">
-      <img class="wallet-logo" src="/brand/freeget-reverse.png" alt="freeget" width="111" height="37">
-      <img class="wallet-art" src="/icons/wallet.png?v=freeget" alt="" width="120" height="120">
+      
+      <img class="wallet-art" src="/crystal/wallet.png" alt="" width="120" height="120">
       <span>Mavjud summa</span>
       <strong id="wallet-value" data-balance>—</strong>
       <small id="wallet-equivalent" hidden></small>
@@ -472,7 +466,7 @@
     <a class="primary" id="wallet-to-topup" href="#topup">Hisobni to‘ldirish</a>
     <p id="balance-status" role="status"></p>
     <section id="wallet-activity" class="wallet-activity" aria-labelledby="activity-title" hidden>
-      <h3 id="activity-title">Oxirgi amallar</h3>
+      <h3 id="activity-title"><img class="gem" width="32" height="32" alt="" src="/crystal/timer.png" loading="lazy">Oxirgi amallar</h3>
       <p id="activity-empty" class="field-hint">Hozircha amal yo‘q.</p>
       <ul id="activity-list" class="activity-list"></ul>
     </section>
@@ -485,6 +479,15 @@
     <button class="dialog-close" aria-label="Yopish" autofocus><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#x"></use></svg></button>
   </form>
   <img id="zoom-image" alt="Kattalashtirilgan Natija namunasi">
+</dialog>
+<dialog id="quick-sheet" aria-labelledby="quick-title">
+  <button type="button" class="dialog-close" aria-label="Yopish">×</button>
+  <h2 id="quick-title"><img class="gem" width="32" height="32" alt="" src="/crystal/flash.png" loading="lazy">Tez hisoblash</h2>
+  <p>To‘rtta ballni kiriting. Hisoblash uchun profil kerak emas.</p>
+  <div class="exam-tabs"><button type="button" aria-pressed="true">CEFR</button><button type="button" aria-pressed="false">IELTS</button></div>
+  <div class="field-grid score-fields"><label><img class="gem" width="26" height="26" alt="" src="/crystal/listening.png" loading="lazy">Listening<input type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="0–75"></label><label><img class="gem" width="26" height="26" alt="" src="/crystal/reading.png" loading="lazy">Reading<input type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="0–75"></label><label><img class="gem" width="26" height="26" alt="" src="/crystal/writing.png" loading="lazy">Writing<input type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="0–75"></label><label><img class="gem" width="26" height="26" alt="" src="/crystal/speaking.png" loading="lazy">Speaking<input type="number" min="0" max="75" step="1" inputmode="numeric" placeholder="0–75"></label></div>
+  <output id="quick-score" class="live" aria-live="polite"></output>
+  <button type="button" class="secondary" id="quick-reset">Tozalash</button>
 </dialog>
 </body>
 </html>

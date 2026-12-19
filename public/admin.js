@@ -296,20 +296,24 @@ function renderTopups() {
   const query = el('topup-search').value.trim().replace(/^@/, '').toLowerCase();
   const status = el('topup-filter').value;
   const visible = requests.filter(request => (!status || request.status === status)
-    && (!query || [request.login, request.reference].some(value => value.toLowerCase().includes(query))));
+    && (!query || [request.login, request.reference].some(value => String(value ?? "").toLowerCase().includes(query))));
   el('topup-requests').replaceChildren(...visible.slice(0, visibleLimit).map(makeRow));
   el('more-payments').hidden = visible.length <= visibleLimit;
   el('topup-no-match').hidden = visible.length > 0 || requests.length === 0;
 }
 el('more-payments').onclick = () => { visibleLimit += 30; renderTopups(); };
-el('topup-search').addEventListener('input', renderTopups);
-el('topup-filter').addEventListener('change', renderTopups);
+el('topup-search').addEventListener('input', () => { visibleLimit = 30; renderTopups(); });
+el('topup-filter').addEventListener('change', () => { visibleLimit = 30; renderTopups(); });
 
 async function loadTopups(message) {
   try {
     const sequence = ++topupSequence;
     const result = await balanceApi('topups');
     if (sequence !== topupSequence) return;
+    if (!Array.isArray(result?.requests) || !Number.isInteger(result.pending)) {
+      note(el('topups-status'), 'So‘rovlar yuklanmadi. Yangilashni bosing.', true);
+      return;
+    }
     el('review-count').hidden = !result.pending;
     el('review-count').textContent = result.pending;
     el('topups-count').textContent = result.pending + ' ta tekshiruvda';
