@@ -159,7 +159,7 @@ class handler(PdfHandler):
             return self.respond(409, {'error': 'Hisob yangilanmoqda. Birozdan keyin qayta urinib ko‘ring.'})
         except SnapshotPending:
             return self.respond(503, {'code': 'migration_pending',
-                'error': 'Hisoblar va balanslar yangi bazaga ko‘chirilmoqda. Kirish va ro‘yxatdan o‘tish vaqtincha yopiq. Parolingizni o‘zgartirmang.'})
+                'error': 'Eski hisob ma’lumotlari vaqtincha yopiq. Bu login saqlangan. Boshqa login bilan yangi hisob ochishingiz mumkin.' if op in ('login', 'register') else 'Balans va to‘lovlar tiklanmoqda. Keyinroq qayta urinib ko‘ring.'})
         except StorageDenied:
             print('Freeget account: storage access denied (403)', flush=True)
             return self.respond(503, {
