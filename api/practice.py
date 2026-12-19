@@ -1,6 +1,4 @@
 """Create and publish a marked CEFR practice PDF with a QR link."""
-import base64
-import binascii
 import hashlib
 import io
 import json
@@ -8,7 +6,7 @@ import re
 import secrets
 import os
 import sys
-import unicodedata
+from reportlab.pdfgen.canvas import Canvas
 from datetime import date
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
@@ -17,42 +15,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from accounts import AccountError, Accounts, same_origin
 from cert_config import SITE, new_key, pdf_url
 from cloud_store import Conflict, PrivateStore, StorageError
-from report import page_image, prepare_photo, render
-from ielts import render_practice
+from report import page_image, add_qr, practice_level
 from samples import SampleCatalog
 from wallet import Wallets, amount, now, validate_id
 
 MAX_REQUEST_BYTES = 1_000_000
-MAX_PORTRAIT_BYTES = 700_000
 MAX_PREVIEW_RESPONSE_BYTES = 4_200_000
-
-
-def normalize_name(value, optional=False):
-    if not isinstance(value, str):
-        raise ValueError('Ism va familiyani kiriting.')
-    name = ' '.join(unicodedata.normalize('NFC', value).split())
-    if optional and not name:
-        return ''
-    if not 1 <= len(name) <= 55 or not any(c.isalpha() for c in name) or any(
-        not (c.isalpha() or unicodedata.category(c).startswith('M') or c in " .-’‘ʻʼ'") for c in name
-    ):
-        raise ValueError('Ism maydonlariga 55 tagacha harf kiriting.')
-    return name.upper()
-
-
-def passport_fields(payload):
-    raw = payload.get('passport')
-    if raw not in (None, ''):
-        if not isinstance(raw, str) or not re.fullmatch(r'[A-Za-z]{2} ?[0-9]{7}', raw):
-            raise ValueError('Pasport raqamini AD 3443344 shaklida kiriting.')
-        compact = raw.replace(' ', '').upper()
-        return compact[:2] + ' ' + compact[2:], compact[:2] + ' •••••' + compact[-2:]
-
-    # A cached version of the form may send only the masked value.
-    masked = payload.get('passportMasked')
-    if masked is not None and (not isinstance(masked, str) or not re.fullmatch(r'[A-Z]{2} •{5}[0-9]{2}', masked)):
-        raise ValueError('Pasport maydonini tekshiring.')
-    return (masked or '—',) * 2
 
 
 def normalize(payload):
@@ -79,89 +47,64 @@ def normalize(payload):
         raise ValueError('Boshlanish sanasi noto‘g‘ri.') from None
     if not 1900 <= start.year <= 2097:
         raise ValueError('Boshlanish yili 1900–2097 oralig‘ida bo‘lsin.')
-    details = {}
-    if exam == 'ielts' and 'details' in payload:
-        raw_details = payload['details']
-        if not isinstance(raw_details, dict):
-            raise ValueError('IELTS ma’lumotlarini tekshiring.')
-        for key in ('centre', 'candidate', 'birth', 'sex', 'origin', 'nationality', 'language', 'issue'):
-            value = raw_details.get(key, '')
-            if not isinstance(value, str) or len(value) > 48 or not value.isprintable():
-                raise ValueError('IELTS maydonlarini tekshiring.')
-            if value and key in ('birth', 'issue'):
-                value = date.fromisoformat(value).strftime('%d/%m/%Y')
-            details[key] = value.strip().upper()
-        if details['sex'] not in ('', 'M', 'F'):
-            raise ValueError('Jinsni tanlang.')
-    passport, shared_passport = passport_fields(payload)
-    encoded = payload.get('portrait')
-    photo = None
-    if encoded is not None:
-        if not isinstance(encoded, str) or len(encoded) > 4 * ((MAX_PORTRAIT_BYTES + 2) // 3):
-            raise ValueError('Surat hajmi juda katta.')
-        try:
-            raw = base64.b64decode(encoded, validate=True)
-        except (binascii.Error, ValueError):
-            raise ValueError('Surat ochilmadi. Boshqa fayl tanlang.') from None
-        if len(raw) > MAX_PORTRAIT_BYTES:
-            raise ValueError('Surat hajmi juda katta.')
-        photo = prepare_photo(raw)
-    return {
-        'issued': start.isoformat(),
-        'passport': passport,
-        'shared_passport': shared_passport,
-        'photo': photo,
-        'first_name': normalize_name(payload.get('firstName')),
-        'last_name': normalize_name(payload.get('lastName')),
-        'patronymic': normalize_name(payload.get('patronymic', ''), optional=True),
-        'scores': scores,
-        **({'details': details} if details else {}),
-        **({'exam': exam} if exam == 'ielts' else {}),
-    }
+    # Only retain fields displayed on the anonymous score sheet.
+    return dict(exam=exam, scores=scores, issued=start.isoformat())
 
 
 def prepare_order(form, catalog, price, fingerprint):
-    issued = date.fromisoformat(form['issued'])
-    student_id = f'{issued.year % 100:02d}BBA{secrets.randbelow(10_000_000):07d}XN'
-    if form.get('exam') == 'ielts':
-        return dict(key=new_key(), origin=catalog.origin, price=price,
-                    fingerprint=fingerprint, at=now(), exam='ielts')
-    active, _ = catalog.current()
-    return {
-        'key': new_key(), 'student_id': student_id, 'template': active['template'],
-        'origin': catalog.origin, 'price': price, 'fingerprint': fingerprint, 'at': now(),
-    }
+    return dict(key=new_key(), origin=catalog.origin, price=price,
+                fingerprint=fingerprint, at=now(), exam=form['exam'])
 
 
 def build_report(form, store, catalog, order, *, publish):
     url = pdf_url(order['origin'], order['key'])
-
-    same_passport = form['passport'] == form['shared_passport'] and not form.get('details')
-    if not publish and same_passport:
-        existing = store.read_pdf(order['key'])
-        if existing is None:
+    if not publish:
+        document = store.read_pdf(order['key'])
+        if document is None:
             raise StorageError('Published practice PDF could not be read.')
-        return existing, url
-    shared_values = {**form, 'passport': form['shared_passport']}
-    if form.get('details'):
-        shared_values['details'] = {**form['details'], 'birth': '—', 'candidate': '—'}
-    if order.get('exam') == 'ielts':
-        document = render_practice(form, url)
-        if publish and not same_passport:
-            shared = render_practice(shared_values, url)
-    else:
-        template = catalog.asset(order['template'], 'base.pdf')
-        def make_pdf(values):
-            data = {**values, 'student_id': order['student_id']}
-            return render(data, form['photo'], url, base=template, practice=True)
-        document = make_pdf(form)
-        if publish and not same_passport:
-            shared = make_pdf(shared_values)
-    if publish:
-        if same_passport:
-            shared = document
-        if store.publish_pdf(order['key'], shared) != shared:
-            raise StorageError('Practice document key conflict.')
+        return document, url
+    output = io.BytesIO()
+    c = Canvas(output, pagesize=(600, 840))
+    mark = 'NAMUNA / RASMIY HUJJAT EMAS'
+    c.setTitle(mark)
+    c.setAuthor('Sertifikatchi')
+    c.setFillColor('#103E40')
+    c.rect(0, 735, 600, 105, fill=1, stroke=0)
+    c.setFillColor('#FFFFFF')
+    c.setFont('Helvetica-Bold', 26)
+    c.drawCentredString(300, 778, mark)
+    c.setFillColor('#103E40')
+    c.setFont('Helvetica-Bold', 30)
+    c.drawString(42, 667, form['exam'].upper() + '  /  Mashq varag‘i')
+    c.setFont('Helvetica', 16)
+    c.drawString(42, 630, 'Sertifikatchi     /     ' + date.fromisoformat(form['issued']).strftime('%d.%m.%Y'))
+    band = form['exam'] == 'ielts'
+    maximum = 9 if band else 75
+    for i, (name, value) in enumerate(zip(('Listening','Reading','Writing','Speaking'), form['scores'])):
+        y = 562 - i*72
+        c.setFillColor('#103E40')
+        c.drawString(42, y, name)
+        c.drawRightString(558, y, f'{value} / {maximum}')
+        c.setFillColor('#DDEBE9')
+        c.roundRect(42, y-24, 516, 11, 5, fill=1, stroke=0)
+        c.setFillColor('#B44921' if band else '#116C65')
+        if value:
+            c.roundRect(42, y-24, 516*value/maximum, 11, 3, fill=1, stroke=0)
+    total = sum(form['scores'])
+    score = int(total/2+.5)/2 if band else int(total/4+.5)
+    c.setFont('Helvetica-Bold', 24)
+    c.drawString(42, 235, f'Overall band   {score:.1f}' if band else f'{score} ball   /   {practice_level(score)}')
+    c.setFont('Helvetica', 15)
+    c.drawString(42, 193, 'Taxminiy natija. Faqat mashq uchun.')
+    c.drawString(42, 161, 'QR orqali shu varaqni oching.')
+    add_qr(c, 840, url, (404, 555, 558, 709))
+    c.setFont('Helvetica-Bold', 22)
+    c.setFillColor('#A33B1A')
+    c.drawCentredString(300, 55, mark)
+    c.save()
+    document = output.getvalue()
+    if store.publish_pdf(order['key'], document) != document:
+        raise StorageError('Practice document key conflict.')
     return document, url
 
 
@@ -233,8 +176,7 @@ class handler(BaseHTTPRequestHandler):
             raise AccountError(400, 'Forma ma’lumotlarini tekshiring.') from None
         except ValueError as err:
             raise AccountError(400, str(err)) from None
-        material = {**form, 'photo': hashlib.sha256(form['photo']).hexdigest() if form['photo'] else None}
-        fingerprint = hashlib.sha256(json.dumps(material, sort_keys=True).encode()).hexdigest()
+        fingerprint = hashlib.sha256(json.dumps(form, sort_keys=True).encode()).hexdigest()
         return form, order_id, price, fingerprint
 
     def format_document(self, document):

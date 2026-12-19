@@ -12,7 +12,7 @@ export function referralPage(current, updateBalance, expired, showBonusRate) {
   const log = el('ref-log');
   let data, draft;
   let limit = 6, sequence = 0;
-  const stars = units => Number((units / 100).toFixed(2)) + ' ⭐';
+  const stars = units => Number((units / 100).toFixed(2)) + ' Stars';
   const display = units => data.telegram ? stars(units) : money(units);
   const units = () => Math.round(amount.valueAsNumber * (data.telegram ? 100 : 1));
   const maximum = () => Math.min(data.available, 100000000);
@@ -88,17 +88,17 @@ export function referralPage(current, updateBalance, expired, showBonusRate) {
     el('referral-url').value = data.referralLink;
     for (const id of ['copy-referral','ref-show-qr','ref-share']) el(id).disabled = !data.referralLink;
     if (!data.referralLink) note(shareNote, 'Havola hali sozlanmagan.', true);
-    el('ref-example-label').textContent = 'Do‘stingiz to‘laydigan summa, ' + (tg ? '⭐' : 'so‘m');
+    el('ref-example-label').textContent = 'Do‘stingiz to‘laydigan summa, ' + (tg ? 'Stars' : 'so‘m');
     example.max = tg ? 1000 : 1000000000;
     if (initial) example.value = tg ? 50 : 50000;
     renderEstimate();
     el('ref-balance').textContent = 'Mavjud bonus · ' + display(data.available);
     const unavailable = !data.rate ? 'Bonus yechish kursi hali sozlanmagan.' :
-      data.available < (tg ? 100 : 1) ? 'Yechish uchun kamida ' + (tg ? '1 ⭐' : money(1)) + ' bonus kerak.' : '';
+      data.available < (tg ? 100 : 1) ? 'Yechish uchun kamida ' + (tg ? '1 Stars' : money(1)) + ' bonus kerak.' : '';
     form.hidden = Boolean(unavailable);
     el('payout-unavailable').textContent = unavailable;
-    el('payout-rate').textContent = tg && data.rate ? '1 ⭐ = ' + money(data.rate) : '';
-    el('payout-amount-label').textContent = 'Summa, ' + (tg ? '⭐' : 'so‘m');
+    el('payout-rate').textContent = tg && data.rate ? '1 Stars = ' + money(data.rate) : '';
+    el('payout-amount-label').textContent = 'Summa, ' + (tg ? 'Stars' : 'so‘m');
     amount.max = maximum() / (tg ? 100 : 1);
     amount.step = tg ? '0.01' : '1';
     showNet();

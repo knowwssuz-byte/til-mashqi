@@ -58,7 +58,7 @@ el('logout').addEventListener('click', event => whileBusy(event.currentTarget, a
 }));
 
 function showStarSettings(settings) {
-  const price = value => value == null ? '—' : value + ' ⭐';
+  const price = value => value == null ? '—' : value + ' Stars';
   const status = {
     ready: 'Stars to‘lovi faol.',
     price: 'Narx yoki kursni belgilang.',
@@ -412,7 +412,7 @@ async function loadPayouts() {
       const detail = document.createElement('div');
       const heading = document.createElement('strong');
       const card = document.createElement('small');
-      const source = request.login.startsWith('tg:') ? ' · ' + request.amount / 100 + ' ⭐' : '';
+      const source = request.login.startsWith('tg:') ? ' · ' + request.amount / 100 + ' Stars' : '';
       heading.textContent = request.login + source + ' · ' + money(request.payout);
       card.textContent = (request.card?.match(/.{1,4}/g)?.join(' ') || 'Karta topilmadi') + ' · ' + shortDate(request.at);
       detail.className = 'topup-detail';

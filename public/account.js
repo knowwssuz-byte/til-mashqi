@@ -1,7 +1,7 @@
 import {trackAccount} from './presence.js?v=live7';
-import {referralPage} from './referrals.js?v=live7';
+import {referralPage} from './referrals.js?v=study2';
 import {clearTransfer, openTransfer} from './transfers.js?v=live7';
-import {balanceApi, el, levelFor, money, note, priceLabel, responseError, shortDate, whileBusy} from './account-client.js?v=live7';
+import {balanceApi, el, money, note, priceLabel, responseError, shortDate, whileBusy} from './account-client.js?v=live7';
 
 const views = {home: el('catalog'), cefr: el('cefr-view'), profile: el('profile-view'), referral: el('referral-view'), topup: el('topup-view')};
 const titles = {home: 'catalog-title', cefr: 'cefr-title', profile: 'profile-title', referral: 'referral-title', topup: 'topup-title'};
@@ -15,7 +15,7 @@ const dialog = el('wallet-dialog');
 const authForm = el('auth-form');
 const password = el('login-password');
 
-const statusFor = {pending: 'Tekshiruvda', approved: 'Tasdiqlangan', rejected: 'Rad etilgan'};
+const statusFor = {pending: '… Tekshiruvda', approved: '✓ Tasdiqlangan', rejected: '× Rad etilgan'};
 let account;
 let initialized = false;
 let registering = false;
@@ -71,6 +71,8 @@ function route(focus = false) {
 
 function renderPrice() {
   if (!account) return;
+  const price = examPrice(location.hash === '#ielts' ? 'ielts' : 'cefr');
+  el('fund').hidden = price == null || account.balance >= price;
   el('calculate-price').textContent = showPrice(examPrice(location.hash === '#ielts' ? 'ielts' : 'cefr'));
   el('wallet-price').textContent = showPrice(examPrice('cefr'));
   el('wallet-ielts-price').textContent = showPrice(examPrice('ielts'));
@@ -113,7 +115,7 @@ function examPrice(exam) {
 
 const starFormatter = new Intl.NumberFormat('en', {maximumFractionDigits: 2});
 function starsAmount(units) {
-  return starFormatter.format(units / 100) + ' ⭐';
+  return starFormatter.format(units / 100) + ' Stars';
 }
 function walletAmount(units) {
   if (!account?.telegram || units === 0) return money(units);
@@ -123,7 +125,7 @@ function walletAmount(units) {
 }
 function showPrice(units) {
   if (units === null) return 'Sozlanmoqda';
-  return account.telegram && units !== 0 ? walletAmount(units) : priceLabel(units);
+  return account.telegram && units !== 0 ? starsAmount(units) : priceLabel(units);
 }
 
 export function checkout(exam) {
@@ -133,6 +135,7 @@ export function checkout(exam) {
 export function updateBalance(balance) {
   if (!account || !Number.isSafeInteger(balance)) return;
   account.balance = balance;
+  renderPrice();
   const formatted = walletAmount(balance);
   el('balance-value').textContent = formatted;
   el('balance-open').title = account.telegram ? starsAmount(balance) : formatted;
@@ -465,7 +468,7 @@ function updateStarEstimate() {
   const stars = el('star-amount').valueAsNumber;
   const rate = account?.starDisplayRate;
   estimate.hidden = false;
-  estimate.textContent = rate ? '1 ⭐ = ' + money(rate) : 'So‘mdagi kurs hali belgilanmagan.';
+  estimate.textContent = rate ? '1 Stars = ' + money(rate) : 'So‘mdagi kurs hali belgilanmagan.';
   if (rate && Number.isSafeInteger(stars) && stars >= 1 && stars <= 1000) {
     estimate.textContent += ' · Jami ≈ ' + money(stars * rate);
   }
@@ -544,13 +547,6 @@ el('star-form').addEventListener('submit', event => {
       }
     } catch (error) { note(status, error.message, true); }
   });
-});
-
-const slider = el('demo-score');
-slider.addEventListener('input', () => {
-  const level = levelFor(Number(slider.value));
-  el('demo-result').value = slider.value + ' ball · ' + level;
-  el('demo-result').dataset.level = level.length === 2 ? level : 'low';
 });
 
 let refreshingPrices = false;

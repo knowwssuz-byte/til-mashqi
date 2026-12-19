@@ -1,19 +1,10 @@
-import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=prism1';
+import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=study2';
 import { levelFor, requestId, responseError } from './account-client.js?v=live7';
 
 const form = document.getElementById('practice');
 const calculate = document.getElementById('calculate');
 const results = document.getElementById('results');
 const statusText = document.getElementById('status');
-const portraitInput = document.getElementById('portrait');
-const portraitPreview = document.getElementById('portrait-preview');
-const portraitEditor = document.getElementById('portrait-editor');
-const portraitStatus = document.getElementById('portrait-status');
-const portraitRemove = document.getElementById('portrait-remove');
-const portraitZoom = document.getElementById('portrait-zoom');
-const portraitX = document.getElementById('portrait-x');
-const portraitY = document.getElementById('portrait-y');
-const passportInput = document.getElementById('passport');
 const validity = document.getElementById('validity');
 const summary = document.getElementById('summary');
 const skillSummary = document.getElementById('skill-summary');
@@ -29,96 +20,9 @@ const previewDialog = document.getElementById('preview-dialog');
 const zoomImage = document.getElementById('zoom-image');
 const addBalance = document.getElementById('add-balance');
 const skills = ['listening', 'reading', 'writing', 'speaking'];
-let portraitImage;
 let activeRequest;
 let documentUrls;
 let lastOrder;
-
-function setPortraitStatus(message = '', error = false) {
-  portraitInput.setCustomValidity(message);
-  portraitStatus.textContent = message;
-  portraitStatus.classList.toggle('bad', error);
-  portraitStatus.hidden = !message;
-}
-
-function drawPortrait() {
-  const {width, height} = portraitPreview;
-  const fitX = width / portraitImage.naturalWidth;
-  const fitY = height / portraitImage.naturalHeight;
-  const contain = Math.min(fitX, fitY);
-  const cover = Math.max(fitX, fitY);
-  const zoom = Number(portraitZoom.value) / 100;
-  const scale = zoom < 1 ? contain + (cover - contain) * zoom : cover * zoom;
-  const scaledWidth = portraitImage.naturalWidth * scale;
-  const scaledHeight = portraitImage.naturalHeight * scale;
-  portraitX.disabled = scaledWidth - width < 0.5;
-  portraitY.disabled = scaledHeight - height < 0.5;
-  const left = (width - scaledWidth) * (portraitX.disabled ? 0.5 : Number(portraitX.value) / 100);
-  const top = (height - scaledHeight) * (portraitY.disabled ? 0.5 : Number(portraitY.value) / 100);
-  const context = portraitPreview.getContext('2d', {alpha:false});
-  context.fillStyle = '#fff';
-  context.fillRect(0, 0, width, height);
-  context.imageSmoothingQuality = 'high';
-  context.drawImage(portraitImage, left, top, scaledWidth, scaledHeight);
-}
-
-async function loadPortrait() {
-  const file = portraitInput.files[0];
-  if (portraitImage) {
-    portraitPreview.getContext('2d').clearRect(0, 0, portraitPreview.width, portraitPreview.height);
-  }
-  portraitImage = undefined;
-  portraitEditor.hidden = true;
-  portraitRemove.hidden = !file;
-  setPortraitStatus();
-  if (!file) return;
-  if (file.size > 10 * 1024 * 1024) {
-    setPortraitStatus('Surat 10 MB gacha bo‘lishi kerak.', true);
-    return;
-  }
-
-  setPortraitStatus('Surat ochilmoqda…');
-  const url = URL.createObjectURL(file);
-  const image = new Image();
-  try {
-    await new Promise((resolve, reject) => {
-      image.onload = resolve;
-      image.onerror = reject;
-      image.src = url;
-    });
-    if (portraitInput.files[0] !== file) return;
-    portraitZoom.value = portraitZoom.defaultValue;
-    portraitX.value = portraitX.defaultValue;
-    portraitY.value = portraitY.defaultValue;
-    portraitImage = image;
-    drawPortrait();
-    portraitEditor.hidden = false;
-    setPortraitStatus();
-  } catch {
-    if (portraitInput.files[0] === file) {
-      portraitImage = undefined;
-      setPortraitStatus('Surat ochilmadi. JPG, PNG yoki WebP nusxasini tanlang.', true);
-    }
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
-portraitInput.addEventListener('change', loadPortrait);
-for (const control of [portraitZoom, portraitX, portraitY]) control.addEventListener('input', drawPortrait);
-portraitRemove.addEventListener('click', () => {
-  portraitInput.value = '';
-  loadPortrait();
-  portraitInput.dispatchEvent(new Event('input', {bubbles:true}));
-  portraitInput.focus();
-});
-
-function validityText(issued) {
-  const [year, month, day] = issued.split('-').map(Number);
-  const format = (y, m, d) => [d, m, y].map(n => String(n).padStart(2, '0')).join('.');
-  const endDay = month === 2 && day === 29 ? 28 : day;
-  return format(year, month, day) + ' — ' + format(year + 2, month, endDay);
-}
 
 function resetDocument() {
   if (activeRequest) activeRequest.abort();
@@ -162,23 +66,14 @@ function selectExam() {
   person.hidden = summary.hidden = validity.hidden = skillSummary.hidden = true;
   statusText.textContent = 'To‘rtta ko‘nikma ballarini kiriting.';
   const title = document.getElementById('cefr-title');
-  title.textContent = isIelts ? 'IELTS Academic · mashq natijasi' : 'CEFR sertifikat namunasi';
+  title.textContent = isIelts ? 'IELTS Academic · mashq natijasi' : 'CEFR · mashq natijasi';
   const intro = title.closest('.intro');
-  intro.querySelector('img').src = isIelts ? '/crystal/ielts.png' : '/crystal/cefr.png';
+  intro.querySelector('img').src = isIelts ? '/clay/ielts.webp' : '/clay/cefr.webp';
   intro.querySelector('p').textContent = isIelts
     ? 'Overall band va taxminiy CEFR darajasi. PDFda NAMUNA belgisi bo‘ladi.'
-    : 'Ma’lumotlarni kiriting. Tayyor sertifikatni shu sahifada ko‘rasiz.';
-  const details = document.getElementById('ielts-details');
-  form.elements.patronymic.parentElement.hidden = isIelts;
-  passportInput.parentElement.firstChild.textContent = isIelts ? 'Candidate ID ' : 'Pasport seriyasi va raqami ';
-  details.hidden = details.disabled = !isIelts;
-  document.querySelector('.share-note').hidden = isIelts;
-  document.getElementById('passport-help').textContent = isIelts
-    ? 'Yuklanadigan PDFda raqam to‘liq chiqadi.'
-    : 'Yuklanadigan PDFda raqam to‘liq chiqadi. QR havolasida seriya va oxirgi ikki raqam ko‘rinadi.';
+    : 'To‘rt ko‘nikma bo‘yicha taxminiy darajangizni biling.';
   document.getElementById('download-kind').textContent = isIelts ? 'IELTS mashq namunasi' : 'QR kodli namuna';
   form.querySelector('legend span').textContent = isIelts ? '0–9 · 0.5 qadam' : '0–75 ball';
-  form.elements.issued.parentElement.firstChild.textContent = isIelts ? 'Test sanasi' : 'Boshlanish sanasi';
   document.getElementById('average').previousElementSibling.textContent = isIelts ? 'Overall band' : 'O‘rtacha ball';
   for (const skill of skills) {
     const input = form.elements[skill];
@@ -186,7 +81,7 @@ function selectExam() {
     input.inputMode = isIelts ? 'decimal' : 'numeric';
     input.max = isIelts ? '9' : '75';
     input.step = isIelts ? '0.5' : '1';
-    input.placeholder = isIelts ? 'Masalan, 7.5' : '0–75';
+    input.placeholder = isIelts ? '0–9' : '0–75';
   }
 }
 window.addEventListener('hashchange', selectExam);
@@ -199,33 +94,9 @@ function estimatedLevel(score) {
   return score >= 4 ? 'B1' : 'B1 dan quyi';
 }
 
-function readForm() {
-  const data = new FormData(form);
-  const names = {};
-  for (const field of ['firstName', 'lastName', 'patronymic']) {
-    const input = form.elements.namedItem(field);
-    const value = isIelts && field === "patronymic" ? "" : String(data.get(field)).normalize('NFC').trim().replace(/\s+/gu, ' ');
-    if ((value || field !== 'patronymic') && !/^(?=.*\p{L})[\p{L}\p{M} .'’‘ʻʼ-]{1,55}$/u.test(value)) {
-      statusText.textContent = 'Ism maydonlarini tekshiring.';
-      input.focus();
-      return null;
-    }
-    names[field] = value;
-  }
-  return {
-    ...names,
-    details: {birth: data.get('birth'), sex: data.get('sex')},
-    exam: isIelts ? "ielts" : "cefr",
-    scores: skills.map(skill => Number(data.get(skill))),
-    issued: String(data.get('issued')),
-    passport: passportInput.value.trim().toUpperCase()
-  };
-}
-
 function showScores(payload) {
   const mean = payload.scores.reduce((sum, score) => sum + score, 0) / skills.length;
   const average = isIelts ? Math.round(mean * 2) / 2 : Math.round(mean);
-  person.textContent = [payload.firstName, payload.lastName, payload.patronymic].filter(Boolean).join(' ');
   document.getElementById('average').textContent = isIelts ? average.toFixed(1) : average + ' / 75';
   document.getElementById('level').textContent = isIelts ? estimatedLevel(average) : levelFor(average);
   skillSummary.replaceChildren(...skills.map((skill, index) => {
@@ -237,8 +108,8 @@ function showScores(payload) {
     item.append(label, value);
     return item;
   }));
-  validity.textContent = isIelts ? 'Test sanasi · ' + payload.issued : 'Sana · ' + validityText(payload.issued);
-  person.hidden = summary.hidden = validity.hidden = skillSummary.hidden = false;
+  validity.textContent = 'Mashq sanasi · ' + payload.issued.split('-').reverse().join('.');
+  summary.hidden = validity.hidden = skillSummary.hidden = false;
 }
 
 async function readDocument(response) {
@@ -254,10 +125,11 @@ async function readDocument(response) {
     }
   }
   if (type.startsWith('application/pdf')) return {pdf:await response.blob()};
-  throw new Error('Sertifikat fayli ochilmadi. Qayta urinib ko‘ring.');
+  throw new Error('PDF fayli ochilmadi. Qayta urinib ko‘ring.');
 }
 
 function showDocument(files, shareUrl, requestBody) {
+  tone(780);
   documentUrls = {pdf:URL.createObjectURL(files.pdf), requestBody};
   downloadImage.disabled = false;
   if (files.preview) {
@@ -268,7 +140,7 @@ function showDocument(files, shareUrl, requestBody) {
     previewFallback.href = documentUrls.pdf;
     previewFallback.hidden = false;
   }
-  if (shareUrl && !isIelts) {
+  if (shareUrl) {
     pdfLink.href = shareUrl;
     pdfLink.hidden = false;
   }
@@ -276,7 +148,13 @@ function showDocument(files, shareUrl, requestBody) {
   document.getElementById('result-actions').hidden = false;
 }
 
-form.addEventListener('submit', async event => {
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  updateLive();
+  announce(document.getElementById('live-score'));
+});
+calculate.addEventListener('click', async event => {
+  if (!form.reportValidity()) return;
   event.preventDefault();
   const pricing = checkout(isIelts ? 'ielts' : 'cefr');
   if (activeRequest) return;
@@ -285,8 +163,14 @@ form.addEventListener('submit', async event => {
     statusText.textContent = 'Telegram uchun narx hali sozlanmagan.';
     return;
   }
-  const payload = readForm();
-  if (!payload) return;
+  if (!document.getElementById('fund').hidden) return;
+  const payload = {
+    scores: skills.map(key=>form.elements[key].valueAsNumber),
+    exam: isIelts ? 'ielts' : 'cefr',
+    issued: new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tashkent'}).format(new Date())
+  };
+  const cost = document.getElementById('calculate-price').textContent;
+  if (!confirm('NAMUNA / RASMIY HUJJAT EMAS. ' + (pricing.expectedPrice ? 'Balansingizdan ' + cost + ' yechiladi.' : 'Bepul.') + ' PDF olishni tasdiqlaysizmi?')) return;
   resetDocument();
   const request = new AbortController();
   activeRequest = request;
@@ -294,7 +178,7 @@ form.addEventListener('submit', async event => {
   results.setAttribute('aria-busy', 'true');
   previewPlaceholder.classList.add('loading');
   showScores(payload);
-  statusText.textContent = 'Sertifikat ko‘rinishi tayyorlanmoqda…';
+  statusText.textContent = 'Mashq varag‘i tayyorlanmoqda…';
 
   const heading = document.getElementById('results-title');
   heading.focus({preventScroll:true});
@@ -306,13 +190,6 @@ form.addEventListener('submit', async event => {
   let timedOut = false;
   const timeout = setTimeout(() => { timedOut = true; request.abort(); }, 47000);
   try {
-    if (portraitInput.files[0]) {
-      const encoded = portraitImage && portraitPreview.toDataURL('image/jpeg', 0.9);
-      if (!encoded?.startsWith('data:image/jpeg;base64,')) {
-        throw new Error('Suratni PDFga tayyorlab bo‘lmadi. Boshqa surat tanlang.');
-      }
-      payload.portrait = encoded.split(',')[1];
-    }
     const fingerprint = JSON.stringify([pricing.login, payload]);
     if (lastOrder?.fingerprint !== fingerprint) lastOrder = {fingerprint, id: requestId()};
     const requestBody = JSON.stringify({...payload, expectedPrice: pricing.expectedPrice, orderId: lastOrder.id});
@@ -341,7 +218,7 @@ form.addEventListener('submit', async event => {
       }
       statusText.textContent = timedOut
         ? 'Javob vaqti tugadi. Qayta urinib ko‘ring.'
-        : error.message || 'Sertifikat tayyorlanmadi. Qayta urinib ko‘ring.';
+        : error.message || 'PDF tayyorlanmadi. Qayta urinib ko‘ring.';
     }
   } finally {
     clearTimeout(timeout);
@@ -428,27 +305,10 @@ window.addEventListener('freeget:session-ended', () => {
   resetDocument();
   form.reset();
   drafts[0] = drafts[1] = [];
-  loadPortrait();
   person.textContent = '';
   statusText.textContent = '';
   person.hidden = summary.hidden = validity.hidden = skillSummary.hidden = true;
 });
-
-if (window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) {
-  document.querySelectorAll('.course-card').forEach(card => {
-    card.addEventListener('pointermove', event => {
-      const area = card.getBoundingClientRect();
-      const x = (event.clientX - area.left) / area.width;
-      const y = (event.clientY - area.top) / area.height;
-      card.style.setProperty('--ry', (x - 0.5) * 9 + 'deg');
-      card.style.setProperty('--rx', (0.5 - y) * 9 + 'deg');
-    });
-    card.addEventListener('pointerleave', () => {
-      card.style.removeProperty('--rx');
-      card.style.removeProperty('--ry');
-    });
-  });
-}
 
 // The calculator and the PDF form use the same thresholds and rounding.
 const sheet = document.getElementById('quick-sheet');
@@ -520,75 +380,104 @@ window.addEventListener('freeget:session-ended',()=>{
 });
 updateLive();
 
-// Project a pair of tilted particle orbits. Stop the frame loop off screen.
-const motion = matchMedia('(prefers-reduced-motion: reduce)');
-function createOrbit(host) {
-  const canvas = document.createElement('canvas');
-  canvas.setAttribute('aria-hidden','true');
-  const context = canvas.getContext('2d');
-  if (!context) return;
-  host.prepend(canvas);
-  let width, height, frame, visible = false, last = 0;
-  const draw = now => {
-    if (!visible || motion.matches || document.hidden) return;
-    frame = requestAnimationFrame(draw);
-    if (now - last < 33 || !width) return;
-    last = now;
-    const t = now / 1000;
-    context.clearRect(0,0,width,height);
-    for (let j = 0; j < 2; j++) {
-      const r = width * (.40 + j*.047);
-      const tilt = -.38 + j*.09;
-      context.save();
-      context.translate(width/2,height/2);
-      context.rotate(tilt);
-      context.beginPath();
-      context.ellipse(0,0,r,height*(.264+j*.065),0,0,2*Math.PI);
-      context.strokeStyle = j ? '#8b89ff42' : '#73d7ff52';
-      context.lineWidth = .8;
-      context.stroke();
-      for (let i=0;i<9;i++) {
-        const a = i * 2*Math.PI/9 + (j ? -.108 : .16)*t;
-        const depth = Math.sin(a);
-        const size = (.65+.25*depth+.16*Math.sin(t*2+i))*(i%3 ? 2.2 : 5.2);
-        const x = r*Math.cos(a), y = height*(.264+j*.065)*depth;
-        context.fillStyle = j ? '#b9b1ff' : '#8dfffb';
-        context.beginPath();
-        for (let n=0; n<8; n++) {
-          const radius = n%2 ? size*.3 : size;
-          context.lineTo(x+radius*Math.cos(n*Math.PI/4),y+radius*Math.sin(n*Math.PI/4));
-        }
-        context.fill();
-      }
-      context.restore();
-    }
-  };
-  function run() {
-    cancelAnimationFrame(frame);
-    if (motion.matches) context.clearRect(0,0,width,height);
-    else if (visible && !document.hidden) frame=requestAnimationFrame(draw);
-  }
-  new ResizeObserver(()=>{
-    width=canvas.clientWidth; height=canvas.clientHeight;
-    const scale=Math.min(devicePixelRatio,2);
-    canvas.width=width*scale;canvas.height=height*scale;
-    context.setTransform(scale,0,0,scale,0,0);
-  }).observe(host);
-  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;run()}).observe(host);
-  document.addEventListener('visibilitychange',run);
-  motion.addEventListener('change',run);
-  host.parentElement.addEventListener('pointermove',event=>{
-    if(motion.matches||event.pointerType==='touch')return;
-    const box=host.parentElement.getBoundingClientRect();
-    const x=(event.clientX-box.left)/box.width-.5;
-    const y=(event.clientY-box.top)/box.height-.5;
-    host.style.setProperty('--yaw',x*16+'deg');
-    host.style.setProperty('--pitch',-y*13+'deg');
-    host.style.setProperty('--offset',x*16+'px');
-  });
-  host.parentElement.addEventListener('pointerleave',()=>{
-    for(const key of ['--yaw','--pitch','--offset']) host.style.removeProperty(key);
-  });
+
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const sounds = document.querySelector('#sounds');
+let audio;
+try { sounds.checked = localStorage.studySounds === 'on'; } catch {}
+function tone(hz) {
+  if (!sounds.checked || !audio || audio.state !== 'running') return;
+  const wave = audio.createOscillator(), volume = audio.createGain();
+  wave.frequency.value = hz;
+  volume.gain.setValueAtTime(.05,audio.currentTime);
+  volume.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.11);
+  wave.connect(volume).connect(audio.destination);
+  wave.start();
+  wave.stop(audio.currentTime+.12);
 }
-if('ResizeObserver' in window && 'IntersectionObserver' in window)
-  document.querySelectorAll('.hero-art,.orbit').forEach(createOrbit);
+sounds.onchange = () => {
+  try { localStorage.studySounds = sounds.checked ? 'on' : 'off'; } catch {}
+};
+document.addEventListener('click', e => {
+  if (!sounds.checked || !window.AudioContext || !e.target.closest('button,a,#sounds')) return;
+  audio ||= new AudioContext();
+  if (audio.state === 'suspended') audio.resume();
+  if (!e.target.closest('#free,#quick-free')) tone(330);
+},true);
+
+function announce(out) {
+  out.tabIndex = -1;
+  out.focus();
+  tone(620);
+}
+const start = document.querySelector('#start');
+start.onclick = () => { quickUpdate(); sheet.showModal(); };
+document.querySelector('#quick-free').onclick = () => {
+  const invalid = controls.find(input=>!input.value || !input.validity.valid);
+  if (invalid) { invalid.focus(); tone(190); return; }
+  quickUpdate();
+  announce(document.querySelector('#quick-score'));
+};
+
+const steppers = [...document.querySelectorAll('.score-fields input[type=number]')].map((input,i)=>{
+  const label = input.closest('label');
+  input.id ||= 'score-'+i;
+  label.htmlFor = input.id;
+  const wrap = document.createElement('div');
+  label.replaceWith(wrap);
+  const row = document.createElement('div');
+  row.className = 'step';
+  wrap.append(label,row);
+  row.append(input);
+  input.required = true;
+  function step(dir) {
+    const b = document.createElement('button');
+    b.type='button';
+    b.textContent=dir>0?'+':'−';
+    b.setAttribute('aria-label',label.textContent.trim()+(dir>0?' ballini oshirish':' ballini kamaytirish'));
+    b.onclick=()=>{
+      if (input.validity.badInput) return input.focus();
+      if (dir>0) input.stepUp(); else input.stepDown();
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    };
+    return b;
+  }
+  const less=step(-1), more=step(1);
+  row.prepend(less);
+  row.append(more);
+  return ()=>{
+    const n=input.valueAsNumber;
+    less.disabled=Number.isNaN(n)||n<=0;
+    more.disabled=n>=Number(input.max);
+    input.setAttribute('aria-invalid',String(input.validity.badInput||!!input.value&&!input.validity.valid));
+  };
+});
+function syncSteps(){
+  steppers.forEach(sync=>sync());
+  for(const out of document.querySelectorAll('.live')){
+    const list=out.closest('dialog')?controls:skills.map(k=>form.elements[k]);
+    const done=list.filter(f=>f.value && f.validity.valid).length;
+    out.style.setProperty('--done',done*25+'%');
+    out.classList.toggle('complete',done===4);
+  }
+}
+syncSteps();
+document.addEventListener('input',syncSteps);
+document.addEventListener('click',syncSteps);
+window.addEventListener('hashchange',syncSteps);
+window.addEventListener('freeget:session-ended',syncSteps);
+for(const link of document.querySelectorAll('a.course-card')){
+  link.onclick=e=>{
+    if(!document.startViewTransition || reduced.matches || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    link.querySelector('img').style.viewTransitionName='exam';
+    document.startViewTransition(()=>new Promise(resolve=>{
+      window.addEventListener('hashchange',()=>{
+        link.querySelector('img').style.viewTransitionName='';
+        document.querySelector('.intro img').style.viewTransitionName='exam';
+        resolve();
+      },{once:true});
+      location.hash=link.hash;
+    }));
+  };
+}
