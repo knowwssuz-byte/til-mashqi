@@ -6,7 +6,6 @@ import os
 import re
 from datetime import datetime, timezone
 
-from cloud_store import SnapshotPending
 from accounts import AccountError, data_path, normalize_login, update_record
 from telegram_auth import payment_token_ready
 
@@ -157,13 +156,7 @@ class Wallets:
         return update_record(self.store, self.path, empty_state, operation)
 
     def header(self, identity):
-        try:
-            state = self.read()
-        except SnapshotPending:
-            return {'login': identity.login, 'role': 'admin' if identity.admin else 'user',
-                    'telegram': identity.login.startswith('tg:'), 'balance': None,
-                    'bonus': None, 'price': None, 'ieltsPrice': None, 'referralPercent': None,
-                    'starDisplayRate': 0, 'walletPending': True}
+        state = self.read()
         wallet = wallet_for(state, identity.login)
         price, ielts_price = exam_prices(state['settings'], identity.login)
         return {

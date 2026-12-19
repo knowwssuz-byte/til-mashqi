@@ -4,7 +4,7 @@ import re
 import secrets
 from urllib.parse import urlsplit
 
-SITE = "https://til-mashqi-bot.vercel.app"
+SITE = "https://sertifikatchi.vercel.app"
 DEMO_KEY = "QR8CVJ4D5TIEHbX_igpSZY3vxz_4zhBL"
 DEMO_STUDENT_ID = "23BBA1046827XN"
 KEY_PATTERN = re.compile(r"[A-Za-z0-9_-]{32}\Z")

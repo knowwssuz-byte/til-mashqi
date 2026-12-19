@@ -39,12 +39,12 @@ function route(focus = false) {
   el('telegram-launch').hidden = inTelegram;
   const method = requested.startsWith('topup-') && Object.hasOwn(methods, requested.slice(6)) ? requested.slice(6) : '';
   const target = method ? 'topup' : requested === 'ielts' ? 'cefr' : requested === 'referral' && (!account || account.role === 'admin') ? 'home' : requested;
-  const segment = account?.walletPending && ['topup','referral'].includes(target) ? 'home' : Object.hasOwn(views, target) ? target : 'home';
+  const segment = Object.hasOwn(views, target) ? target : 'home';
   el('app-boot').hidden = initialized && !(inTelegram && !account);
   el('auth-view').hidden = inTelegram || !initialized || Boolean(account) || segment === 'topup';
   el('site-nav').hidden = !account;
   el('mobile-nav').hidden = !initialized || (!account && segment !== 'topup');
-  el('mobile-referral').hidden = account?.role === 'admin' || Boolean(account?.walletPending);
+  el('mobile-referral').hidden = account?.role === 'admin';
   for (const link of el('mobile-nav').querySelectorAll('a')) {
     if (link.hash === '#' + segment) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
@@ -64,7 +64,7 @@ function route(focus = false) {
     el('entry-hint').textContent = hash === 'card-login' ? 'Karta orqali to‘ldirish uchun hisobga kiring.' : 'Login va parolingizni kiriting.';
   }
   if (focus && initialized) {
-    el(method && segment === 'topup' ? 'method-title' : account || segment === 'topup' ? titles[segment] : 'auth-title').focus({preventScroll: true});
+    el(method ? 'method-title' : account || segment === 'topup' ? titles[segment] : 'auth-title').focus({preventScroll: true});
     window.scrollTo(0, 0);
   }
 }
@@ -91,25 +91,6 @@ function setAccount(next) {
     el('wallet-activity').hidden = true;
   }
   account = next;
-  const pending = Boolean(account?.walletPending);
-  let notice = el('recovery-notice');
-  if (!notice) {
-    notice = document.createElement('p');
-    notice.id = 'recovery-notice';
-    notice.className = 'glass';
-    notice.setAttribute('role','status');
-    notice.style.cssText = 'padding:14px 18px;border-radius:18px;margin:12px 0;line-height:1.5';
-    notice.textContent = 'Balans va to‘lovlar tiklanmoqda. PDF yaratish vaqtincha yopiq.';
-    document.querySelector('main').prepend(notice);
-  }
-  notice.hidden = !pending;
-  el('balance-open').disabled = pending;
-  el('profile-wallet').hidden = pending;
-  if (pending) {
-    el('balance-value').textContent = 'Kutilmoqda';
-    el('balance-open').title = 'Balans tiklanmoqda';
-    document.querySelectorAll('[data-balance]').forEach(node => { node.textContent = '—'; });
-  }
   trackAccount(account);
   if (!account) return;
   showBonusRate(account.referralPercent);
@@ -118,7 +99,7 @@ function setAccount(next) {
   const label = account.telegram ? 'Telegram · ' + account.login.slice(3) : account.login;
   el('profile-login').textContent = label;
   el('profile-username').textContent = label;
-  el('referral-profile').hidden = el('nav-referral').hidden = el('mobile-referral').hidden = account.role === 'admin' || pending;
+  el('referral-profile').hidden = el('nav-referral').hidden = el('mobile-referral').hidden = account.role === 'admin';
   el('sign-out').hidden = Boolean(account.telegram);
   el('admin-link').hidden = account.role !== 'admin';
   el('password-form').hidden = account.role === 'admin' || account.telegram;

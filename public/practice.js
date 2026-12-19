@@ -1,4 +1,4 @@
-import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=live7';
+import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=sb1';
 import { levelFor, requestId, responseError } from './account-client.js?v=live7';
 
 const form = document.getElementById('practice');
@@ -444,4 +444,3 @@ if (window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-m
     });
   });
 }
-
