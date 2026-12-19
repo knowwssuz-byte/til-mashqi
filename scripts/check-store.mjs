@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto';
-let pending = false;
+let pending = false, saveInventory;
 if (process.env.VERCEL_ENV === 'production') {
   const {SERT_DB_URL, SERT_DB_KEY, SERT_DB_SECRET, CRON_SECRET} = process.env;
   if (!SERT_DB_URL || !SERT_DB_KEY || !SERT_DB_SECRET || !CRON_SECRET) throw Error('Missing store configuration');
@@ -13,6 +13,7 @@ if (process.env.VERCEL_ENV === 'production') {
     if (!result.ok) throw Error('Database probe HTTP ' + result.status);
     return result.json();
   }
+  saveInventory = items => call('inventory', JSON.stringify(items));
   const state = await call('status');
   if (typeof state.active !== 'boolean') throw Error('Invalid database state');
   pending = !state.active;
@@ -44,6 +45,15 @@ if (pending && process.env.BLOB_READ_WRITE_TOKEN) {
       const users=blobs.filter(b=>b.pathname.startsWith('freeget/v1/users/'));
       console.log('Legacy inventory counts',blobs.length,'users', users.length,
         'wallet',blobs.some(b=>b.pathname==='freeget/v1/wallet.json'),'more pages',!!hasMore);
+      if (!hasMore && users.length) {
+        const inventory = blobs.map(({pathname,size,uploadedAt})=>({path:pathname,size,uploadedAt}));
+        const saved = await saveInventory(inventory);
+        console.log('Legacy metadata retained', saved.saved);
+        const path = users[0].pathname.split('/').map(encodeURIComponent).join('/');
+        const record = await fetch('https://'+id.toLowerCase()+'.private.blob.vercel-storage.com/'+path+'?cache=0',opts());
+        console.log('Legacy account read HTTP', record.status);
+        await record.body?.cancel();
+      }
     }
     const wallet = await fetch('https://'+id.toLowerCase()+'.private.blob.vercel-storage.com/freeget/v1/wallet.json?cache=0',opts());
     console.log('Legacy wallet read HTTP',wallet.status);

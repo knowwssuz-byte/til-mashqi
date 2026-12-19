@@ -60,9 +60,15 @@ def migrate(db, source, deadline):
         return digest
 
     # Finish outstanding copies first on a resumed job, then verify the full source.
-    keys = sorted(files, key=lambda key: key in staged)
+    # Check the wallet before starting parallel reads while Blob may be suspended.
+    wallet = 'freeget/v1/wallet.json'
+    wallet_digest = copy(wallet)
+    if not wallet_digest:
+        return 'partial'
+    keys = sorted((key for key in files if key != wallet), key=lambda key: key in staged)
     with ThreadPoolExecutor(max_workers=5) as pool:
         verified = dict(zip(keys, pool.map(copy, keys)))
+    verified[wallet] = wallet_digest
     if None in verified.values():
         return 'partial'
     if manifest(source) != files or db.rpc('scan') != verified:
