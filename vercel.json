@@ -1,6 +1,8 @@
 {
   "outputDirectory": "public",
+  "crons": [{"path": "/api/migrate_store", "schedule": "0 16 * * *"}],
   "functions": {
+    "api/migrate_store.py": {"maxDuration": 300},
     "api/account.py": {
       "maxDuration": 25
     },
@@ -65,5 +67,6 @@
       ]
     }
   ],
-  "buildCommand": "node scripts/configure-telegram.mjs"
+  "buildCommand": "node scripts/check-store.mjs && node scripts/configure-telegram.mjs"
 }
+

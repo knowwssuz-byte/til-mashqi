@@ -1,4 +1,5 @@
 """Draft records and immutable PDF documents in the private Vercel Blob store."""
+import base64
 import json
 import os
 import re
@@ -139,3 +140,65 @@ class PrivateStore:
             if not next_cursor or next_cursor == cursor:
                 raise StorageError("Private list returned an invalid page cursor.")
             cursor = next_cursor
+
+
+
+class SnapshotPending(StorageDenied):
+    """Legacy records have not been verified yet."""
+
+
+BlobStore = PrivateStore
+
+
+class SupabaseStore(BlobStore):
+    def __init__(self):
+        self.url = os.getenv('SERT_DB_URL', '').rstrip('/') + '/rest/v1/rpc/sert_store'
+        self.headers = {'apikey': os.getenv('SERT_DB_KEY', ''),
+                        'x-sert-token': os.getenv('SERT_DB_SECRET', '')}
+        if not all(self.headers.values()) or not self.url.startswith('https://'):
+            raise StorageError('Missing database configuration.')
+
+    def rpc(self, op, key='', payload=None, prior=None):
+        try:
+            res = _HTTP.post(self.url, headers=self.headers,
+                             json=dict(op=op, k=key, payload=payload, prior=prior),
+                             timeout=httpx.Timeout(30, connect=6))
+            res.raise_for_status()
+            result = res.json()
+        except (httpx.HTTPError, ValueError):
+            raise StorageError('Database operation failed.') from None
+        if not isinstance(result, dict):
+            raise StorageError('Bad database response.')
+        if result.get('pending'):
+            raise SnapshotPending()
+        if result.get('conflict'):
+            raise Conflict()
+        return result
+
+    def read_bytes(self, key):
+        row = self.rpc('read', key)
+        if not row:
+            return None, None
+        return base64.b64decode(row['body']), row['version']
+
+    def write_bytes(self, key, raw, content_type, previous=None):
+        return self.rpc('write', key, base64.b64encode(raw).decode('ascii'), previous)['version']
+
+    def delete_probe(self, key):
+        if not key.startswith('service/probe-'):
+            raise ValueError('Invalid probe.')
+        self.rpc('delete', key)
+
+    def list_items(self, prefix):
+        cursor = None
+        while True:
+            rows = self.rpc('list', prefix, prior=cursor)['items']
+            yield from rows
+            if len(rows) < 500:
+                break
+            cursor = rows[-1]['pathname']
+
+
+# Production must never silently write back to the old source.
+if os.getenv('SERT_DB_URL') or os.getenv('VERCEL_ENV') == 'production':
+    PrivateStore = SupabaseStore
