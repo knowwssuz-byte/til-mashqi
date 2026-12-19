@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from accounts import AccountError, Accounts, normalize_login, password_bytes, same_origin, session_header
+from accounts import AccountError, Accounts, cookie_token, normalize_login, password_bytes, same_origin, session_header
 from certificate_http import PdfHandler
 from cloud_store import StorageDenied, Conflict, PrivateStore, StorageError
 from wallet import Wallets, validate_id, payment_support, card_ready
@@ -146,6 +146,9 @@ class handler(PdfHandler):
     def serve(self):
         try:
             op = parse_qs(urlsplit(self.path).query).get('op', ['me'])[0]
+            # Guests have no session to look up. Keep the public calculator independent of storage.
+            if self.command in ("GET", "HEAD") and op == "me" and not cookie_token(self):
+                return self.respond(200, {"account": None})
             store = self.get_archive()
             auth, wallets = Accounts(store), Wallets(store)
             if self.command == 'POST':

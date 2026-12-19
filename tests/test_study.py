@@ -32,3 +32,21 @@ class StudyTest(unittest.TestCase):
             self.assertTrue(document_image(data,'image/png').startswith(b'\x89PNG'))
             store.read_pdf.return_value=data
             self.assertEqual(build_report(form,store,catalog,order,publish=False),(data,url))
+
+    def test_public_session_without_storage(self):
+        from api.account import handler
+        from accounts import COOKIE
+        from cloud_store import StorageError
+        req = Mock(path='/api/account?op=me', command='GET', headers={})
+        req.get_archive.side_effect = StorageError('offline fixture')
+        handler.serve(req)
+        req.respond.assert_called_once_with(200, {'account': None})
+        req.get_archive.assert_not_called()
+        for method, op, cookie in [('GET','wallet',''), ('POST','login',''), ('GET','me', COOKIE+'='+'a'*43)]:
+            req.reset_mock()
+            req.command = method
+            req.path = '/api/account?op='+op
+            req.headers = {'Cookie':cookie}
+            handler.serve(req)
+            req.get_archive.assert_called_once()
+            self.assertEqual(req.respond.call_args.args[0],503)
