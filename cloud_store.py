@@ -17,6 +17,10 @@ class StorageError(RuntimeError):
     pass
 
 
+class StorageDenied(StorageError):
+    """The storage provider denied the server access."""
+
+
 # Reuse TLS connections within a warm serverless process.
 _HTTP = httpx.Client(timeout=httpx.Timeout(12, connect=5), follow_redirects=False,
                      limits=httpx.Limits(max_connections=20, max_keepalive_connections=10))
@@ -36,6 +40,8 @@ class PrivateStore:
         headers = {**self.headers, **(extra or {})}
         try:
             response = _HTTP.request(method, url, headers=headers, content=data)
+            if response.status_code == 403:
+                raise StorageDenied("Storage access denied.")
             raw = response.content if response.is_success else response.content[:12_000]
             return response.status_code, response.headers, raw
         except httpx.TransportError:

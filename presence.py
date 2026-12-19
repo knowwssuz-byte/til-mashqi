@@ -5,7 +5,7 @@ from urllib.parse import unquote
 
 from accounts import ADMIN, USERNAME, AccountError, data_path, update_record
 
-TTL = 60
+TTL = 270  # Allow one missed 120-second heartbeat.
 TELEGRAM = re.compile(r'tg:[1-9][0-9]{0,15}')
 TAB = re.compile(r'[a-f0-9]{32}')
 

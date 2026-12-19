@@ -572,7 +572,7 @@ document.addEventListener('visibilitychange', () => {
     refresh.catch(error => { if (error.status === 401) sessionEnded(); });
   }
 });
-if (inTelegram) window.setInterval(refreshPrices, 15000);
+if (inTelegram) window.setInterval(refreshPrices, 60000);
 el('boot-retry').addEventListener('click', initialize);
 initialize();
 

@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from accounts import AccountError, Accounts, normalize_login, password_bytes, same_origin, session_header
 from certificate_http import PdfHandler
-from cloud_store import Conflict, PrivateStore, StorageError
+from cloud_store import StorageDenied, Conflict, PrivateStore, StorageError
 from wallet import Wallets, validate_id, payment_support, card_ready
 from stars import Stars, invoice_request, invoice_status
 from receipts import save_receipt
@@ -157,6 +157,12 @@ class handler(PdfHandler):
             return self.respond(400, {'error': 'So‘rov ma’lumotlarini tekshiring.'})
         except Conflict:
             return self.respond(409, {'error': 'Hisob yangilanmoqda. Birozdan keyin qayta urinib ko‘ring.'})
+        except StorageDenied:
+            print('Freeget account: storage access denied (403)', flush=True)
+            return self.respond(503, {
+                'code': 'storage_unavailable',
+                'error': 'Hisoblar xizmati vaqtincha ishlamayapti. Parolni almashtirish shart emas. Keyinroq qayta urinib ko‘ring.'
+            })
         except (StorageError, OSError) as exc:
             print('Freeget account:', type(exc).__name__, flush=True)
             return self.respond(503, {'error': 'Aloqa vaqtincha uzildi. Qayta urinib ko‘ring.'})

@@ -18,7 +18,7 @@ function watch() {
   signal(true);
   timer = setInterval(() => {
     if (!document.hidden && navigator.onLine) signal(true);
-  }, 25000);
+  }, 120000);
 }
 
 export function trackAccount(account) {
