@@ -1,5 +1,5 @@
 """Fill the marked, anonymized copies only."""
-from pypdf import PdfReader, PdfWriter
+from pypdf import PdfReader, PdfWriter, Transformation
 from report import display_date, expiration_date
 import io
 import hashlib
@@ -69,7 +69,19 @@ def specimen(form, url, personal=None, background=None, order_key=None):
     add_qr(c,height,url,(238,566,324,652) if band else (225,674,325,774))
     c.save()
     page.merge_page(PdfReader(stream).pages[0])
-    writer.add_metadata({'/Title': MARK})
+    # Reserve the bottom 6% on generated copies only. Match compose() in personal.js.
+    width = float(page.mediabox.width)
+    page.add_transformation(Transformation().scale(.94).translate(width*.03,height*.06))
+    footer = io.BytesIO()
+    strip = Canvas(footer,pagesize=(width,height),invariant=1)
+    strip.setFillColor('#852238')
+    strip.rect(width*.03,4,width*.94,height*.06-8,stroke=0,fill=1)
+    strip.setFillColor('#FFFFFF')
+    strip.setFont('Helvetica-Bold',21)
+    strip.drawCentredString(width/2,height*.03-7,MARK)
+    strip.save()
+    page.merge_page(PdfReader(footer).pages[0])
+    writer.add_metadata({'/Title': MARK, '/PracticeFooter': 'v1'})
     result = io.BytesIO()
     writer.write(result)
     return result.getvalue()

@@ -1,4 +1,4 @@
-import { configure, examDate, valid, attachCopy, forgetCopy, erase } from './personal.js?v=qrfit3';
+import { configure, examDate, valid, attachCopy, forgetCopy, erase } from './personal.js?v=footer1';
 import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=study2';
 import { levelFor, requestId, responseError } from './account-client.js?v=live7';
 
@@ -133,7 +133,7 @@ async function readDocument(response) {
 
 function showDocument(files, shareUrl, requestBody) {
   tone(780);
-  documentUrls = {pdf:URL.createObjectURL(files.pdf), requestBody};
+  documentUrls = {pdf:URL.createObjectURL(files.pdf), pdfBlob:files.pdf, requestBody};
   downloadImage.disabled = false;
   if (files.preview) {
     documentUrls.preview = URL.createObjectURL(files.preview);

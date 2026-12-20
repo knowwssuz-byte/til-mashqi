@@ -182,7 +182,7 @@ const publish = document.getElementById('publish-copy');
 const link = document.getElementById('pdf-link');
 const kind = document.getElementById('download-kind');
 export function attachCopy(report, readDocument){
-  source={report,readDocument,link:link.href,pdf:report.pdf,preview:report.preview};
+  source={report,footer:report.pdfBlob.slice(0,4096).text().then(header=>header.includes('/PracticeFooter')),readDocument,link:link.href,pdf:report.pdf,preview:report.preview};
   edit.hidden=false;
   document.getElementById('calculate').hidden=true;
   scheduleCopy();
@@ -219,7 +219,10 @@ function scheduleCopy(){
   timer=setTimeout(async()=>{
     try{
       const picture=new Image();
-      picture.src=source.preview;
+      const current=source;
+      picture.dataset.footer=(await current.footer)?'yes':'no';
+      if(version!==generation)return;
+      picture.src=current.preview;
       await picture.decode();
       if(version!==generation)return;
       const canvas=compose(picture,values());
@@ -246,6 +249,11 @@ function compose(picture,{names,id,birth,sex}){
   canvas.height=picture.naturalHeight;
   const c=canvas.getContext('2d',{alpha:false});
   c.drawImage(picture,0,0);
+  // Older orders retain the original full-size page layout.
+  if(picture.dataset.footer==='yes'){
+    c.translate(canvas.width*.03,0);
+    c.scale(.94,.94);
+  }
   c.scale(canvas.width/595,canvas.height/842);
   const code=id?id.slice(0,2)+' '+id.slice(2):'';
   const rows=band?[names[1],names[0],code,birth.split('-').reverse().join('.'),sex]:[code?code.slice(0,3)+'•••••'+code.slice(-2):'',names[1],names[0],names[2]];

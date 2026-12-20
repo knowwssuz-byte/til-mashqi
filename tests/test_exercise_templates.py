@@ -41,7 +41,7 @@ class ExerciseTemplates(unittest.TestCase):
                     data,_=build_report(form,store,catalog,edition,publish=True,personal=dict(rows=['Example'],photo=None))
                     text=PdfReader(io.BytesIO(data)).pages[0].extract_text()
                     self.assertIn('EXAMPLE',text)
-                    self.assertEqual(text.count('NAMUNA'),2)
+                    self.assertEqual(text.count('NAMUNA'),3)
                     texts.append(text)
                 self.assertEqual(*texts)
                 if exam=='ielts':
@@ -103,6 +103,6 @@ class ExerciseTemplates(unittest.TestCase):
                     pdf=specimen(dict(exam=exam,issued='2026-01-01',scores=[7]*4),'https://example.invalid',background=data)
                     text=PdfReader(io.BytesIO(pdf)).pages[0].extract_text()
                     self.assertIn(label,text)
-                    self.assertEqual(text.count('NAMUNA'),2)
+                    self.assertEqual(text.count('NAMUNA'),3)
                     self.assertNotIn('Freeget practice copy',text)
                 self.assertNotIn('MASHQ',text)

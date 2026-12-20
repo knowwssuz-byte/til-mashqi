@@ -25,7 +25,7 @@ class StudyTest(unittest.TestCase):
             page = PdfReader(io.BytesIO(data)).pages[0]
             text = page.extract_text()
             self.assertIn(expected,text)
-            self.assertEqual(text.count('NAMUNA'),2 if exam=='ielts' else 1)
+            self.assertEqual(text.count('NAMUNA / RASMIY HUJJAT EMAS'),1)
             self.assertNotIn('PrivateTest',text)
             self.assertGreaterEqual(len(page.images),2)
             self.assertIn('multipart',preview_response(data)[0])

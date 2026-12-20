@@ -56,5 +56,5 @@ class QRTest(unittest.TestCase):
                 code,mime,raw=reader.send_content.call_args.args
                 self.assertEqual((code,mime,raw),(200,'application/pdf',response[2]))
                 text=PdfReader(io.BytesIO(raw)).pages[0].extract_text()
-                self.assertEqual(text.count('NAMUNA'),1)
+                self.assertEqual(text.count('NAMUNA / RASMIY HUJJAT EMAS'),1)
             self.assertEqual(ledger,Wallets(archive).read())
