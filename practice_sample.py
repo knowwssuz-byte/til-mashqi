@@ -22,7 +22,7 @@ def specimen(form, url, personal=None, background=None, order_key=None):
     source = PdfReader(io.BytesIO(background)) if background else PdfReader(ASSETS / ('ielts-sample.pdf' if band else 'cefr-sample.pdf'))
     writer = PdfWriter()
     page = writer.add_page(source.pages[0])
-    if page.extract_text().count('  ') != (2 if band or background else 1):
+    if page.extract_text().count('1') != (2 if band or background else 1):
         raise ValueError('Namuna belgisi topilmadi.')
     # Replace the built-in repetitive legend with a conspicuous exercise mark.
     # Custom admin labels remain intact and original files are never rewritten.
