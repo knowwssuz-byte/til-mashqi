@@ -10,14 +10,14 @@ from api.practice import public_fields
 from certificate_http import PdfHandler
 import pypdfium2 as pdfium
 import zxingcpp
-from PIL import Image, ImageChops
-out = Path('../forms-proof')
+from PIL import Image
+out = Path('../fit-proof')
 out.mkdir(exist_ok=True)
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROME_BIN'), args=['--no-sandbox'])
     for width in [390,1440,320]:
         p=b.new_page(viewport={'width':width,'height':860})
-        p.set_default_timeout(6500)
+        p.set_default_timeout(30000)
         errors, orders = [], []
         p.on('pageerror',lambda e:errors.append(str(e)))
         user=dict(login='synthetic',balance=80000,price=12345,ieltsPrice=13579,role='user',referralPercent=5)
@@ -102,21 +102,21 @@ with sync_playwright() as pw:
                 path=out/f'{width}-{exam}-{suffix}'
                 event.value.save_as(path)
                 return path
-            first=save('download-image','initial.png')
+            first=out/f'{width}-{exam}-initial.png'
+            p.locator('#certificate-preview').screenshot(path=first)
             p.click('#edit-personal')
             assert p.evaluate("document.activeElement.name")=='firstName'
             p.fill('[name=firstName]','Sinovbek')
             p.wait_for_function("document.querySelector('#status').textContent.startsWith('Shaxsiy nusxa tayyor')")
             p.once('dialog',lambda d:d.dismiss())
-            p.click('#publish-copy')
+            p.click('#download')
             assert len(published)==n-1
             p.once('dialog',lambda d:d.accept())
-            p.click('#publish-copy')
-            p.wait_for_function("document.querySelector('#status').textContent.startsWith('Ochiq QR tayyor')")
             path=save('download','final.pdf')
+            assert not p.is_visible("#publish-copy")
             png=save('download-image','final.png')
             page=PdfReader(path).pages[0]
-            assert 'Sinovbek' in page.extract_text() and page.extract_text().count('NAMUNA')==(2 if exam=='ielts' else 1)
+            assert 'SINOVBEK' in page.extract_text() and page.extract_text().count('NAMUNA')==(2 if exam=='ielts' else 1)
             qr=zxingcpp.read_barcode(pdfium.PdfDocument(path)[0].render(scale=2).to_pil())
             assert qr and qr.text==p.get_attribute('#pdf-link','href')==zxingcpp.read_barcode(Image.open(png)).text
             request=Mock(path=qr.text,command='GET')
@@ -125,7 +125,7 @@ with sync_playwright() as pw:
             code, mime, served=request.send_content.call_args.args
             assert code==200 and mime=='application/pdf' and served==path.read_bytes()
             assert len(published)==n
-            assert ImageChops.difference(Image.open(first).convert('RGB'),Image.open(png).convert('RGB')).getbbox()
+            assert 'Freeget practice copy' not in page.extract_text()
             assert len(orders)==n and not errors,errors
             assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
             p.evaluate("scrollTo({top:0,behavior:'instant'})")

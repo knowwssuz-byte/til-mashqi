@@ -2,6 +2,7 @@
 from pypdf import PdfReader, PdfWriter
 from report import display_date, expiration_date
 import io
+import hashlib
 from datetime import date
 
 from reportlab.pdfgen.canvas import Canvas
@@ -14,13 +15,20 @@ MARK = 'NAMUNA / RASMIY HUJJAT EMAS'
 
 
 
-def specimen(form, url, personal=None):
+def specimen(form, url, personal=None, background=None, order_key=None):
     template_info()
     band = form['exam'] == 'ielts'
-    source = PdfReader(ASSETS / ('ielts-sample.pdf' if band else 'cefr-sample.pdf'))
-    page = source.pages[0]
-    if page.extract_text().count('NAMUNA') != (2 if band else 1):
+    source = PdfReader(io.BytesIO(background)) if background else PdfReader(ASSETS / ('ielts-sample.pdf' if band else 'cefr-sample.pdf'))
+    writer = PdfWriter()
+    page = writer.add_page(source.pages[0])
+    if page.extract_text().count('NAMUNA') != (2 if band or background else 1):
         raise ValueError('Namuna belgisi topilmadi.')
+    if band and not background:
+        content = page.get_contents()
+        content.operations = [(args,op) for args,op in content.operations
+                              if not (op == b'Tj' and str(args[0]) == 'Freeget practice copy')]
+        page.replace_contents(content)
+    token = hashlib.sha256((order_key or url).encode()).hexdigest().upper()
     height = float(page.mediabox.height)
     stream = io.BytesIO()
     c = Canvas(stream, pagesize=(float(page.mediabox.width), height), invariant=1)
@@ -37,9 +45,9 @@ def specimen(form, url, personal=None):
     if band:
         day = date.fromisoformat(issued)
         text(284,147,day.strftime('%d/%b/%Y').upper(),70)
-        text(508,147,'S-DEMO')
+        text(506,147,'S-DEMO-'+token[:6],70)
         text(248,721,day.strftime('%d/%m/%Y'))
-        text(442,721,'DEMO')
+        text(442,721,'DEMO-'+token[6:18],123)
         score = overall(scores)
         for x,value in zip([77,172,267,362,461],[*scores,score]):
             text(x,517,f'{value:.1f}',24)
@@ -54,15 +62,13 @@ def specimen(form, url, personal=None):
         text(450,664.32,display_date(expiration_date(issued)))
     if personal:
         for value,(x,y,w) in zip(personal['rows'],field_positions(band)):
-            text(x,y,value,w)
+            text(x,y,value.upper(),w)
         if personal['photo']:
             x,y,w,h=portrait_box(band)
             c.drawImage(ImageReader(io.BytesIO(personal['photo'])),x,height-y-h,w,h)
     add_qr(c,height,url,(238,566,324,652) if band else (225,674,325,774))
     c.save()
-    writer = PdfWriter()
-    output = writer.add_page(page)
-    output.merge_page(PdfReader(stream).pages[0])
+    page.merge_page(PdfReader(stream).pages[0])
     writer.add_metadata({'/Title': MARK})
     result = io.BytesIO()
     writer.write(result)

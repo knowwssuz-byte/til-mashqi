@@ -20,10 +20,10 @@ function drawPortrait() {
   const {width, height} = portraitPreview;
   const fitX = width / portraitImage.naturalWidth;
   const fitY = height / portraitImage.naturalHeight;
-  const contain = Math.min(fitX, fitY);
+
   const cover = Math.max(fitX, fitY);
   const zoom = Number(portraitZoom.value) / 100;
-  const scale = zoom < 1 ? contain + (cover - contain) * zoom : cover * zoom;
+  const scale = cover * Math.max(1,zoom);
   const scaledWidth = portraitImage.naturalWidth * scale;
   const scaledHeight = portraitImage.naturalHeight * scale;
   portraitX.disabled = scaledWidth - width < 0.5;
@@ -34,6 +34,7 @@ function drawPortrait() {
   context.fillStyle = '#fff';
   context.fillRect(0, 0, width, height);
   context.imageSmoothingQuality = 'high';
+  context.imageSmoothingQuality = "high";
   context.drawImage(portraitImage, left, top, scaledWidth, scaledHeight);
 }
 
@@ -193,7 +194,7 @@ function scheduleCopy(){
   const {report}=source;
   if(report.image && report.pdf===source.pdf)source.publicImage=report.image;
   link.hidden=true;
-  kind.textContent='Qurilmada · QR’siz';
+  kind.textContent='Ochiq QR bilan';
   const version=generation;
   actions.forEach(b=>b.disabled=true);
   document.getElementById('zoom-image').removeAttribute('src');
@@ -223,17 +224,15 @@ function scheduleCopy(){
       if(version!==generation)return;
       const canvas=compose(picture,values());
 
-      const [png,jpeg]=await Promise.all(['image/png','image/jpeg'].map(type=>
-        new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(),type,.96))));
-      if(version!==generation)return;
-      const pdf=imagePDF(canvas,jpeg);
-      privateURLs=[URL.createObjectURL(pdf),URL.createObjectURL(png)];
-      report.pdf=privateURLs[0];
-      report.image=report.preview=privateURLs[1];
+      const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+      if(version!==generation || !png)return;
+      privateURLs=[URL.createObjectURL(png)];
+      report.pdf=null;
+      report.image=report.preview=privateURLs[0];
       preview.src=report.preview;
       actions.forEach(b=>b.disabled=false);
       publish.hidden=false;
-      status.textContent='Shaxsiy nusxa tayyor. Bu nusxa QR’siz. Hamma aynan shu natijani ochishi uchun ochiq QR yarating.';
+      status.textContent='Shaxsiy nusxa tayyor. Yuklashni tasdiqlasangiz, QR orqali bu PDF’ni hamma ochishi mumkin.';
     }catch{
       if(version===generation)status.textContent='Nusxa tayyorlanmadi. Tozalash orqali ismsiz varaqni yuklang.';
     }
@@ -254,7 +253,7 @@ function compose(picture,{names,id,birth,sex}){
     [[330,397.75,132],[225,415.8,237],[225,433.86,237],[225,452.66,237]];
   c.fillStyle='#162c44';
   c.font=band?'11px Arial':'bold 9px serif';
-  rows.forEach((v,i)=>c.fillText(v,...positions[i]));
+  rows.forEach((v,i)=>c.fillText(v.toUpperCase(),...positions[i]));
   if(portraitImage)c.drawImage(portraitPreview,...(band?[468,175,96,123]:[471,360.277,75,96.465]));
   // A local-only draft must never carry a QR pointing to a different PDF.
   c.fillStyle='white';
@@ -324,27 +323,32 @@ publish.onclick=async()=>{
   }
 };
 
-// Fixed single-page PDF. User input is only ever drawn as pixels, never interpolated into PDF syntax.
-function imagePDF(canvas,jpeg){
-  const {width,height}=canvas;
-  const h=Math.round(600*height/width);
-  const chunks=[], offsets=[0];
-  let length=0;
-  function add(data){chunks.push(data); length+=typeof data==='string'?data.length:data.size;}
-  function object(id,body){offsets[id]=length;add(id+' 0 obj\n'+body+'\nendobj\n');}
-  add('%PDF-1.4\n');
-  object(1,'<< /Type /Catalog /Pages 2 0 R >>');
-  object(2,'<< /Type /Pages /Count 1 /Kids [3 0 R] >>');
-  object(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 '+h+'] /Resources << /XObject << /Sheet 5 0 R >> >> /Contents 4 0 R >>');
-  const stream='q 600 0 0 '+h+' 0 0 cm /Sheet Do Q\n';
-  object(4,'<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream');
-  offsets[5]=length;
-  add('5 0 obj\n<< /Type /XObject /Subtype /Image /Width '+width+' /Height '+height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.size+' >>\nstream\n');
-  add(jpeg);
-  add('\nendstream\nendobj\n');
-  const start=length;
-  add('xref\n0 6\n0000000000 65535 f \n');
-  offsets.slice(1).forEach(n=>add(String(n).padStart(10,'0')+' 00000 n \n'));
-  add('trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n'+start+'\n%%EOF\n');
-  return new Blob(chunks,{type:'application/pdf'});
+// Standard downloads must never save the QR-free editor draft.
+for (const button of actions.slice(0,2)) {
+  button.addEventListener('click',async event=>{
+    if(publish.hidden)return;
+    event.stopImmediatePropagation();
+    event.preventDefault();
+    const version=generation;
+    await publish.onclick();
+    if(version===generation && publish.hidden && !button.disabled && source?.report.pdf)button.click();
+  },true);
 }
+portraitPreview.style.touchAction='none';
+portraitPreview.style.cursor='move';
+let drag;
+portraitPreview.onpointerdown=e=>{
+  if(!portraitImage)return;
+  portraitPreview.setPointerCapture(e.pointerId);
+  drag=[e.clientX,e.clientY,+portraitX.value,+portraitY.value];
+};
+portraitPreview.onlostpointercapture=()=>{drag=null;};
+portraitPreview.onpointermove=e=>{
+  if(!drag || !portraitImage)return;
+  const {width:w,height:h}=portraitPreview.getBoundingClientRect();
+  const iw=portraitImage.naturalWidth, ih=portraitImage.naturalHeight;
+  const scale=Math.max(w/iw,h/ih)*Number(portraitZoom.value)/100;
+  if(!portraitX.disabled)portraitX.value=drag[2]-100*(e.clientX-drag[0])/(iw*scale-w);
+  if(!portraitY.disabled)portraitY.value=drag[3]-100*(e.clientY-drag[1])/(ih*scale-h);
+  portraitX.dispatchEvent(new Event('input',{bubbles:true}));
+};

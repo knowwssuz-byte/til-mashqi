@@ -362,25 +362,33 @@ async function upload(op) {
   if (uploadBusy || !sample) return;
   const file = el('sample').files[0];
   const mode = el('sample-mode').value;
+  const exercise = mode !== 'sample';
+  const position = el('mark-position').value;
   if (!file || file.size > 4000000) return note(el('sample-status'), '4 MB gacha PDF tanlang.', true);
   if (op === 'publish' && (candidate?.file !== file || candidate.mode !== mode)) return;
   if (op === 'publish' && !await confirmAction('Namunani almashtirasizmi?', file.name, 'E’lon qilish')) return;
+  if (mode!==el('sample-mode').value || position!==el('mark-position').value || file!==el('sample').files[0])return;
   uploadBusy = true;
+  el('mark-position').disabled=el('restore-exercise').disabled=true;
   el('sample').disabled = el('sample-mode').disabled = el('preview').disabled = el('publish').disabled = true;
   note(el('sample-status'), op === 'preview' ? 'PDF ochilmoqda…' : 'Namuna saqlanmoqda…');
   try {
-    const response = await sampleApi(op, {method: 'POST', body: file, headers: {
-      'Content-Type': 'application/pdf', 'X-Revision': sample.revision, 'X-File-Name': encodeURIComponent(file.name),
-    }}, {mode});
+    let revision=sample.revision;
+    if(exercise)revision=op==='preview'?(await (await sampleApi('exercise-info',{}, {exam:mode})).json()).revision:candidate.revision;
+    const action=exercise?(op==='preview'?'exercise-preview':'exercise-save'):op;
+    const response = await sampleApi(action, {method: 'POST', body: file, headers: {
+      'Content-Type': 'application/pdf', 'X-Revision': revision, 'X-File-Name': encodeURIComponent(file.name),
+    }}, exercise?{exam:mode,position}:{mode,position});
     if (op === 'preview') {
       resetCandidate();
-      candidate = {file, mode, url: URL.createObjectURL(await response.blob())};
+      candidate = {file, mode, revision, url: URL.createObjectURL(await response.blob())};
       el('candidate').src = candidate.url;
       el('candidate').hidden = false;
       note(el('sample-status'), 'Namuna tayyor. Tekshirib, e’lon qiling.');
     } else {
-      showSample(await response.json());
+      if(!exercise)showSample(await response.json());
       el('sample-form').reset();
+      el('template-help').hidden=el('restore-exercise').hidden=true;
       resetCandidate();
       note(el('sample-status'), 'Yangi namuna e’lon qilindi.');
     }
@@ -391,11 +399,31 @@ async function upload(op) {
   finally {
     uploadBusy = false;
     el('sample').disabled = el('sample-mode').disabled = el('preview').disabled = false;
+    el('mark-position').disabled=el('restore-exercise').disabled=false;
     el('publish').disabled = !candidate;
   }
 }
 
-el('sample').onchange = el('sample-mode').onchange = resetCandidate;
+el('sample').onchange = el('mark-position').onchange = resetCandidate;
+el('sample-mode').onchange=()=>{
+  resetCandidate();
+  el('template-help').hidden=el('restore-exercise').hidden=el('sample-mode').value==='sample';
+  el('sample-status').textContent='';
+};
+el('restore-exercise').onclick=async()=>{
+  const exam=el('sample-mode').value;
+  if(uploadBusy || exam==='sample')return;
+  uploadBusy=true;
+  el('sample-form').inert=true;
+  try{
+    const {revision}=await (await sampleApi('exercise-info',{}, {exam})).json();
+    if(!await confirmAction('Dastlabki shablon qaytarilsinmi?',exam.toUpperCase(),'Qaytarish'))return;
+    await sampleApi('exercise-reset',{method:'POST',headers:{'X-Revision':revision}},{exam});
+    resetCandidate();
+    note(el('sample-status'),'Dastlabki shablon qaytarildi.');
+  }catch(error){handleError(el('sample-status'),error);}
+  finally{uploadBusy=false;el('sample-form').inert=false;}
+};
 el('sample-form').onsubmit = event => { event.preventDefault(); upload('preview'); };
 el('publish').onclick = () => upload('publish');
 Promise.allSettled([loadSettings(), loadTopups(), loadSample()]);

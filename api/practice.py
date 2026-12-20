@@ -19,6 +19,7 @@ from cert_config import SITE, new_key, pdf_url
 from cloud_store import Conflict, PrivateStore, StorageError
 from report import page_image, prepare_photo
 from practice_sample import specimen
+import exercise_templates as templates
 from samples import SampleCatalog
 from wallet import Wallets, amount, now, validate_id
 
@@ -57,6 +58,8 @@ def normalize(payload):
 def prepare_order(form, catalog, price, fingerprint):
     order = dict(key=new_key(), origin=catalog.origin, price=price,
                  fingerprint=fingerprint, at=now(), exam=form['exam'])
+    if hasattr(catalog,'store'):
+        order['exerciseTemplate'] = templates.current(catalog.store,form['exam'])[0]['revision']
     return order
 
 
@@ -106,7 +109,8 @@ def build_report(form, store, catalog, order, *, publish, personal=None):
         if document is None:
             raise StorageError('Published practice PDF could not be read.')
         return document, url
-    document = specimen(form,url,personal)
+    background = templates.read_template(store,form['exam'],order.get('exerciseTemplate','builtin'))
+    document = specimen(form,url,personal,background,order.get('originalKey',order['key']))
     if store.publish_pdf(order['key'], document) != document:
         raise StorageError('Practice document key conflict.')
     return document, url
@@ -216,7 +220,7 @@ class handler(BaseHTTPRequestHandler):
                     return self.error(400,'Ism, sana, ID va ulashish roziligini tekshiring.')
                 # Bound publicly saved editions independently of login and checkout.
                 Accounts(store)._limit('sample-share', identity.login, 20)
-                edition = dict(order,key=new_key(),origin=catalog.origin)
+                edition = dict(order,key=new_key(),origin=catalog.origin,originalKey=order["key"])
                 document,url = build_report(form,store,catalog,edition,publish=True,personal=personal)
                 return self.send_data(200,*self.format_document(document),url,balance)
             prepared = order or prepare_order(form, catalog, price, fingerprint)

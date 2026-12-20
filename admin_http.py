@@ -54,6 +54,28 @@ class AdminRoutes:
             return self.admin_error(403, 'Sahifani yangilab, yana urinib ko‘ring.')
         auth.require(self, admin=True)
         catalog = SampleCatalog(store,self.site_origin())
+        if op.startswith('exercise-'):
+            import exercise_templates as templates
+            from practice_sample import specimen
+            from report import page_image
+            import io
+            exam = val('exam')
+            if get and op == 'exercise-info':
+                return self.json_result(200,templates.current(store,exam)[0])
+            if not get and op in ('exercise-preview','exercise-save','exercise-reset'):
+                expected = self.headers.get('X-Revision','')
+                if op == 'exercise-reset':
+                    return self.json_result(200,templates.activate(store,exam,expected,None))
+                raw = self.read_body(MAX_UPLOAD)
+                if raw is None: return
+                data = templates.marked(raw,exam,val('position'))
+                if op == 'exercise-preview':
+                    form = dict(exam=exam,issued='2026-01-01',scores=[7 if exam=='ielts' else 60]*4)
+                    pdf = specimen(form,'https://example.invalid/',dict(rows=['TEST']*4,photo=None),data)
+                    buf = io.BytesIO()
+                    page_image(pdf,1.5).save(buf,'WEBP',quality=90)
+                    return self.send_content(200,'image/webp',buf.getvalue())
+                return self.json_result(200,templates.activate(store,exam,expected,data))
         if get and op == 'info':
             return self.json_result(200,catalog.current()[0])
         if not get and op in ('preview','publish'):
@@ -62,6 +84,9 @@ class AdminRoutes:
                 return self.admin_error(415,'PDF fayl va foydalanish turini tanlang.')
             raw = self.read_body(MAX_UPLOAD)
             if raw is None: return
+            if mode == 'sample':
+                from exercise_templates import marked
+                raw = marked(raw,'cefr',val('position','middle'))
             candidate = catalog.prepare(raw, mode)
             if op == 'preview':
                 return self.send_content(200,'image/webp',candidate[3])

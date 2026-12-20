@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="/app-refresh.css?v=starsauto1">
   <link rel="stylesheet" href="/access.css?v=5">
   <link rel="stylesheet" href="/dashboard.css?v=live7">
-  <script src="/admin.js?v=study2" type="module"></script>
+  <script src="/admin.js?v=qrfit3" type="module"></script>
 <link rel="stylesheet" href="/prism-admin.css?v=1"><link rel="stylesheet" href="/study.css"></head>
 <body>
 <header class="site-header">
@@ -161,9 +161,9 @@
     <h2 class="section-heading">Namuna va shablon</h2>
     <div class="sample-grid">
       <article class="active-card glass">
-        <h2>Amaldagi namuna</h2>
+        <h2>Ko‘rgazmali namuna</h2>
         <a class="thumbnail" href="/namuna.pdf" target="_blank" rel="noopener">
-          <img id="cover" width="400" height="566" alt="Amaldagi namunaning ko‘rinishi" hidden loading="lazy">
+          <img id="cover" width="400" height="566" alt="Ko‘rgazmali namunaning ko‘rinishi" hidden loading="lazy">
         </a>
         <p id="sample-name"></p>
         <a class="textlink" href="/namuna.pdf" target="_blank" rel="noopener">
@@ -175,8 +175,20 @@
         <label for="sample-mode">PDF turi</label>
         <select id="sample-mode">
           <option value="sample">Saytdagi ko‘rgazmali namuna</option>
-          <option value="blank">Forma to‘ldiradigan shablon</option>
+          <option value="cefr">CEFR · PDF shabloni</option>
+          <option value="ielts">IELTS · PDF shabloni</option>
         </select>
+        <div id="placement">
+          <label for="mark-position">NAMUNA matnining joyi</label>
+          <select id="mark-position">
+            <option value="upper">Yuqoriroqda</option>
+            <option selected value="middle">Markazda</option>
+            <option value="lower">Pastroqda</option>
+          </select>
+          <p>NAMUNA sarlavhada va diagonal qo‘yiladi.</p>
+          <p id="template-help" hidden>Ism, surat va QR kodsiz bo‘sh fon yuklang. Maydonlar joyi o‘zgarmaydi. Sinov ma’lumotlari bilan joylashuvni tekshiring.</p>
+          <button id="restore-exercise" hidden type="button" class="secondary">Dastlabki shablonni qaytarish</button>
+        </div>
         <label for="sample">A4 PDF · bir sahifa, 4 MB gacha</label>
         <input id="sample" type="file" accept=".pdf,application/pdf" required>
         <div class="actions">
