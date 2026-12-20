@@ -41,9 +41,9 @@ def specimen(form, url, personal=None, background=None, order_key=None):
         c.translate(float(page.mediabox.width)/2, height*(.54 if band else .49))
         c.rotate(28)
         c.setFont('Helvetica-Bold',51)
-        c.setFillColor('#454E5B')
-        c.setFillAlpha(.43)
-        c.drawCentredString(0,0,'ㅤ')
+        c.setFillColor('#FFFFFF')
+        c.setFillAlpha(.1)
+        c.drawCentredString(0,0,'.')
         c.restoreState()
 
     def text(x,y,value,limit=100,colour='#141414'):
@@ -89,7 +89,7 @@ def specimen(form, url, personal=None, background=None, order_key=None):
     c.save()
     page.merge_page(PdfReader(stream).pages[0])
     text_out = page.extract_text()
-    if text_out.count(MARK)!=1 or (not background and 'ㅤ' not in text_out):
+    if text_out.count(MARK)!=1 or (not background and '.' not in text_out):
         raise ValueError('Mashq belgisini tekshiring.')
     writer.add_metadata({'/Title':MARK})
     result = io.BytesIO()
