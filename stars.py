@@ -12,11 +12,11 @@ def invoice_request(settings, login, units):
         raise AccountError(400, '1 dan 1000 gacha butun Stars kiriting.')
     reference = secrets.token_hex(12)
     return {
-        'title': 'Freeget balansi',
-        'description': f'Freeget hisobiga {units} Stars qo‘shish',
+        'title': 'Sertifikatchi balansi',
+        'description': f'Sertifikatchi hisobiga {units} Stars qo‘shish',
         'payload': f'topup:{login[3:]}:{units}:{reference}',
-        'currency': 'XTR',
-        'prices': [{'label': 'Freeget balansi', 'amount': units}],
+        'currency': 'XTR', 'provider_token': '',
+        'prices': [{'label': 'Sertifikatchi balansi', 'amount': units}],
     }, reference
 
 

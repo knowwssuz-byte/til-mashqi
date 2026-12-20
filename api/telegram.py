@@ -56,16 +56,19 @@ def direct_message(message):
     argument = pieces[1] if len(pieces) == 2 else ''
     chat = message['chat']['id']
     if command == '/start':
-        url = APP_URL + ('/#topup-stars' if argument == 'stars' else '')
+        params = {}
         if re.fullmatch(r'ref_[1-9][0-9]{0,15}', argument):
             user_id = message['from']['id']
             Accounts(PrivateStore()).telegram_identity(user_id, argument)
-            url += '/?' + urlencode({'invite': sign_invite(user_id, argument)})
+            params['invite'] = sign_invite(user_id, argument)
+        # Telegram reserves the URL fragment for signed launch data.
+        stars_url = APP_URL + '/?' + urlencode({**params, 'view': 'topup-stars'})
+        url = stars_url if argument == 'stars' else APP_URL + ('/?' + urlencode(params) if params else '')
         bot_api('sendMessage', {
-            'chat_id': chat, 'text': 'Freeget’ni oching yoki Stars bilan balansni to‘ldiring.',
+            'chat_id': chat, 'text': 'Sertifikatchi’ni oching yoki Stars bilan balansni to‘ldiring.',
             'reply_markup': {'inline_keyboard': [
-                [{'text': 'Freeget’ni ochish', 'web_app': {'url': url}}],
-                [{'text': 'Stars orqali to‘ldirish', 'web_app': {'url': url.split('#')[0] + '#topup-stars'}}],
+                [{'text': 'Sertifikatchi’ni ochish', 'web_app': {'url': url}}],
+                [{'text': 'Stars orqali to‘ldirish', 'web_app': {'url': stars_url}}],
             ]},
         })
     elif command in ('/topup', '/balance'):
@@ -79,7 +82,7 @@ def direct_message(message):
             bot_api('sendMessage', {
                 'chat_id': chat, 'text': 'Summani kiriting. Masalan, 50 ⭐ uchun /stars 50 yozing.',
                 'reply_markup': {'inline_keyboard': [
-                    [{'text': 'Balans bo‘limi', 'web_app': {'url': APP_URL + '/?view=topup'}}],
+                    [{'text': 'Stars bilan to‘ldirish', 'web_app': {'url': APP_URL + '/?view=topup-stars'}}],
                 ]},
             })
             return

@@ -18,6 +18,7 @@ const password = el('login-password');
 const statusFor = {pending: '… Tekshiruvda', approved: '✓ Tasdiqlangan', rejected: '× Rad etilgan'};
 let account;
 let initialized = false;
+let invoiceBusy = false, starsReady = false;
 let registering = false;
 let wallet;
 const referrals = referralPage(() => account, updateBalance, sessionEnded, showBonusRate);
@@ -26,9 +27,11 @@ const referrals = referralPage(() => account, updateBalance, sessionEnded, showB
 
 
 function route(focus = false) {
-  const hash = location.hash.slice(1);
-  const requested = params.get('view') === 'topup' && (!hash || hash.startsWith('tgWebApp'))
-    ? 'topup' : hash;
+  const hash = location.hash.slice(1).split(/[?&]/, 1)[0];
+  const view = params.get('view');
+  const launch = ['topup', 'topup-stars'].includes(view) ? view :
+    inTelegram && telegramApp.initDataUnsafe?.start_param === 'stars' ? 'topup-stars' : '';
+  const requested = !hash || hash.startsWith('tgWebApp') ? launch : hash;
   el('legacy-auth').hidden = inTelegram;
   el('card-link').hidden = Boolean(inTelegram || account?.telegram);
   if (inTelegram && initialized && !account) {
@@ -458,7 +461,8 @@ function showTelegramWallet(data) {
   el('stars-unavailable').textContent = labels[data.starPaymentStatus] || '';
   el('stars-unavailable').hidden = enabled;
   el('star-form').hidden = false;
-  el('star-submit').disabled = !enabled;
+  starsReady = enabled;
+  el('star-submit').disabled = !enabled || invoiceBusy;
   updateStarEstimate();
   el('star-check-status').hidden = !readPendingInvoice();
 }
@@ -481,11 +485,14 @@ for (const button of document.querySelectorAll('[data-stars]')) {
 }
 el('star-amount').addEventListener('input', updateStarEstimate);
 
+const localInvoices = new Map();
 function readPendingInvoice() {
+  if (localInvoices.has(account?.login)) return localInvoices.get(account.login);
   try { return JSON.parse(sessionStorage.getItem('freeget-stars-' + account.login)); }
   catch { return null; }
 }
 function rememberInvoice(login, reference) {
+  localInvoices.set(login, reference ? {reference, at: Date.now()} : null);
   try {
     if (reference) sessionStorage.setItem('freeget-stars-' + login, JSON.stringify({reference, at:Date.now()}));
     else sessionStorage.removeItem('freeget-stars-' + login);
@@ -523,30 +530,44 @@ el('star-check-status').addEventListener('click', event => {
   });
 });
 
-el('star-form').addEventListener('submit', event => {
+el('star-form').addEventListener('submit', async event => {
   event.preventDefault();
+  const button = el('star-submit');
+  if (!account?.telegram || invoiceBusy || button.disabled || !starsReady) return;
   const status = el('telegram-wallet-status');
   const login = account.login;
-  whileBusy(event.submitter, async () => {
+  invoiceBusy = button.disabled = true;
+  try {
+    const pending = readPendingInvoice();
+    if (pending && Date.now() - pending.at < 120000) return await checkStarPayment(login, pending.reference);
+    note(status, 'Telegram to‘lov oynasi ochilmoqda…');
+    const {invoice, reference} = await balanceApi('star-invoice', {stars: el('star-amount').valueAsNumber});
+    if (account?.login !== login || views.topup.hidden) return;
+    if (!/^https:\/\/t\.me\/(?:\$|invoice\/)[\w-]+$/.test(invoice)) throw new Error('Telegram havolasi yaroqsiz.');
+    rememberInvoice(login, reference);
+    el('star-check-status').hidden = false;
+    let result;
     try {
-      const pending = readPendingInvoice();
-      if (pending && Date.now() - pending.at < 120000) return await checkStarPayment(login, pending.reference);
-      const {invoice, reference} = await balanceApi('star-invoice', {stars: el('star-amount').valueAsNumber});
-      if (!inTelegram || !telegramApp.isVersionAtLeast?.('6.1')) {
-        window.location.assign(invoice);
-        rememberInvoice(login, reference);
-        return;
-      }
-      const result = await new Promise(resolve => telegramApp.openInvoice(invoice, resolve));
-      if (result === 'paid' || result === 'pending') {
-        rememberInvoice(login, reference);
-        el('star-check-status').hidden = false;
-        await checkStarPayment(login, reference);
-      } else if (result === 'failed') {
-        note(status, 'To‘lov amalga oshmadi.', true);
-      }
-    } catch (error) { note(status, error.message, true); }
-  });
+      if (!telegramApp?.isVersionAtLeast?.('6.1') || !telegramApp.openInvoice) throw new Error();
+      result = await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => resolve('pending'), 60000);
+        try { telegramApp.openInvoice(invoice, value => { clearTimeout(timer); resolve(value); }); }
+        catch (error) { clearTimeout(timer); reject(error); }
+      });
+    } catch {
+      note(status, 'Telegram’da to‘lovni yakunlang va holatini tekshiring.');
+      if (telegramApp?.openTelegramLink) telegramApp.openTelegramLink(invoice);
+      else window.location.assign(invoice);
+      return;
+    }
+    if (account?.login !== login || readPendingInvoice()?.reference !== reference) return;
+    if (result === 'failed' || result === 'cancelled') {
+      rememberInvoice(login, null);
+      el('star-check-status').hidden = true;
+      note(status, result === 'failed' ? 'To‘lov amalga oshmadi.' : 'To‘lov bekor qilindi.', result === 'failed');
+    } else await checkStarPayment(login, reference);
+  } catch (error) { note(status, error.message, true); }
+  finally { invoiceBusy = false; button.disabled = !starsReady; }
 });
 
 let refreshingPrices = false;

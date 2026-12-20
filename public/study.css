@@ -191,3 +191,78 @@ input:not([type=checkbox]),.entry-field,#results .preview-placeholder{background
 #publish-copy{grid-column:1/-1}
 #pdf-link{overflow-wrap:anywhere}
 #status{line-height:1.55}
+
+/* Frosted surfaces. The solid base also works in older embedded browsers. */
+:root{--ice-edge:#c3e4ff85;--ice-depth:inset 0 1px 1px #fff8,inset 1px 0 2px #cceaff40,inset 0 -3px 5px #07153070,0 5px 14px #02091947}
+body:has(#auth-view:not([hidden])) .sky{
+ background:radial-gradient(ellipse 32% 46% at 28% 34%,#2866ae8a,transparent),radial-gradient(ellipse 45% 48% at 86% 75%,#008d9b54,transparent),radial-gradient(ellipse 40% 50% at 74% 8%,#3c4fb773,transparent),#07132b}
+.brand-seal{display:grid;place-items:center;width:36px;aspect-ratio:1;flex:none;border-radius:13px;transform:rotate(-9deg);background:linear-gradient(140deg,#adfff5,#4ccee8 38%,#4866df 95%);box-shadow:var(--ice-depth)}
+.brand-seal:before{content:"";width:16px;height:8px;border:solid white;border-width:0 0 4px 4px;border-radius:2px;transform:translateY(-2px) rotate(-36deg)}
+.header-inner .brand{gap:10px}
+.quick .gem{width:29px;height:29px;object-fit:contain}
+body :is(.primary,.secondary,.quick,.header-control,.download,.pdf-link,.step button,.card-action,#auth-submit,#quick-reset,#ref-withdraw){
+ --tint:#254479;position:relative;isolation:isolate;overflow:hidden;color:#fff;
+ border:1px solid var(--ice-edge);border-bottom-color:#8ebbff68;border-radius:18px;
+ background:radial-gradient(ellipse 90% 73% at 20% 0%,#d4eeff38,transparent),linear-gradient(168deg,#cfeaff14,transparent 55%,#97dcff18),var(--tint);
+ box-shadow:var(--ice-depth);transition:box-shadow .15s,filter .15s,transform .13s}
+body :is(.primary,#auth-submit,.card-action,#ref-withdraw){--tint:#224ec0}
+body #start{--tint:#006c77}
+body :is(.primary,.secondary,.quick,.download,.card-action,#ref-withdraw)::before{
+ content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ background:radial-gradient(ellipse 27% 2px at 22% 0,#fff,transparent),radial-gradient(ellipse 25% 2px at 78% 100%,#c4faffba,transparent)}
+body .primary::after{display:none}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ body :is(.primary,.secondary,.quick,.header-control,.download,.pdf-link,.step button,.card-action,#auth-submit,#quick-reset,#ref-withdraw){
+ --tint:#6d9be42b;-webkit-backdrop-filter:blur(13px) saturate(155%);backdrop-filter:blur(13px) saturate(155%)}
+ body :is(.primary,#auth-submit,.card-action,#ref-withdraw){--tint:#265addb8}
+ body #start{--tint:#007484c9}
+}
+body :is(.primary,.secondary,.quick,.download,.header-control,.step button,.pdf-link):not(:disabled):active{transform:scale(.978);box-shadow:inset 0 3px 7px #041439a6,inset 0 -1px #e5faff80}
+body :is(button,a):focus-visible{outline:3px solid #94fff2;outline-offset:4px}
+body button:disabled{opacity:.56;filter:saturate(.52)}
+body .quick{border-radius:99px;padding:7px 16px;min-height:46px}
+#auth-view{max-width:1070px;gap:7%;grid-template-columns:1.08fr 1fr}
+#auth-view .lead{position:relative;padding:0 0 12px;isolation:isolate}
+#auth-view .lead:before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:46%;background:radial-gradient(ellipse,#57aafa47,transparent 68%)}
+#auth-view .book-art{width:clamp(196px,31svh,300px);margin:0 auto 4px;filter:drop-shadow(0 16px 20px #00042b47)}
+.lead .eyebrow{display:flex;gap:9px;align-items:center;justify-content:center}
+.lead .eyebrow span{color:#cce6ff;background:#92b7ff16;border:1px solid #acdcff45;border-radius:40px;padding:5px 13px;font-size:13px;letter-spacing:.015em}
+#auth-view .lead h2{font-size:clamp(47px,4.8vw,69px);letter-spacing:-.06em;line-height:1.04;margin:16px auto}
+#auth-view .lead em{color:#8ceee6}
+#auth-view .lead p{line-height:1.55;margin:12px auto 20px;max-width:355px;color:#cad9f5}
+#auth-view #start{font-size:17px;min-height:56px;max-width:355px}
+#start span{font-size:23px;line-height:1}
+#auth-view .lead strong{color:#bbd3eb;font-size:14px;letter-spacing:0}
+#auth-view .entry-body{padding:clamp(24px,3vw,42px);border-radius:32px;border:1px solid #b5deff63;background:linear-gradient(145deg,#94baff2e,#37588626 57%,#86dbff14),#0d2047a8;box-shadow:inset 0 1px 2px #e5f5ff66,inset 0 -2px 5px #87c6fe21,0 30px 65px #00092359}
+.entry-lock{float:right;margin:-8px -7px 0 4px;object-fit:contain}
+#auth-title{letter-spacing:-.045em;line-height:1.2}
+#entry-hint{color:#c8d8f0;margin:8px 0 23px;font-size:15px}
+#auth-form{clear:both}
+#auth-form .entry-field{border:1px solid #93b6eb66;background:#061533ac;box-shadow:inset 0 3px 6px #030d244f,0 1px #e6f7ff26;border-radius:16px}
+#auth-form .entry-field:focus-within{border-color:#94f4ec;box-shadow:0 0 0 3px #81e5f324}
+#auth-form input{font-size:16px;min-height:52px}
+#auth-form input::placeholder{color:#b5c7e1}
+#auth-submit,#telegram-launch{min-height:54px;font-size:16px}
+#auth-toggle{color:#94f4ea;min-height:44px}
+#auth-view .auth-switch{margin:6px 0;flex-wrap:wrap}
+#auth-topup{min-height:44px;margin-bottom:-10px}
+@media(max-width:850px){
+ #auth-view{gap:3%}.entry-lock{width:54px;height:54px}
+}
+@media(max-width:780px){
+ body:has(#auth-view:not([hidden])) main{padding-top:8px}
+ #auth-view{display:block;max-width:478px}
+ #auth-view .book-art{width:clamp(118px,19svh,174px)}
+ #auth-view .lead h2{font-size:clamp(35px,10.7vw,48px);margin:11px 0}
+ #auth-view .lead p{font-size:15px;max-width:330px;margin:10px auto 14px}
+ #auth-view .lead{padding:0 6px 21px}
+ #auth-view .entry-body{padding:24px 20px;border-radius:25px}
+ #auth-view .eyebrow span{font-size:12px;padding:3px 10px}
+ #auth-view .lead strong{margin-top:9px}
+ #entry-hint{font-size:14px;margin-bottom:16px}
+ .brand-seal{width:30px;border-radius:10px}
+ .brand-seal:before{width:14px;height:7px}
+ .header-inner .brand{gap:7px}
+}
+@media(max-width:425px){body .quick{padding:6px;width:46px}#auth-title{font-size:clamp(21px,6.3vw,26px)}}
+@media(prefers-reduced-transparency:reduce){body :is(.primary,.secondary,.quick,.header-control,.download,.pdf-link,.step button,.card-action,#auth-submit){backdrop-filter:none;-webkit-backdrop-filter:none;--tint:#254479}}

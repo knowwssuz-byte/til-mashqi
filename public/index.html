@@ -6,21 +6,21 @@
   <meta name="theme-color" content="#0b2023">
   <meta name="description" content="CEFR yoki IELTS ballaringizni hisoblang, mashq varag‘ini ko‘ring va PDFni yuklab oling.">
   <title>Sertifikatchi · Ball hisoblash</title>
-  <link rel="icon" href="/clay/star.webp">
+  <link rel="icon" href="/frost/book.webp">
   <link rel="preload" as="font" type="font/woff" href="/crystal/manrope.woff" crossorigin>
   <link rel="stylesheet" href="/prism.css?v=1">
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="/practice.js?v=cefr6" type="module"></script>
-<link rel="stylesheet" href="/study.css?v=oneqr5">
+  <script src="/practice.js?v=frost7" type="module"></script>
+<link rel="stylesheet" href="/study.css?v=frost7">
 </head>
 <body>
 <div class="sky" aria-hidden="true"></div>
 <header class="site-header">
   <div class="shell header-inner">
     <a class="brand" href="#home" aria-label="Sertifikatchi bosh sahifasi">
-      <img class="gem" width="50" height="50" alt="" src="/clay/star.webp" loading="lazy"><span class="wordmark">Sertifikatchi</span>
+      <span class="brand-seal" aria-hidden="true"></span><span class="wordmark">Sertifikatchi</span>
     </a>
-    <button class="quick" aria-label="Tez hisoblash" aria-haspopup="dialog" data-quick type="button"><img class="gem" width="24" height="24" alt="" src="/clay/star.webp" loading="lazy"> Tez hisoblash</button>
+    <button class="quick" aria-label="Tez hisoblash" aria-haspopup="dialog" data-quick type="button"><img class="gem" width="24" height="24" alt="" src="/frost/calc.png"> Tez hisoblash</button>
     <nav id="site-nav" aria-label="Asosiy menyu" hidden>
       <button id="balance-open" class="wallet-button header-control" type="button" aria-haspopup="dialog">
         <img src="/clay/wallet.webp" alt="" width="36" height="36">
@@ -39,23 +39,24 @@
 </header>
 <main class="shell">
   <div id="app-boot" class="boot-card glass" aria-live="polite">
-    <img class="gem" width="80" height="80" alt="" src="/clay/star.webp" loading="lazy">
+    <img class="gem" width="80" height="80" alt="" src="/frost/mobile.webp">
     <div id="boot-progress" class="boot-progress" aria-hidden="true"></div>
     <span id="boot-text">Yuklanmoqda…</span>
     <button id="boot-retry" class="secondary compact" type="button" hidden>Qayta urinish</button>
   </div>
   <section id="auth-view" class="auth-view glass" aria-labelledby="auth-title" hidden>
     <div class="lead">
-      <img src="/clay/hero.webp" srcset="/clay/hero-sm.webp 220w, /clay/hero.webp 408w" sizes="(max-width:780px) 45vw, 280px" width="400" height="400" fetchpriority="high" alt="">
-      <div class="eyebrow">CEFR &nbsp; / &nbsp; IELTS Academic</div>
-      <h2>Ballingizni<br><em>bilib oling.</em></h2>
-      <p>To‘rtta ko‘nikma ballini kiriting va taxminiy darajangizni bepul ko‘ring.</p>
-      <button class="primary" id="start" type="button" aria-haspopup="dialog">Ballni hisoblash <span aria-hidden="true">→</span></button>
+      <img class="book-art" src="/frost/book.webp" srcset="/frost/mobile.webp 288w, /frost/book.webp 496w" sizes="(max-width:780px) 145px, 296px" width="400" height="400" fetchpriority="high" alt="">
+      <div class="eyebrow"><span>CEFR</span><span>IELTS Academic</span></div>
+      <h2>Ballingizni<br><em>hisoblang</em></h2>
+      <p>To‘rtta ko‘nikma bo‘yicha ballaringizni kiriting va taxminiy darajangizni bilib oling.</p>
+      <button class="primary" id="start" type="button" aria-haspopup="dialog">Ballni bepul hisoblash <span aria-hidden="true">→</span></button>
       <strong>Hisob kerak emas</strong>
     </div>
     <div class="entry-body">
+      <img class="entry-lock" width="72" height="72" alt="" src="/frost/lock.png">
       <h1 id="auth-title" tabindex="-1">Hisobga kirish</h1>
-      <p class="entry-hint" id="entry-hint">Davom etish uchun ma’lumotlaringizni kiriting.</p>
+      <p class="entry-hint" id="entry-hint">Login va parolingizni kiriting.</p>
       <div id="legacy-auth">
         <form id="auth-form" class="account-form" method="post" novalidate>
           <label for="login-name">Login</label>
@@ -83,7 +84,7 @@
         </div>
       </div>
       <div class="entry-divider">yoki</div>
-      <a id="telegram-launch" class="secondary" href="https://t.me/srtificatchi_bot"><img class="gem" width="30" height="30" alt="" src="/crystal/plane.png" loading="lazy">
+      <a id="telegram-launch" class="secondary" href="https://t.me/srtificatchi_bot"><img class="gem" width="30" height="30" alt="" src="/frost/plane.png" loading="lazy">
         Telegram’da ochish
       </a>
       <p id="telegram-status" class="account-status" role="status"></p>
