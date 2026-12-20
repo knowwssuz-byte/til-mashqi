@@ -44,6 +44,10 @@ class ExerciseTemplates(unittest.TestCase):
                     self.assertEqual(text.count('NAMUNA'),3)
                     texts.append(text)
                 self.assertEqual(*texts)
+                if exam=='cefr':
+                    self.assertRegex(text,r'M-[A-Z2-7]{6}')
+                    self.assertNotIn('DEMO',text)
+                    self.assertIn('NAMUNA / RASMIY HUJJAT EMAS',text)
                 if exam=='ielts':
                     self.assertRegex(text,r'S-DEMO-[A-F0-9]{6}')
                     self.assertRegex(text,r'DEMO-[A-F0-9]{12}')

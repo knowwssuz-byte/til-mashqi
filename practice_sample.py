@@ -3,6 +3,7 @@ from pypdf import PdfReader, PdfWriter
 from report import display_date, expiration_date
 import io
 import hashlib
+from base64 import b32encode
 from datetime import date
 
 from reportlab.pdfgen.canvas import Canvas
@@ -66,7 +67,8 @@ def specimen(form, url, personal=None, background=None, order_key=None):
         text(551,517,estimated_level(score),24)
     else:
         score = int(sum(scores)/4+.5)
-        text(352.5,340.69,'DEMO')
+        practice_id = b32encode(bytes.fromhex(token)).decode('ascii')[:6]
+        text(352.5,340.69,'M-'+practice_id)
         text(502.5,503.49,practice_level(score),38)
         for (x,y),value in zip([(225,550),(345,550),(226.5,602),(345,603.5),(498.75,550.85)],[*scores,score]):
             text(x,y,value,28)
