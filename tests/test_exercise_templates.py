@@ -86,3 +86,23 @@ class ExerciseTemplates(unittest.TestCase):
             self.assertEqual(saved[0],200)
             self.assertEqual(call('reset','admin')[0],409)
             self.assertEqual(call('reset','admin',json.loads(saved[2])['revision'])[0],200)
+
+    def test_edit_without_upload(self):
+        from exercise_templates import relabel, label_text
+        from practice_sample import specimen
+        for invalid in ('','NAMUNASIZ','X NAMUNA NAMUNA','A'*35+' NAMUNA'):
+            with self.assertRaises(InvalidSample):
+                label_text(invalid)
+        with tempfile.TemporaryDirectory() as directory:
+            store=LocalArchive(directory)
+            for exam in ('cefr','ielts'):
+                revision='builtin'
+                for label in ('MASHQ NAMUNA','NAMUNA / SINOV'):
+                    data,base=relabel(store,exam,revision,'middle',label)
+                    revision=activate(store,exam,revision,data,label,'middle',base)['revision']
+                    pdf=specimen(dict(exam=exam,issued='2026-01-01',scores=[7]*4),'https://example.invalid',background=data)
+                    text=PdfReader(io.BytesIO(pdf)).pages[0].extract_text()
+                    self.assertIn(label,text)
+                    self.assertEqual(text.count('NAMUNA'),2)
+                    self.assertNotIn('Freeget practice copy',text)
+                self.assertNotIn('MASHQ',text)

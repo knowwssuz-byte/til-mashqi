@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="/app-refresh.css?v=starsauto1">
   <link rel="stylesheet" href="/access.css?v=5">
   <link rel="stylesheet" href="/dashboard.css?v=live7">
-  <script src="/admin.js?v=qrfit3" type="module"></script>
+  <script src="/admin.js?v=label4" type="module"></script>
 <link rel="stylesheet" href="/prism-admin.css?v=1"><link rel="stylesheet" href="/study.css"></head>
 <body>
 <header class="site-header">
@@ -179,14 +179,17 @@
           <option value="ielts">IELTS · PDF shabloni</option>
         </select>
         <div id="placement">
-          <label for="mark-position">NAMUNA matnining joyi</label>
+          <label for="mark-text">Namuna sarlavhasi</label>
+          <input id="mark-text" type="text" maxlength="32" value="NAMUNA" required aria-describedby="mark-help">
+          <small id="mark-help">Masalan, MASHQ NAMUNA. NAMUNA so‘zi majburiy. Diagonal belgi doim saqlanadi.</small>
+          <label for="mark-position">Diagonal yozuv joyi</label>
           <select id="mark-position">
             <option value="upper">Yuqoriroqda</option>
             <option selected value="middle">Markazda</option>
             <option value="lower">Pastroqda</option>
           </select>
           <p>NAMUNA sarlavhada va diagonal qo‘yiladi.</p>
-          <p id="template-help" hidden>Ism, surat va QR kodsiz bo‘sh fon yuklang. Maydonlar joyi o‘zgarmaydi. Sinov ma’lumotlari bilan joylashuvni tekshiring.</p>
+          <p id="template-help" hidden>Faqat yozuvni tahrirlash uchun fayl tanlamang. Shablonni almashtirish uchun ism, surat va QR kodsiz bo‘sh fon yuklang. Maydonlar joyi o‘zgarmaydi. Sinov ma’lumotlari bilan joylashuvni tekshiring.</p>
           <button id="restore-exercise" hidden type="button" class="secondary">Dastlabki shablonni qaytarish</button>
         </div>
         <label for="sample">A4 PDF · bir sahifa, 4 MB gacha</label>
