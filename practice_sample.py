@@ -29,7 +29,7 @@ def specimen(form, url, personal=None, background=None, order_key=None):
     if not background:
         content = page.get_contents()
         content.operations = [(args,op) for args,op in content.operations
-                              if not (op == b'Tj' and str(args[0]) in ('Freeget practice copy','1'))]
+                              if not (op == b'Tj' and str(args[0]) in ('Freeget practice copy','NAMUNA'))]
         page.replace_contents(content)
     token = hashlib.sha256((order_key or url).encode()).hexdigest().upper()
     height = float(page.mediabox.height)
