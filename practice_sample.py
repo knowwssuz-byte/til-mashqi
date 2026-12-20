@@ -1,5 +1,5 @@
 """Fill the marked, anonymized copies only."""
-from pypdf import PdfReader, PdfWriter, Transformation
+from pypdf import PdfReader, PdfWriter
 from report import display_date, expiration_date
 import io
 import hashlib
@@ -11,7 +11,7 @@ from reportlab.pdfbase.pdfmetrics import stringWidth
 from report import ASSETS, FIELD_FONT, add_qr, practice_level, template_info
 from ielts import estimated_level, overall
 
-MARK = '  '
+MARK = 'NAMUNA / RASMIY HUJJAT EMAS'
 
 
 
@@ -23,15 +23,27 @@ def specimen(form, url, personal=None, background=None, order_key=None):
     page = writer.add_page(source.pages[0])
     if page.extract_text().count('NAMUNA') != (2 if band or background else 1):
         raise ValueError('Namuna belgisi topilmadi.')
-    if band and not background:
+    # Replace the built-in repetitive legend with a conspicuous exercise mark.
+    # Custom admin labels remain intact and original files are never rewritten.
+    if not background:
         content = page.get_contents()
         content.operations = [(args,op) for args,op in content.operations
-                              if not (op == b'Tj' and str(args[0]) == 'Freeget practice copy')]
+                              if not (op == b'Tj' and str(args[0]) in ('Freeget practice copy','NAMUNA'))]
         page.replace_contents(content)
     token = hashlib.sha256((order_key or url).encode()).hexdigest().upper()
     height = float(page.mediabox.height)
     stream = io.BytesIO()
     c = Canvas(stream, pagesize=(float(page.mediabox.width), height), invariant=1)
+
+    if not background:
+        c.saveState()
+        c.translate(float(page.mediabox.width)/2, height*(.54 if band else .49))
+        c.rotate(28)
+        c.setFont('Helvetica-Bold',51)
+        c.setFillColor('#454E5B')
+        c.setFillAlpha(.43)
+        c.drawCentredString(0,0,'MASHQ NATIJASI')
+        c.restoreState()
 
     def text(x,y,value,limit=100):
         value = str(value)
@@ -67,21 +79,17 @@ def specimen(form, url, personal=None, background=None, order_key=None):
             x,y,w,h=portrait_box(band)
             c.drawImage(ImageReader(io.BytesIO(personal['photo'])),x,height-y-h,w,h)
     add_qr(c,height,url,(238,566,324,652) if band else (225,674,325,774))
+    # Reserved whitespace on each native A4 sheet; never rescale the artwork.
+    if MARK not in page.extract_text():
+        c.setFillColor('#202733')
+        c.setFont('Helvetica-Bold',18)
+        c.drawCentredString(float(page.mediabox.width)/2,height-(685 if band else 794),MARK)
     c.save()
     page.merge_page(PdfReader(stream).pages[0])
-    # Reserve the bottom 6% on generated copies only. Match compose() in personal.js.
-    width = float(page.mediabox.width)
-    page.add_transformation(Transformation().scale(.94).translate(width*.03,height*.06))
-    footer = io.BytesIO()
-    strip = Canvas(footer,pagesize=(width,height),invariant=1)
-    strip.setFillColor('#852238')
-    strip.rect(width*.03,4,width*.94,height*.06-8,stroke=0,fill=1)
-    strip.setFillColor('#FFFFFF')
-    strip.setFont('Helvetica-Bold',21)
-    strip.drawCentredString(width/2,height*.03-7,MARK)
-    strip.save()
-    page.merge_page(PdfReader(footer).pages[0])
-    writer.add_metadata({'/Title': MARK, '/PracticeFooter': 'v1'})
+    text_out = page.extract_text()
+    if text_out.count(MARK)!=1 or (not background and 'MASHQ NATIJASI' not in text_out):
+        raise ValueError('Mashq belgisini tekshiring.')
+    writer.add_metadata({'/Title':MARK})
     result = io.BytesIO()
     writer.write(result)
     return result.getvalue()

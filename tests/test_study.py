@@ -26,6 +26,10 @@ class StudyTest(unittest.TestCase):
             text = page.extract_text()
             self.assertIn(expected,text)
             self.assertEqual(text.count('NAMUNA / RASMIY HUJJAT EMAS'),1)
+            self.assertEqual(text.count('NAMUNA'),1)
+            self.assertIn('MASHQ NATIJASI',text)
+            original = PdfReader('assets/'+exam+'-sample.pdf').pages[0]
+            self.assertEqual(page.mediabox,original.mediabox)
             self.assertNotIn('PrivateTest',text)
             self.assertGreaterEqual(len(page.images),2)
             self.assertIn('multipart',preview_response(data)[0])
