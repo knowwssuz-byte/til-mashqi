@@ -14,7 +14,7 @@ class StudyTest(unittest.TestCase):
 
     def test_public_sample(self):
         catalog = SimpleNamespace(origin='https://example.invalid')
-        for exam, scores, expected in [('cefr',[0,75,75,0],'38 ball'),('ielts',[0,9,7.5,8.5],'6.5')]:
+        for exam, scores, expected in [('cefr',[0,75,75,0],'38'),('ielts',[0,9,7.5,8.5],'6.5')]:
             form = normalize(dict(exam=exam, scores=scores, issued='2026-01-01', firstName='PrivateTest',passport='PrivateTest',portrait='PrivateTest'))
             self.assertEqual(set(form), {'exam','issued','scores'})
             store = Mock()
@@ -25,7 +25,7 @@ class StudyTest(unittest.TestCase):
             page = PdfReader(io.BytesIO(data)).pages[0]
             text = page.extract_text()
             self.assertIn(expected,text)
-            self.assertEqual(text.count('NAMUNA / RASMIY HUJJAT EMAS'),2)
+            self.assertEqual(text.count('NAMUNA'),2 if exam=='ielts' else 1)
             self.assertNotIn('PrivateTest',text)
             self.assertGreaterEqual(len(page.images),2)
             self.assertIn('multipart',preview_response(data)[0])

@@ -1,4 +1,4 @@
-import { configure, examDate, valid, attachCopy, forgetCopy, erase } from './personal.js?v=sampleqr1';
+import { configure, examDate, valid, attachCopy, forgetCopy, erase } from './personal.js?v=exact2';
 import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=study2';
 import { levelFor, requestId, responseError } from './account-client.js?v=live7';
 

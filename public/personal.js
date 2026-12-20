@@ -249,21 +249,16 @@ function compose(picture,{names,id,birth,sex}){
   c.drawImage(picture,0,0);
   c.scale(canvas.width/595,canvas.height/842);
   const code=id?id.slice(0,2)+' '+id.slice(2):'';
-  const rows=band?[names[1],names[0],code,birth.split('-').reverse().join('.'),sex]:[code,names[1],names[0],names[2]];
+  const rows=band?[names[1],names[0],code,birth.split('-').reverse().join('.'),sex]:[code?code.slice(0,3)+'•••••'+code.slice(-2):'',names[1],names[0],names[2]];
   const positions=band?[[108,212,315],[108,250,315],[108,287,175],[108,334,110],[313,334,15]]:
-    [[324,398,138],[216,416,245],[216,434,245],[216,452,245]];
+    [[330,397.75,132],[225,415.8,237],[225,433.86,237],[225,452.66,237]];
   c.fillStyle='#162c44';
-  c.font='bold 11px Manrope, sans-serif';
+  c.font=band?'11px Arial':'bold 9px serif';
   rows.forEach((v,i)=>c.fillText(v,...positions[i]));
-  if(portraitImage)c.drawImage(portraitPreview,...(band?[468,175,96,123]:[471,360,75,96]));
+  if(portraitImage)c.drawImage(portraitPreview,...(band?[468,175,96,123]:[471,360.277,75,96.465]));
   // A local-only draft must never carry a QR pointing to a different PDF.
   c.fillStyle='white';
-  c.fillRect(20,642,555,146);
-  c.fillStyle='#162c44';
-  c.font='bold 16px Manrope, sans-serif';
-  c.fillText('Shaxsiy nusxa  /  Faqat mashq uchun',34,697);
-  c.font='13px Manrope, sans-serif';
-  c.fillText('Ushbu nusxa ochiq havolaga joylanmagan.',34,728);
+  c.fillRect(...(band?[238,566,86,86]:[225,674,100,100]));
   return canvas;
 }
 

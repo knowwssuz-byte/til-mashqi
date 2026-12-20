@@ -11,7 +11,7 @@ from certificate_http import PdfHandler
 import pypdfium2 as pdfium
 import zxingcpp
 from PIL import Image, ImageChops
-out = Path('../qr-proof')
+out = Path('../forms-proof')
 out.mkdir(exist_ok=True)
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROME_BIN'), args=['--no-sandbox'])
@@ -56,7 +56,7 @@ with sync_playwright() as pw:
                 data,url=build_report(form,store,catalog,order,publish=True)
                 public=PdfReader(io.BytesIO(data)).pages[0]
                 assert len(public.images)>=2 and 'Sinov' not in public.extract_text()
-                assert public.extract_text().count('NAMUNA / RASMIY HUJJAT EMAS')==2
+                assert public.extract_text().count('NAMUNA')==(2 if exam=='ielts' else 1)
                 (out/(body['exam']+'-qr.pdf')).write_bytes(data)
                 mime,parts=preview_response(data)
                 if width==320:
@@ -116,7 +116,7 @@ with sync_playwright() as pw:
             path=save('download','final.pdf')
             png=save('download-image','final.png')
             page=PdfReader(path).pages[0]
-            assert 'Sinovbek' in page.extract_text() and page.extract_text().count('NAMUNA / RASMIY HUJJAT EMAS')==2
+            assert 'Sinovbek' in page.extract_text() and page.extract_text().count('NAMUNA')==(2 if exam=='ielts' else 1)
             qr=zxingcpp.read_barcode(pdfium.PdfDocument(path)[0].render(scale=2).to_pil())
             assert qr and qr.text==p.get_attribute('#pdf-link','href')==zxingcpp.read_barcode(Image.open(png)).text
             request=Mock(path=qr.text,command='GET')

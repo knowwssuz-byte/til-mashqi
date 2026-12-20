@@ -57,9 +57,6 @@ def normalize(payload):
 def prepare_order(form, catalog, price, fingerprint):
     order = dict(key=new_key(), origin=catalog.origin, price=price,
                  fingerprint=fingerprint, at=now(), exam=form['exam'])
-    if form['exam']=='cefr' and hasattr(catalog, 'current'):
-        active, _ = catalog.current()
-        order['template'] = active['template']
     return order
 
 
@@ -95,7 +92,7 @@ def public_fields(data, form):
             raise ValueError('Sanani tekshiring.')
         rows = [last,first,code,day.strftime('%d.%m.%Y'),data['sex']]
     else:
-        rows = [code,last,first,*rest]
+        rows = [code[:3]+"•••••"+code[-2:] if code else "",last,first,*rest]
     photo = data.get('photo','')
     if not isinstance(photo,str) or len(photo)>800000:
         raise ValueError('Portretni tekshiring.')
@@ -109,11 +106,7 @@ def build_report(form, store, catalog, order, *, publish, personal=None):
         if document is None:
             raise StorageError('Published practice PDF could not be read.')
         return document, url
-    base = None
-    if form['exam']=='cefr' and hasattr(catalog,'current'):
-        version = order.get('template') or catalog.current()[0]['template']
-        base = catalog.asset(version,'base.pdf')
-    document = specimen(form,url,base,personal)
+    document = specimen(form,url,personal)
     if store.publish_pdf(order['key'], document) != document:
         raise StorageError('Practice document key conflict.')
     return document, url
