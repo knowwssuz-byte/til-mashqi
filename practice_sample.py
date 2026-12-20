@@ -12,7 +12,7 @@ from reportlab.pdfbase.pdfmetrics import stringWidth
 from report import ASSETS, FIELD_FONT, add_qr, practice_level, template_info
 from ielts import estimated_level, overall
 
-MARK = '1'
+MARK = 'namuna'
 
 
 
@@ -22,7 +22,7 @@ def specimen(form, url, personal=None, background=None, order_key=None):
     source = PdfReader(io.BytesIO(background)) if background else PdfReader(ASSETS / ('ielts-sample.pdf' if band else 'cefr-sample.pdf'))
     writer = PdfWriter()
     page = writer.add_page(source.pages[0])
-    if page.extract_text().count('1') != (2 if band or background else 1):
+    if page.extract_text().count('namuna') != (2 if band or background else 1):
         raise ValueError('Namuna belgisi topilmadi.')
     # Replace the built-in repetitive legend with a conspicuous exercise mark.
     # Custom admin labels remain intact and original files are never rewritten.
@@ -43,7 +43,7 @@ def specimen(form, url, personal=None, background=None, order_key=None):
         c.setFont('Helvetica-Bold',51)
         c.setFillColor('#454E5B')
         c.setFillAlpha(.43)
-        c.drawCentredString(0,0,'  ')
+        c.drawCentredString(0,0,'namuna')
         c.restoreState()
 
     def text(x,y,value,limit=100,colour='#141414'):
@@ -89,7 +89,7 @@ def specimen(form, url, personal=None, background=None, order_key=None):
     c.save()
     page.merge_page(PdfReader(stream).pages[0])
     text_out = page.extract_text()
-    if text_out.count(MARK)!=1 or (not background and '1' not in text_out):
+    if text_out.count(MARK)!=1 or (not background and 'namuna' not in text_out):
         raise ValueError('Mashq belgisini tekshiring.')
     writer.add_metadata({'/Title':MARK})
     result = io.BytesIO()
