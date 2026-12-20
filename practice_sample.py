@@ -12,7 +12,7 @@ from reportlab.pdfbase.pdfmetrics import stringWidth
 from report import ASSETS, FIELD_FONT, add_qr, practice_level, template_info
 from ielts import estimated_level, overall
 
-MARK = '  '
+MARK = 'NAMUNA / RASMIY HUJJAT EMAS'
 
 
 
@@ -43,7 +43,7 @@ def specimen(form, url, personal=None, background=None, order_key=None):
         c.setFont('Helvetica-Bold',51)
         c.setFillColor('#454E5B')
         c.setFillAlpha(.43)
-        c.drawCentredString(0,0,'  ')
+        c.drawCentredString(0,0,'MASHQ NATIJASI')
         c.restoreState()
 
     def text(x,y,value,limit=100,colour='#141414'):
