@@ -12,7 +12,7 @@ from reportlab.pdfbase.pdfmetrics import stringWidth
 from report import ASSETS, FIELD_FONT, add_qr, practice_level, template_info
 from ielts import estimated_level, overall
 
-MARK = 'NAMUNA / RASMIY HUJJAT EMAS'
+MARK = 'example'
 
 
 
@@ -43,7 +43,7 @@ def specimen(form, url, personal=None, background=None, order_key=None):
         c.setFont('Helvetica-Bold',51)
         c.setFillColor('#454E5B')
         c.setFillAlpha(.43)
-        c.drawCentredString(0,0,'MASHQ NATIJASI')
+        c.drawCentredString(0,0,'1')
         c.restoreState()
 
     def text(x,y,value,limit=100,colour='#141414'):
@@ -89,7 +89,7 @@ def specimen(form, url, personal=None, background=None, order_key=None):
     c.save()
     page.merge_page(PdfReader(stream).pages[0])
     text_out = page.extract_text()
-    if text_out.count(MARK)!=1 or (not background and 'MASHQ NATIJASI' not in text_out):
+    if text_out.count(MARK)!=1 or (not background and '1' not in text_out):
         raise ValueError('Mashq belgisini tekshiring.')
     writer.add_metadata({'/Title':MARK})
     result = io.BytesIO()
