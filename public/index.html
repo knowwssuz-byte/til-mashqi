@@ -10,7 +10,7 @@
   <link rel="preload" as="font" type="font/woff" href="/crystal/manrope.woff" crossorigin>
   <link rel="stylesheet" href="/prism.css?v=1">
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="/practice.js?v=tg-credit1" type="module"></script>
+  <script src="/practice.js?v=siteconfirm1" type="module"></script>
 <link rel="stylesheet" href="/study.css?v=frost7">
 </head>
 <body>
@@ -431,6 +431,17 @@
   <a href="#profile"><span class="fg-icon fg-user" aria-hidden="true"></span><span id="mobile-avatar" hidden aria-hidden="true"></span> Profil</a>
 </nav>
 
+
+<dialog id="site-confirm" class="dialog" aria-labelledby="site-confirm-title" aria-describedby="site-confirm-text">
+  <form method="dialog" class="dialog-inner">
+    <h2 id="site-confirm-title"></h2>
+    <div id="site-confirm-text"></div>
+    <div class="actions">
+      <button type="submit" class="secondary" value="cancel" autofocus>Bekor qilish</button>
+      <button type="submit" class="primary" id="site-confirm-accept" value="confirm">Tasdiqlash</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="site-dialog" class="dialog" aria-labelledby="dialog-title" aria-describedby="dialog-text">
   <form method="dialog" class="dialog-inner">

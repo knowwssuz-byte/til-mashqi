@@ -1,3 +1,5 @@
+import { confirmOnSite } from './site-confirm.js?v=1';
+
 const portraitInput = document.getElementById('portrait');
 const portraitPreview = document.getElementById('portrait-preview');
 const portraitEditor = document.getElementById('portrait-editor');
@@ -272,18 +274,28 @@ function compose(picture,{names,id,birth,sex}){
 
 publish.onclick=async()=>{
   if(!source || publish.disabled || !valid() || !values().personal)return;
-  const shareFullNumber=!band && Boolean(values().id);
-  const notice=shareFullNumber?'Pasport raqami PDF va PNG’da to‘liq ko‘rinadi. QR yoki havolani olgan har kim raqamni ko‘ra oladi.\n\n':'';
-  if(!confirm(notice+'Ism, ID, surat, tug‘ilgan sana va boshqa kiritilgan ma’lumotlar PDF’da saqlanadi. QR yoki havolasi bor har kim hisobga kirmasdan ko‘ra oladi. Keyin tahrirlash eski havolani o‘chirmaydi. Faqat ulashishga ruxsatingiz bor ma’lumotlardan foydalaning. Ochiq QR yaratilsinmi?'))return;
-  const version=generation;
-  const {report,readDocument}=source;
+  const data = values();
+  const shareFullNumber = !band && Boolean(data.id);
+  const version = generation;
+  const selectedSource = source;
+  const route = location.hash;
+  if (!await confirmOnSite({
+    title: 'Ochiq QR yaratilsinmi?',
+    paragraphs: [
+      ...(shareFullNumber ? ['Pasport raqami PDF va PNG’da to‘liq ko‘rinadi. QR yoki havolani olgan har kim raqamni ko‘ra oladi.'] : []),
+      'Ism, ID, surat, tug‘ilgan sana va boshqa kiritilgan ma’lumotlar PDF’da saqlanadi. QR yoki havolasi bor har kim hisobga kirmasdan ko‘ra oladi.',
+      'Keyin tahrirlash eski havolani o‘chirmaydi. Faqat ulashishga ruxsatingiz bor ma’lumotlardan foydalaning.',
+    ],
+    action: 'Ochiq QR yaratish',
+  })) return;
+  if (location.hash !== route || version !== generation || selectedSource !== source || publish.disabled) return;
+  const {report,readDocument}=selectedSource;
   publish.disabled=true;
   section.inert=true;
   document.getElementById('practice').inert=true;
   actions.forEach(b=>b.disabled=true);
   status.textContent='Ochiq QR tayyorlanmoqda…';
   try{
-    const data=values();
     const publicCopy={...data,consent:true,shareFullNumber,photo:portraitImage?portraitPreview.toDataURL('image/jpeg',.90).split(',')[1]:''};
     const response=await fetch('/api/practice',{
       method:'POST',headers:{'Content-Type':'application/json','Accept':'multipart/form-data','X-Freeget-Request':'1'},

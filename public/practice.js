@@ -1,4 +1,5 @@
-import { configure, examDate, valid, attachCopy, forgetCopy, erase } from './personal.js?v=cefr6';
+import { configure, examDate, valid, attachCopy, forgetCopy, erase } from './personal.js?v=siteconfirm1';
+import { confirmOnSite } from './site-confirm.js?v=1';
 import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=tg-credit1';
 import { levelFor, requestId, responseError } from './account-client.js?v=live7';
 
@@ -173,7 +174,21 @@ calculate.addEventListener('click', async event => {
     issued: examDate()
   };
   const cost = document.getElementById('calculate-price').textContent;
-  if (!confirm('NAMUNA / RASMIY HUJJAT EMAS. ' + (pricing.expectedPrice ? 'Balansingizdan ' + cost + ' yechiladi.' : 'Bepul.') + ' PDF olishni tasdiqlaysizmi?')) return;
+  const route = location.hash;
+  if (!await confirmOnSite({
+    title: 'PDF namunasini olish',
+    paragraphs: ['NAMUNA / RASMIY HUJJAT EMAS.',
+      pricing.expectedPrice ? 'Balansingizdan ' + cost + ' yechiladi.' : 'Bu PDF namunasi bepul.'],
+    action: 'PDF olish',
+  })) return;
+  const currentPricing = checkout(payload.exam);
+  if (activeRequest || location.hash !== route) return;
+  if (!currentPricing) return sessionEnded();
+  if (currentPricing.login !== pricing.login || currentPricing.expectedPrice !== pricing.expectedPrice) {
+    statusText.textContent = 'Hisob yoki narx o‘zgardi. PDF olish uchun qayta tasdiqlang.';
+    return;
+  }
+  if (!document.getElementById('fund').hidden) return;
   resetDocument();
   const request = new AbortController();
   activeRequest = request;
