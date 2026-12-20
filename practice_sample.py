@@ -12,7 +12,7 @@ from reportlab.pdfbase.pdfmetrics import stringWidth
 from report import ASSETS, FIELD_FONT, add_qr, practice_level, template_info
 from ielts import estimated_level, overall
 
-MARK = '  '
+MARK = '1'
 
 
 
@@ -29,7 +29,7 @@ def specimen(form, url, personal=None, background=None, order_key=None):
     if not background:
         content = page.get_contents()
         content.operations = [(args,op) for args,op in content.operations
-                              if not (op == b'Tj' and str(args[0]) in ('Freeget practice copy','NAMUNA'))]
+                              if not (op == b'Tj' and str(args[0]) in ('Freeget practice copy','1'))]
         page.replace_contents(content)
     token = hashlib.sha256((order_key or url).encode()).hexdigest().upper()
     height = float(page.mediabox.height)
@@ -89,7 +89,7 @@ def specimen(form, url, personal=None, background=None, order_key=None):
     c.save()
     page.merge_page(PdfReader(stream).pages[0])
     text_out = page.extract_text()
-    if text_out.count(MARK)!=1 or (not background and '  ' not in text_out):
+    if text_out.count(MARK)!=1 or (not background and '1' not in text_out):
         raise ValueError('Mashq belgisini tekshiring.')
     writer.add_metadata({'/Title':MARK})
     result = io.BytesIO()
