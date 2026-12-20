@@ -22,10 +22,20 @@ async function configureWebhook() {
   const bot = await call('getMe');
   if (bot.username?.toLowerCase() !== 'srtificatchi_bot') throw new Error('unexpected bot account');
   const url = 'https://sertifikatchi.vercel.app/api/telegram';
-  await call('setWebhook', {url, secret_token: secret, allowed_updates: ['message', 'pre_checkout_query']});
+  // A verification-only release must never re-register the existing webhook.
+  // Missing Git metadata also defaults to a read-only check.
+  const message = process.env.VERCEL_GIT_COMMIT_MESSAGE;
+  const verifyOnly = !message || message.includes('[verify-webhook-only]');
+  if (!verifyOnly) {
+    await call('setWebhook', {url, secret_token: secret, allowed_updates: ['message', 'pre_checkout_query']});
+  }
   const info = await call('getWebhookInfo');
   if (info.url !== url) throw new Error('webhook URL mismatch');
-  console.log('Freeget Telegram: webhook verified');
+  if (verifyOnly && info.allowed_updates?.length &&
+      !['message', 'pre_checkout_query'].every(event => info.allowed_updates.includes(event))) {
+    throw new Error('webhook update types mismatch');
+  }
+  console.log(verifyOnly ? 'Telegram webhook verified without changes' : 'Freeget Telegram: webhook verified');
 }
 try { await configureWebhook(); }
 catch (error) {
