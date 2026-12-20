@@ -58,9 +58,9 @@ def specimen(form, url, personal=None, background=None, order_key=None):
     if band:
         day = date.fromisoformat(issued)
         text(284,147,day.strftime('%d/%b/%Y').upper(),70)
-        text(506,147,'S-DEMO-'+token[:6],70)
+        text(506,147,'MS-'+token[:6],70)
         text(248,721,day.strftime('%d/%m/%Y'))
-        text(442,721,'DEMO-'+token[6:18],123)
+        text(442,721,'MR-'+token[6:14],123)
         score = overall(scores)
         for x,value in zip([77,172,267,362,461],[*scores,score]):
             text(x,517,f'{value:.1f}',24)

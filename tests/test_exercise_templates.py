@@ -49,8 +49,10 @@ class ExerciseTemplates(unittest.TestCase):
                     self.assertNotIn('DEMO',text)
                     self.assertIn('NAMUNA / RASMIY HUJJAT EMAS',text)
                 if exam=='ielts':
-                    self.assertRegex(text,r'S-DEMO-[A-F0-9]{6}')
-                    self.assertRegex(text,r'DEMO-[A-F0-9]{12}')
+                    self.assertNotIn('DEMO',text)
+                    self.assertIn('NAMUNA / RASMIY HUJJAT EMAS',text)
+                    self.assertRegex(text,r'MS-[A-F0-9]{6}\b')
+                    self.assertRegex(text,r'MR-[A-F0-9]{8}\b')
             with self.assertRaises(InvalidSample):
                 marked(buf.getvalue(),'cefr','hidden')
             with self.assertRaises(InvalidSample):
