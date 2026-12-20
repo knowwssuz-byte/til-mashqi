@@ -27,7 +27,7 @@ class StudyTest(unittest.TestCase):
             self.assertIn(expected,text)
             self.assertEqual(text.count('NAMUNA / RASMIY HUJJAT EMAS'),2)
             self.assertNotIn('PrivateTest',text)
-            self.assertEqual(len(page.images),1)
+            self.assertGreaterEqual(len(page.images),2)
             self.assertIn('multipart',preview_response(data)[0])
             self.assertTrue(document_image(data,'image/png').startswith(b'\x89PNG'))
             store.read_pdf.return_value=data

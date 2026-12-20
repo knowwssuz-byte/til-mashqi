@@ -187,3 +187,7 @@ input:not([type=checkbox]),.entry-field,#results .preview-placeholder{background
 #personal .portrait-field input[type=range]{accent-color:#92e2ff}
 #personal input[type=date]+small{font-variant-numeric:tabular-nums}
 #edit-personal{font-size:15px}
+
+#publish-copy{grid-column:1/-1}
+#pdf-link{overflow-wrap:anywhere}
+#status{line-height:1.55}

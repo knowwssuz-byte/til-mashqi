@@ -10,8 +10,8 @@
   <link rel="preload" as="font" type="font/woff" href="/crystal/manrope.woff" crossorigin>
   <link rel="stylesheet" href="/prism.css?v=1">
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="/practice.js?v=personal1" type="module"></script>
-<link rel="stylesheet" href="/study.css?v=personal1">
+  <script src="/practice.js?v=sampleqr1" type="module"></script>
+<link rel="stylesheet" href="/study.css?v=sampleqr1">
 </head>
 <body>
 <div class="sky" aria-hidden="true"></div>
@@ -179,7 +179,7 @@
       <div class="panel glass">
         <section spellcheck="false" id="personal" aria-label="Shaxsiy nusxa">
         <h2 class="panel-title"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#file-check"></use></svg> PDF uchun ma’lumotlar</h2>
-        <p class="private-hint">Shaxsiy nusxa uchun ism va familiyani kiriting. Maydonlarni bo‘sh qoldirsangiz, ismsiz namuna olasiz. Ism, ID va surat faqat shu qurilmada nusxaga qo‘shiladi.</p>
+        <p class="private-hint">Shaxsiy nusxa uchun ism va familiyani kiriting. Maydonlarni bo‘sh qoldirsangiz, ismsiz namuna olasiz. Ochiq QR yaratmaguningizcha shaxsiy ma’lumotlar shu qurilmada qoladi.</p>
         <div class="field-grid">
           <label>Ism<input name="firstName" autocomplete="off" maxlength="55" required placeholder="Aliya"></label>
           <label>Familiya<input name="lastName" autocomplete="off" maxlength="55" required placeholder="Aliyeva"></label>
@@ -188,7 +188,7 @@
         <div class="document-fields">
           <label for="passport"><span id="id-caption">Pasport seriyasi va raqami</span> <span class="optional-label">ixtiyoriy</span>
             <input id="passport" placeholder="AA 0000000" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" pattern="[A-Za-z]{2} ?[0-9]{7}" aria-describedby="passport-help">
-            <small id="passport-help">Faqat shaxsiy nusxada ko‘rinadi. Mashq uchun to‘qima raqam ishlating.</small>
+            <small id="passport-help">Ochiq QR’da raqam to‘liq ko‘rinadi. Mashq uchun to‘qima raqam ishlating.</small>
           </label>
           <label class="date-label"><span id="date-caption">Boshlanish sanasi</span><input name="issued" type="date" min="1900-01-01" max="2097-12-31" required></label>
           <fieldset id="ielts-details" hidden disabled>
@@ -200,7 +200,7 @@
                   <option value="F">Ayol (F)</option>
                 </select></label>
               </div>
-              <small>Tug‘ilgan sana va jins QR orqali ulashilmaydi.</small>
+              <small>Ochiq QR’da tug‘ilgan sana va jins ham ko‘rinadi.</small>
             </fieldset>
           <div class="portrait-field">
             <label for="portrait" class="inline-label"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#upload"></use></svg> Portret surat <span class="optional-label">ixtiyoriy</span></label>
@@ -234,7 +234,7 @@
         <button class="primary" id="free" type="submit">Ballni bepul hisoblash</button>
         <div class="order">
           <b>NAMUNA / RASMIY HUJJAT EMAS</b>
-          <p>QR havolasida faqat ballar va mashq sanasi ko‘rinadi. Ball yoki mashq sanasi o‘zgarsa, yangi buyurtma kerak.</p>
+          <p>Ismli PDF uchun keyingi qadamda ochiq QR yaratishingiz mumkin. Ball yoki mashq sanasi o‘zgarsa, yangi buyurtma kerak.</p>
           <button id="calculate" class="secondary" type="button">
             PDF namuna olish <span id="calculate-price" class="price-pill"></span>
           </button>
@@ -261,13 +261,14 @@
         </div>
         <button type="button" id="edit-personal" class="secondary" hidden>Shaxsiy ma’lumotlarni bepul tahrirlash</button>
         <div id="result-actions" class="result-actions" hidden>
+          <button type="button" class="primary" id="publish-copy" hidden>Shu PDF uchun ochiq QR yaratish</button>
           <button id="download" class="download" type="button"><img class="gem" width="32" height="32" alt="" src="/clay/pdf.webp" loading="lazy">
             <span>PDF yuklab olish <small id="download-kind">QR kodli namuna</small></span><span class="download-arrow"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#download"></use></svg></span>
           </button>
           <button id="download-image" class="download" type="button"><img class="gem" width="32" height="32" alt="" src="/crystal/photo.png" loading="lazy">
             <span>Rasm yuklab olish <small>PNG</small></span><span class="download-arrow"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#download"></use></svg></span>
           </button>
-          <a id="pdf-link" class="pdf-link" target="_blank" rel="noopener" hidden><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#scan-line"></use></svg> Ismsiz QR nusxasini ochish</a>
+          <a id="pdf-link" class="pdf-link" target="_blank" rel="noopener" hidden><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#scan-line"></use></svg> QR’dagi PDF’ni ochish</a>
         </div>
         <button id="preview-open" class="preview-open" type="button" aria-label="Namunani kattalashtirish" aria-haspopup="dialog" hidden>
           <img id="certificate-preview" alt="Natija namunasi" width="923" height="1305">

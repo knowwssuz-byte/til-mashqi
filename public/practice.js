@@ -1,4 +1,4 @@
-import { configure, examDate, valid, attachCopy, forgetCopy, erase } from './personal.js?v=1';
+import { configure, examDate, valid, attachCopy, forgetCopy, erase } from './personal.js?v=sampleqr1';
 import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=study2';
 import { levelFor, requestId, responseError } from './account-client.js?v=live7';
 
@@ -224,7 +224,7 @@ calculate.addEventListener('click', async event => {
       if (activeRequest !== request) return;
     }
     showDocument(files, response.headers.get('X-Practice-Url'), requestBody);
-    if (files.preview) attachCopy(documentUrls);
+    if (files.preview) attachCopy(documentUrls,readDocument);
     else statusText.textContent = 'Faqat ismsiz PDF tayyor. Shaxsiy ko‘rinish ochilmadi.';
   } catch (error) {
     if (activeRequest === request) {

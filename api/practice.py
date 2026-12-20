@@ -1,12 +1,14 @@
-"""Create and publish a marked CEFR practice PDF with a QR link."""
+"""Create and publish a marked CEFR or IELTS practice PDF with a QR link."""
+import base64
 import hashlib
+import unicodedata
 import io
 import json
 import re
 import secrets
 import os
 import sys
-from reportlab.pdfgen.canvas import Canvas
+
 from datetime import date
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
@@ -15,7 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from accounts import AccountError, Accounts, same_origin
 from cert_config import SITE, new_key, pdf_url
 from cloud_store import Conflict, PrivateStore, StorageError
-from report import page_image, add_qr, practice_level
+from report import page_image, prepare_photo
+from practice_sample import specimen
 from samples import SampleCatalog
 from wallet import Wallets, amount, now, validate_id
 
@@ -52,57 +55,65 @@ def normalize(payload):
 
 
 def prepare_order(form, catalog, price, fingerprint):
-    return dict(key=new_key(), origin=catalog.origin, price=price,
-                fingerprint=fingerprint, at=now(), exam=form['exam'])
+    order = dict(key=new_key(), origin=catalog.origin, price=price,
+                 fingerprint=fingerprint, at=now(), exam=form['exam'])
+    if form['exam']=='cefr' and hasattr(catalog, 'current'):
+        active, _ = catalog.current()
+        order['template'] = active['template']
+    return order
 
 
-def build_report(form, store, catalog, order, *, publish):
+def public_fields(data, form):
+    """An explicit opt-in is required for each immutable, public copy."""
+    if not isinstance(data, dict) or data.get('consent') is not True:
+        raise ValueError('Ochiq ulashishni tasdiqlang.')
+    band = form['exam'] == 'ielts'
+    names = data.get('names')
+    if not isinstance(names, list) or len(names) != (2 if band else 3):
+        raise ValueError('Ism va familiyani tekshiring.')
+    cleaned = []
+    for i, name in enumerate(names):
+        if not isinstance(name, str):
+            raise ValueError('Ismni tekshiring.')
+        name = unicodedata.normalize('NFC', ' '.join(name.split()))
+        if ((i < 2 or name) and not any(c.isalpha() for c in name)) or len(name)>55 or any(
+                not c.isalpha() and not unicodedata.category(c).startswith('M')
+                and c not in " .-’‘ʻʼ'" for c in name):
+            raise ValueError('Ismni tekshiring.')
+        cleaned.append(name)
+    code = data.get('id','')
+    if not isinstance(code,str) or (code and not re.fullmatch('[A-Z]{2}[0-9]{7}',code)):
+        raise ValueError('ID noto‘g‘ri.')
+    code = code[:2]+' '+code[2:] if code else ''
+    first,last,*rest = cleaned
+    if band:
+        birth = data.get('birth')
+        if not isinstance(birth,str) or data.get('sex') not in ('M','F'):
+            raise ValueError('Sanani va jinsni tekshiring.')
+        day = date.fromisoformat(birth)
+        if not 1900 <= day.year or day > min(date.today(),date.fromisoformat(form['issued'])):
+            raise ValueError('Sanani tekshiring.')
+        rows = [last,first,code,day.strftime('%d.%m.%Y'),data['sex']]
+    else:
+        rows = [code,last,first,*rest]
+    photo = data.get('photo','')
+    if not isinstance(photo,str) or len(photo)>800000:
+        raise ValueError('Portretni tekshiring.')
+    return dict(rows=rows,photo=prepare_photo(base64.b64decode(photo,validate=True)) if photo else None)
+
+
+def build_report(form, store, catalog, order, *, publish, personal=None):
     url = pdf_url(order['origin'], order['key'])
     if not publish:
         document = store.read_pdf(order['key'])
         if document is None:
             raise StorageError('Published practice PDF could not be read.')
         return document, url
-    output = io.BytesIO()
-    c = Canvas(output, pagesize=(600, 840))
-    mark = 'NAMUNA / RASMIY HUJJAT EMAS'
-    c.setTitle(mark)
-    c.setAuthor('Sertifikatchi')
-    c.setFillColor('#103E40')
-    c.rect(0, 735, 600, 105, fill=1, stroke=0)
-    c.setFillColor('#FFFFFF')
-    c.setFont('Helvetica-Bold', 26)
-    c.drawCentredString(300, 778, mark)
-    c.setFillColor('#103E40')
-    c.setFont('Helvetica-Bold', 30)
-    c.drawString(42, 667, form['exam'].upper() + '  /  Mashq varag‘i')
-    c.setFont('Helvetica', 16)
-    c.drawString(42, 630, 'Sertifikatchi     /     ' + date.fromisoformat(form['issued']).strftime('%d.%m.%Y'))
-    band = form['exam'] == 'ielts'
-    maximum = 9 if band else 75
-    for i, (name, value) in enumerate(zip(('Listening','Reading','Writing','Speaking'), form['scores'])):
-        y = 562 - i*72
-        c.setFillColor('#103E40')
-        c.drawString(42, y, name)
-        c.drawRightString(558, y, f'{value} / {maximum}')
-        c.setFillColor('#DDEBE9')
-        c.roundRect(42, y-24, 516, 11, 5, fill=1, stroke=0)
-        c.setFillColor('#B44921' if band else '#116C65')
-        if value:
-            c.roundRect(42, y-24, 516*value/maximum, 11, 3, fill=1, stroke=0)
-    total = sum(form['scores'])
-    score = int(total/2+.5)/2 if band else int(total/4+.5)
-    c.setFont('Helvetica-Bold', 24)
-    c.drawString(42, 235, f'Overall band   {score:.1f}' if band else f'{score} ball   /   {practice_level(score)}')
-    c.setFont('Helvetica', 15)
-    c.drawString(42, 193, 'Taxminiy natija. Faqat mashq uchun.')
-    c.drawString(42, 161, 'QR orqali shu varaqni oching.')
-    add_qr(c, 840, url, (404, 555, 558, 709))
-    c.setFont('Helvetica-Bold', 22)
-    c.setFillColor('#A33B1A')
-    c.drawCentredString(300, 55, mark)
-    c.save()
-    document = output.getvalue()
+    base = None
+    if form['exam']=='cefr' and hasattr(catalog,'current'):
+        version = order.get('template') or catalog.current()[0]['template']
+        base = catalog.asset(version,'base.pdf')
+    document = specimen(form,url,base,personal)
     if store.publish_pdf(order['key'], document) != document:
         raise StorageError('Practice document key conflict.')
     return document, url
@@ -177,7 +188,7 @@ class handler(BaseHTTPRequestHandler):
         except ValueError as err:
             raise AccountError(400, str(err)) from None
         fingerprint = hashlib.sha256(json.dumps(form, sort_keys=True).encode()).hexdigest()
-        return form, order_id, price, fingerprint
+        return form, order_id, price, fingerprint, payload.get('publicCopy')
 
     def format_document(self, document):
         if 'multipart/form-data' in self.headers.get('Accept', ''):
@@ -193,7 +204,7 @@ class handler(BaseHTTPRequestHandler):
                 raise AccountError(403, 'Sahifani yangilab, qayta urinib ko‘ring.')
             store = self.get_archive()
             identity = Accounts(store).require(self)
-            form, order_id, price, fingerprint = self.read_form()
+            form, order_id, price, fingerprint, copy = self.read_form()
             wallets = Wallets(store)
             order, balance = wallets.find_order(identity.login, order_id, fingerprint, price, form.get('exam', 'cefr'))
             accept = self.headers.get('Accept')
@@ -202,6 +213,19 @@ class handler(BaseHTTPRequestHandler):
                 raise AccountError(409, 'Rasmni yuklashdan oldin natijani hisoblang.')
             host = os.environ.get('VERCEL_URL') if os.environ.get('VERCEL_ENV') == 'preview' else None
             catalog = SampleCatalog(store, 'https://' + host if host else SITE)
+            if copy is not None:
+                # Reuse the authenticated purchase, never charge or replace any old link.
+                if not order or image_only:
+                    return self.error(409,'Avval PDF namunasini tayyorlang.')
+                try:
+                    personal = public_fields(copy,form)
+                except ValueError:
+                    return self.error(400,'Ism, sana, ID va ulashish roziligini tekshiring.')
+                # Bound publicly saved editions independently of login and checkout.
+                Accounts(store)._limit('sample-share', identity.login, 20)
+                edition = dict(order,key=new_key(),origin=catalog.origin)
+                document,url = build_report(form,store,catalog,edition,publish=True,personal=personal)
+                return self.send_data(200,*self.format_document(document),url,balance)
             prepared = order or prepare_order(form, catalog, price, fingerprint)
             document, url = build_report(form, store, catalog, prepared, publish=order is None)
             if image_only:

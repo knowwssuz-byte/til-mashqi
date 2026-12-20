@@ -6,8 +6,12 @@ from unittest.mock import Mock
 from playwright.sync_api import sync_playwright
 from pypdf import PdfReader
 from api.practice import normalize, build_report, prepare_order, preview_response, document_image
+from api.practice import public_fields
+from certificate_http import PdfHandler
+import pypdfium2 as pdfium
+import zxingcpp
 from PIL import Image, ImageChops
-out = Path('../personal-proof')
+out = Path('../qr-proof')
 out.mkdir(exist_ok=True)
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROME_BIN'), args=['--no-sandbox'])
@@ -17,10 +21,23 @@ with sync_playwright() as pw:
         errors, orders = [], []
         p.on('pageerror',lambda e:errors.append(str(e)))
         user=dict(login='synthetic',balance=80000,price=12345,ieltsPrice=13579,role='user',referralPercent=5)
+        published={}
         def route(r):
             u=r.request.url
             if not u.startswith('http://localhost/'): return r.abort()
             name=u[17:].split('?')[0] or 'index.html'
+            if name=='api/practice' and r.request.post_data_json.get('publicCopy'):
+                body=r.request.post_data_json
+                fields=body.pop('publicCopy')
+                assert body==orders[-1]
+                form=normalize(body)
+                catalog=SimpleNamespace(origin='https://example.invalid')
+                store=Mock()
+                store.publish_pdf.side_effect=lambda key,data:published.setdefault(key,data)
+                order=prepare_order(form,catalog,body['expectedPrice'],'fixture')
+                data,url=build_report(form,store,catalog,order,publish=True,personal=public_fields(fields,form))
+                mime,parts=preview_response(data)
+                return r.fulfill(body=parts,content_type=mime,headers={'X-Practice-Url':url})
             assert not any(x in (r.request.post_data or '') for x in ['Sinov','AA 0000000','2000-02-10','Testova'])
             if name=='api/practice':
                 body=r.request.post_data_json
@@ -38,7 +55,7 @@ with sync_playwright() as pw:
                 order=prepare_order(form,catalog,body['expectedPrice'],'fixture')
                 data,url=build_report(form,store,catalog,order,publish=True)
                 public=PdfReader(io.BytesIO(data)).pages[0]
-                assert len(public.images)==1 and 'Sinov' not in public.extract_text()
+                assert len(public.images)>=2 and 'Sinov' not in public.extract_text()
                 assert public.extract_text().count('NAMUNA / RASMIY HUJJAT EMAS')==2
                 (out/(body['exam']+'-qr.pdf')).write_bytes(data)
                 mime,parts=preview_response(data)
@@ -90,10 +107,24 @@ with sync_playwright() as pw:
             assert p.evaluate("document.activeElement.name")=='firstName'
             p.fill('[name=firstName]','Sinovbek')
             p.wait_for_function("document.querySelector('#status').textContent.startsWith('Shaxsiy nusxa tayyor')")
+            p.once('dialog',lambda d:d.dismiss())
+            p.click('#publish-copy')
+            assert len(published)==n-1
+            p.once('dialog',lambda d:d.accept())
+            p.click('#publish-copy')
+            p.wait_for_function("document.querySelector('#status').textContent.startsWith('Ochiq QR tayyor')")
             path=save('download','final.pdf')
             png=save('download-image','final.png')
             page=PdfReader(path).pages[0]
-            assert len(page.images)==1 and page.images[0].image.size==Image.open(png).size
+            assert 'Sinovbek' in page.extract_text() and page.extract_text().count('NAMUNA / RASMIY HUJJAT EMAS')==2
+            qr=zxingcpp.read_barcode(pdfium.PdfDocument(path)[0].render(scale=2).to_pil())
+            assert qr and qr.text==p.get_attribute('#pdf-link','href')==zxingcpp.read_barcode(Image.open(png)).text
+            request=Mock(path=qr.text,command='GET')
+            request.get_archive.return_value.read_pdf.side_effect=published.get
+            PdfHandler.serve(request)
+            code, mime, served=request.send_content.call_args.args
+            assert code==200 and mime=='application/pdf' and served==path.read_bytes()
+            assert len(published)==n
             assert ImageChops.difference(Image.open(first).convert('RGB'),Image.open(png).convert('RGB')).getbbox()
             assert len(orders)==n and not errors,errors
             assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
