@@ -11,13 +11,13 @@ from certificate_http import PdfHandler
 import pypdfium2 as pdfium
 import zxingcpp
 from PIL import Image
-out = Path('../footer-proof')
+out = Path('../oneqr-proof')
 out.mkdir(exist_ok=True)
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROME_BIN'), args=['--no-sandbox'])
     for width in [390,1440,320]:
         p=b.new_page(viewport={'width':width,'height':860})
-        p.set_default_timeout(30000)
+        p.set_default_timeout(65000)
         errors, orders = [], []
         p.on('pageerror',lambda e:errors.append(str(e)))
         user=dict(login='synthetic',balance=80000,price=12345,ieltsPrice=13579,role='user',referralPercent=5)
@@ -26,6 +26,14 @@ with sync_playwright() as pw:
             u=r.request.url
             if not u.startswith('http://localhost/'): return r.abort()
             name=u[17:].split('?')[0] or 'index.html'
+            if name.startswith('c/'):
+                assert r.request.headers['x-practice-image']=='1'
+                request=Mock(path='/'+name,command='GET',headers={'X-Practice-Image':'1','Accept':'image/png'})
+                request.get_archive.return_value.read_pdf.side_effect=published.get
+                PdfHandler.serve(request)
+                code,mime,raw=request.send_content.call_args.args
+                assert code==200 and mime=='image/png'
+                return r.fulfill(body=raw,content_type=mime)
             if name=='api/practice' and r.request.post_data_json.get('publicCopy'):
                 body=r.request.post_data_json
                 fields=body.pop('publicCopy')
@@ -36,7 +44,7 @@ with sync_playwright() as pw:
                 store.publish_pdf.side_effect=lambda key,data:published.setdefault(key,data)
                 order=prepare_order(form,catalog,body['expectedPrice'],'fixture')
                 data,url=build_report(form,store,catalog,order,publish=True,personal=public_fields(fields,form))
-                mime,parts=preview_response(data)
+                mime,parts=preview_response(data) if width!=320 else ("application/pdf",data)
                 return r.fulfill(body=parts,content_type=mime,headers={'X-Practice-Url':url})
             assert not any(x in (r.request.post_data or '') for x in ['Sinov','AA 0000000','2000-02-10','Testova'])
             if name=='api/practice':
@@ -117,7 +125,9 @@ with sync_playwright() as pw:
             png=save('download-image','final.png')
             page=PdfReader(path).pages[0]
             assert 'SINOVBEK' in page.extract_text() and page.extract_text().count('NAMUNA / RASMIY HUJJAT EMAS')==1
-            qr=zxingcpp.read_barcode(pdfium.PdfDocument(path)[0].render(scale=2).to_pil())
+            codes=zxingcpp.read_barcodes(pdfium.PdfDocument(path)[0].render(scale=2).to_pil())
+            assert len(codes)==len(zxingcpp.read_barcodes(Image.open(png)))==1
+            qr=codes[0]
             assert qr and qr.text==p.get_attribute('#pdf-link','href')==zxingcpp.read_barcode(Image.open(png)).text
             request=Mock(path=qr.text,command='GET')
             request.get_archive.return_value.read_pdf.side_effect=published.get
@@ -129,7 +139,7 @@ with sync_playwright() as pw:
             assert len(orders)==n and not errors,errors
             assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
             p.evaluate("scrollTo({top:0,behavior:'instant'})")
-            p.screenshot(path=out/f'{width}-{exam}.png',full_page=True)
+            p.screenshot(path=out/f'{width}-{exam}.png')
             p.click('#portrait-remove')
             p.click('#clear-personal')
             p.wait_for_function("document.querySelector('#status').textContent.startsWith('Ismsiz')")

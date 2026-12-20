@@ -192,6 +192,7 @@ function scheduleCopy(){
   if(!source) return;
   invalidate();
   const {report}=source;
+  report.publicPath=undefined;
   if(report.image && report.pdf===source.pdf)source.publicImage=report.image;
   link.hidden=true;
   kind.textContent='Ochiq QR bilan';
@@ -235,7 +236,7 @@ function scheduleCopy(){
       preview.src=report.preview;
       actions.forEach(b=>b.disabled=false);
       publish.hidden=false;
-      status.textContent='Shaxsiy nusxa tayyor. Yuklashni tasdiqlasangiz, QR orqali bu PDF’ni hamma ochishi mumkin.';
+      status.textContent='Shaxsiy nusxa tayyor. PDF va PNG’dagi QR orqali faylni hamma ko‘ra oladi.';
     }catch{
       if(version===generation)status.textContent='Nusxa tayyorlanmadi. Tozalash orqali ismsiz varaqni yuklang.';
     }
@@ -299,7 +300,15 @@ publish.onclick=async()=>{
     actions[0].disabled=false;
     actions[1].disabled=actions[2].disabled=true;
     preview.removeAttribute('src');
-    status.textContent='Ochiq QR tayyor. PDF’ni yuklab oling.';
+    status.textContent='Ochiq QR tayyor. PDF va PNG bir xil havolani ochadi.';
+    report.image=undefined;
+    report.publicPath=new URL(url,location.href).pathname;
+    if(!files.preview){
+      const result=await fetch(report.publicPath,{headers:{Accept:'image/png','X-Practice-Image':'1'}});
+      if(!result.ok || result.headers.get('Content-Type')!=='image/png')throw Error('PNG tayyorlanmadi.');
+      files.preview=await result.blob();
+      if(version!==generation)return;
+    }
     if(files.preview){
       report.preview=URL.createObjectURL(files.preview);
       privateURLs.push(report.preview);
@@ -320,6 +329,10 @@ publish.onclick=async()=>{
       actions[1].disabled=false;
     }
   }catch(error){
+    if(version===generation && publish.hidden && report.publicPath){
+      actions[1].disabled=false;
+      status.textContent='PDF tayyor. PNG uchun rasmni yuklash tugmasini qayta bosing.';
+    }
     if(version===generation && !publish.hidden){
       status.textContent=error.message || 'QR yaratilmadi. Qayta urinib ko‘ring.';
       actions.forEach(b=>b.disabled=false);

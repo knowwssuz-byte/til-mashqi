@@ -1,4 +1,4 @@
-import { configure, examDate, valid, attachCopy, forgetCopy, erase } from './personal.js?v=footer1';
+import { configure, examDate, valid, attachCopy, forgetCopy, erase } from './personal.js?v=oneqr5';
 import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=study2';
 import { levelFor, requestId, responseError } from './account-client.js?v=live7';
 
@@ -75,7 +75,7 @@ function selectExam() {
   intro.querySelector('p').textContent = isIelts
     ? 'Overall band va taxminiy CEFR darajasi. PDFda NAMUNA belgisi bo‘ladi.'
     : 'To‘rt ko‘nikma bo‘yicha taxminiy darajangizni biling.';
-  document.getElementById('download-kind').textContent = isIelts ? 'IELTS mashq namunasi' : 'QR kodli namuna';
+  document.getElementById('download-kind').textContent = 'QR kodli namuna';
   form.querySelector('legend span').textContent = isIelts ? '0–9 · 0.5 qadam' : '0–75 ball';
   document.getElementById('average').previousElementSibling.textContent = isIelts ? 'Overall band' : 'O‘rtacha ball';
   for (const skill of skills) {
@@ -273,7 +273,9 @@ downloadImage.addEventListener('click', async () => {
     if (!report.image) {
       downloadImage.disabled = true;
       statusText.textContent = 'Rasm tayyorlanmoqda…';
-      const response = await fetch('/api/practice', {
+      const response = report.publicPath
+        ? await fetch(report.publicPath,{headers:{Accept:'image/png','X-Practice-Image':'1'}})
+        : await fetch('/api/practice', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json', 'Accept': 'image/png',

@@ -111,6 +111,15 @@ class PdfHandler(BaseHTTPRequestHandler):
             return self.error_message(503, "PDFni hozir ochib bo‘lmadi. Qayta urinib ko‘ring.")
         if document is None:
             return self.error_message(404, "Bu havolada sertifikat topilmadi.")
+        # Only the explicit export request renders a PNG. QR navigation always serves PDF.
+        if self.headers.get('X-Practice-Image') == '1' and self.headers.get('Accept') == 'image/png':
+            from report import page_image
+            try:
+                buf = io.BytesIO()
+                page_image(document,1.55).save(buf,'PNG')
+                return self.send_content(200,'image/png',buf.getvalue())
+            except (RuntimeError,ValueError,OSError):
+                return self.error_message(503,'PNG tayyorlanmadi.')
         digest = base64.b64encode(hashlib.sha256(document).digest()).decode("ascii")
         return self.send_content(200, "application/pdf", document, extra=[
             ("Content-Disposition", f'inline; filename="{download_filename(document)}"'),
