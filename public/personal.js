@@ -257,10 +257,10 @@ function compose(picture,{names,id,birth,sex}){
   }
   c.scale(canvas.width/595,canvas.height/842);
   const code=id?id.slice(0,2)+' '+id.slice(2):'';
-  const rows=band?[names[1],names[0],code,birth.split('-').reverse().join('.'),sex]:[code?code.slice(0,3)+'•••••'+code.slice(-2):'',names[1],names[0],names[2]];
+  const rows=band?[names[1],names[0],code,birth.split('-').reverse().join('.'),sex]:[code,names[1],names[0],names[2]];
   const positions=band?[[108,212,315],[108,250,315],[108,287,175],[108,334,110],[313,334,15]]:
     [[330,397.75,132],[225,415.8,237],[225,433.86,237],[225,452.66,237]];
-  c.fillStyle='#162c44';
+  c.fillStyle=band?'#162c44':'#000000';
   c.font=band?'11px Arial':'bold 9px serif';
   rows.forEach((v,i)=>c.fillText(v.toUpperCase(),...positions[i]));
   if(portraitImage)c.drawImage(portraitPreview,...(band?[468,175,96,123]:[471,360.277,75,96.465]));
@@ -272,7 +272,9 @@ function compose(picture,{names,id,birth,sex}){
 
 publish.onclick=async()=>{
   if(!source || publish.disabled || !valid() || !values().personal)return;
-  if(!confirm('Ism, ID, surat, tug‘ilgan sana va boshqa kiritilgan ma’lumotlar PDF’da saqlanadi. QR yoki havolasi bor har kim hisobga kirmasdan ko‘ra oladi. Keyin tahrirlash eski havolani o‘chirmaydi. Faqat ulashishga ruxsatingiz bor ma’lumotlardan foydalaning. Ochiq QR yaratilsinmi?'))return;
+  const shareFullNumber=!band && Boolean(values().id);
+  const notice=shareFullNumber?'Pasport raqami PDF va PNG’da to‘liq ko‘rinadi. QR yoki havolani olgan har kim raqamni ko‘ra oladi.\n\n':'';
+  if(!confirm(notice+'Ism, ID, surat, tug‘ilgan sana va boshqa kiritilgan ma’lumotlar PDF’da saqlanadi. QR yoki havolasi bor har kim hisobga kirmasdan ko‘ra oladi. Keyin tahrirlash eski havolani o‘chirmaydi. Faqat ulashishga ruxsatingiz bor ma’lumotlardan foydalaning. Ochiq QR yaratilsinmi?'))return;
   const version=generation;
   const {report,readDocument}=source;
   publish.disabled=true;
@@ -282,7 +284,7 @@ publish.onclick=async()=>{
   status.textContent='Ochiq QR tayyorlanmoqda…';
   try{
     const data=values();
-    const publicCopy={...data,consent:true,photo:portraitImage?portraitPreview.toDataURL('image/jpeg',.90).split(',')[1]:''};
+    const publicCopy={...data,consent:true,shareFullNumber,photo:portraitImage?portraitPreview.toDataURL('image/jpeg',.90).split(',')[1]:''};
     const response=await fetch('/api/practice',{
       method:'POST',headers:{'Content-Type':'application/json','Accept':'multipart/form-data','X-Freeget-Request':'1'},
       body:JSON.stringify({...JSON.parse(report.requestBody),publicCopy}),signal:AbortSignal.timeout(45000)

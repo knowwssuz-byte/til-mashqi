@@ -11,7 +11,7 @@ from certificate_http import PdfHandler
 import pypdfium2 as pdfium
 import zxingcpp
 from PIL import Image
-out = Path('../oneqr-proof')
+out = Path('../cefr6-proof')
 out.mkdir(exist_ok=True)
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROME_BIN'), args=['--no-sandbox'])
@@ -46,7 +46,7 @@ with sync_playwright() as pw:
                 data,url=build_report(form,store,catalog,order,publish=True,personal=public_fields(fields,form))
                 mime,parts=preview_response(data) if width!=320 else ("application/pdf",data)
                 return r.fulfill(body=parts,content_type=mime,headers={'X-Practice-Url':url})
-            assert not any(x in (r.request.post_data or '') for x in ['Sinov','AA 0000000','2000-02-10','Testova'])
+            assert not any(x in (r.request.post_data or '') for x in ['Sinov','AA 0000000','2000-02-10','testova'])
             if name=='api/practice':
                 body=r.request.post_data_json
                 assert set(body)=={'exam','issued','scores','expectedPrice','orderId'}
@@ -78,7 +78,7 @@ with sync_playwright() as pw:
             p.click('.'+exam+'-card')
             p.wait_for_selector('#personal')
             p.fill('[name=firstName]','Sinov')
-            p.fill('[name=lastName]','Testova')
+            p.fill('[name=lastName]','testova')
             p.fill('[name=issued]','2026-02-15')
             p.fill('#passport','bad')
             if exam=='ielts':
@@ -114,7 +114,7 @@ with sync_playwright() as pw:
             p.locator('#certificate-preview').screenshot(path=first)
             p.click('#edit-personal')
             assert p.evaluate("document.activeElement.name")=='firstName'
-            p.fill('[name=firstName]','Sinovbek')
+            p.fill('[name=firstName]','sinovbek')
             p.wait_for_function("document.querySelector('#status').textContent.startsWith('Shaxsiy nusxa tayyor')")
             p.once('dialog',lambda d:d.dismiss())
             p.click('#download')
@@ -125,6 +125,7 @@ with sync_playwright() as pw:
             png=save('download-image','final.png')
             page=PdfReader(path).pages[0]
             assert 'SINOVBEK' in page.extract_text() and page.extract_text().count('NAMUNA / RASMIY HUJJAT EMAS')==1
+            assert 'TESTOVA' in page.extract_text() and 'AA 0000000' in page.extract_text()
             codes=zxingcpp.read_barcodes(pdfium.PdfDocument(path)[0].render(scale=2).to_pil())
             assert len(codes)==len(zxingcpp.read_barcodes(Image.open(png)))==1
             qr=codes[0]

@@ -95,7 +95,10 @@ def public_fields(data, form):
             raise ValueError('Sanani tekshiring.')
         rows = [last,first,code,day.strftime('%d.%m.%Y'),data['sex']]
     else:
-        rows = [code[:3]+"•••••"+code[-2:] if code else "",last,first,*rest]
+        # Older clients only had consent for a masked number.
+        if code and data.get('shareFullNumber') is not True:
+            code = code[:3]+'•••••'+code[-2:]
+        rows = [code,last,first,*rest]
     photo = data.get('photo','')
     if not isinstance(photo,str) or len(photo)>800000:
         raise ValueError('Portretni tekshiring.')

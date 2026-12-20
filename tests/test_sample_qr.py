@@ -44,7 +44,9 @@ class QRTest(unittest.TestCase):
             fields['consent']=False
             self.assertEqual(post()[0],400)
             fields['consent']=True
+            fields['id']='AA0000000'
             first=post()
+            fields['shareFullNumber']=True
             fields['names'][0]='Edited'
             second=post()
             self.assertEqual(len({original[3],first[3],second[3]}),3)
@@ -57,4 +59,10 @@ class QRTest(unittest.TestCase):
                 self.assertEqual((code,mime,raw),(200,'application/pdf',response[2]))
                 text=PdfReader(io.BytesIO(raw)).pages[0].extract_text()
                 self.assertEqual(text.count('NAMUNA / RASMIY HUJJAT EMAS'),1)
+                if response is first:
+                    self.assertNotIn('AA 0000000',text)
+                if response is second:
+                    self.assertIn('AA 0000000',text)
+                    self.assertIn('EDITED',text)
+                    self.assertIn('TEST',text)
             self.assertEqual(ledger,Wallets(archive).read())

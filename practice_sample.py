@@ -46,11 +46,11 @@ def specimen(form, url, personal=None, background=None, order_key=None):
         c.drawCentredString(0,0,'MASHQ NATIJASI')
         c.restoreState()
 
-    def text(x,y,value,limit=100):
+    def text(x,y,value,limit=100,colour='#141414'):
         value = str(value)
         font = 'Helvetica' if band and value.isascii() else FIELD_FONT
         c.setFont(font,min(11 if band else 9,limit/max(.01,stringWidth(value,font,1))))
-        c.setFillColor('#141414')
+        c.setFillColor(colour)
         c.drawString(x,height-y,value)
 
     issued = form['issued']
@@ -76,7 +76,7 @@ def specimen(form, url, personal=None, background=None, order_key=None):
         text(450,664.32,display_date(expiration_date(issued)))
     if personal:
         for value,(x,y,w) in zip(personal['rows'],field_positions(band)):
-            text(x,y,value.upper(),w)
+            text(x,y,value.upper(),w,'#141414' if band else '#000000')
         if personal['photo']:
             x,y,w,h=portrait_box(band)
             c.drawImage(ImageReader(io.BytesIO(personal['photo'])),x,height-y-h,w,h)
