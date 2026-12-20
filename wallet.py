@@ -412,6 +412,36 @@ class Wallets:
 
         return self.update(credit_user)
 
+    def telegram_credit(self, accounts, payload):
+        telegram_id = payload.get('telegramId')
+        if not isinstance(telegram_id, str) or not re.fullmatch(r'[1-9][0-9]{0,15}', telegram_id):
+            raise AccountError(400, 'Telegram ID raqamini kiriting.')
+        stars = payload.get('stars')
+        if type(stars) is not int or not 1 <= stars <= 1000:
+            raise AccountError(400, '1 dan 1000 gacha butun Stars miqdorini kiriting.')
+        login = 'tg:' + telegram_id
+        if not accounts.exists(login):
+            raise AccountError(404, 'Bu Telegram ID topilmadi. Foydalanuvchi avval bot orqali ilovaga kirsin.')
+        request_id = 'admin-tg:' + validate_id(payload.get('id'))
+        units = stars * 100
+        note = clean_text(payload.get('note', ''), 100)
+        stamp = now()
+
+        def credit_user(state):
+            wallet = state['wallets'].setdefault(login, empty_wallet())
+            previous = wallet['credits'].get(request_id)
+            if previous:
+                if (previous['amount'], previous.get('note')) != (units, note):
+                    raise AccountError(409, 'So‘rov o‘zgargan. Formani qayta yuboring.')
+                return False, {'login': login, 'balance': wallet['balance'] + wallet.get('bonus', 0)}
+            add_funds(wallet, units)
+            wallet['credits'][request_id] = {
+                'kind': 'admin-tg-credit', 'amount': units, 'note': note, 'at': stamp,
+            }
+            return True, {'login': login, 'balance': wallet['balance'] + wallet.get('bonus', 0)}
+
+        return self.update(credit_user)
+
     def find_order(self, login, order_id, fingerprint, price, exam='cefr'):
         state = self.read()
         wallet = wallet_for(state, login)

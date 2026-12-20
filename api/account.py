@@ -105,7 +105,7 @@ class handler(PdfHandler):
         if op == 'logout':
             auth.logout(self)
             return self.respond(200, {'ok': True}, [session_header(self)])
-        identity = auth.require(self, admin=op in ('settings', 'topup-decision', 'credit', 'payout-decision', 'referral-percent'))
+        identity = auth.require(self, admin=op in ('settings', 'topup-decision', 'credit', 'telegram-credit', 'payout-decision', 'referral-percent'))
         if op == 'presence':
             heartbeat(wallets.store, identity, body)
             return self.respond(200, {'ok': True})
@@ -139,6 +139,8 @@ class handler(PdfHandler):
         if op == 'topup-decision':
             record = wallets.decide_topup(body)
             return self.respond(200, {'id': record['id'], 'status': record['status']})
+        if op == 'telegram-credit':
+            return self.respond(200, wallets.telegram_credit(auth, body))
         if op == 'credit':
             return self.respond(200, wallets.credit(auth, body))
         raise AccountError(404, 'Amal topilmadi.')

@@ -1,5 +1,5 @@
 import { configure, examDate, valid, attachCopy, forgetCopy, erase } from './personal.js?v=cefr6';
-import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=frost7';
+import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=tg-credit1';
 import { levelFor, requestId, responseError } from './account-client.js?v=live7';
 
 const form = document.getElementById('practice');

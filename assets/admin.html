@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="/app-refresh.css?v=starsauto1">
   <link rel="stylesheet" href="/access.css?v=5">
   <link rel="stylesheet" href="/dashboard.css?v=live7">
-  <script src="/admin.js?v=label4" type="module"></script>
+  <script src="/admin.js?v=tg-credit1" type="module"></script>
 <link rel="stylesheet" href="/prism-admin.css?v=1"><link rel="stylesheet" href="/study.css"></head>
 <body>
 <header class="site-header">
@@ -46,6 +46,7 @@
       <a href="#users"><span class="fg-icon fg-people"></span>Foydalanuvchilar</a>
       <a href="#settings-form"><img class="gem" width="32" height="32" alt="" src="/crystal/gear.png" loading="lazy">To‘lov sozlamalari</a>
       <a href="#credit-form"><span class="fg-icon fg-admin"></span>Balans</a>
+      <a href="#telegram-credit-form"><span class="fg-icon fg-admin"></span>Telegram balansi</a>
       <a href="#payouts"><img class="gem" width="32" height="32" alt="" src="/crystal/gift.png" loading="lazy">Referal</a>
       <a href="#samples"><img class="gem" width="32" height="32" alt="" src="/crystal/check.png" loading="lazy">Shablonlar</a>
     </nav>
@@ -119,6 +120,18 @@
         <input id="credit-note" name="note" maxlength="100">
         <div class="actions"><button class="primary" type="submit">Pul qo‘shish</button></div>
         <p id="credit-status" class="status" role="status"></p>
+      </form>
+      <form id="telegram-credit-form" class="control-card glass">
+        <h2>Telegram balansiga bonus qo‘shish</h2>
+        <p class="hint">Telegram mini-ilovasiga kirgan foydalanuvchining ID raqamini «Foydalanuvchilar» bo‘limidan oling. Bonus faqat xizmatlar uchun ishlatiladi va kartaga yechilmaydi.</p>
+        <label for="telegram-credit-id">Telegram ID</label>
+        <input id="telegram-credit-id" autocomplete="off" inputmode="numeric" pattern="[1-9][0-9]{0,15}" maxlength="16" required>
+        <label for="telegram-credit-stars">Bonus miqdori, Stars</label>
+        <input id="telegram-credit-stars" type="number" min="1" max="1000" step="1" inputmode="numeric" required>
+        <label for="telegram-credit-note">Izoh <span class="hint">ixtiyoriy</span></label>
+        <input id="telegram-credit-note" maxlength="100">
+        <div class="actions"><button class="primary" type="submit">Bonus qo‘shish</button></div>
+        <p id="telegram-credit-status" class="status" role="status"></p>
       </form>
     <section id="payouts" class="control-card request-card glass" aria-labelledby="payout-heading">
       <form id="rate-form">

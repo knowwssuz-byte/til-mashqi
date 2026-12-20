@@ -325,7 +325,7 @@ function showActivity(entries) {
     const type = document.createElement('b');
     const date = document.createElement('span');
     const amount = document.createElement('strong');
-    type.textContent = {pdf: 'Namuna PDF', credit: 'Balans to‘ldirildi', topup: 'Karta o‘tkazmasi', 'star-topup': 'Stars to‘lovi', referral: 'Referal bonusi'}[entry.kind];
+    type.textContent = {pdf: 'Namuna PDF', credit: 'Balans to‘ldirildi', topup: 'Karta o‘tkazmasi', 'star-topup': 'Stars to‘lovi', 'admin-tg-credit': 'Admin bonusi', referral: 'Referal bonusi'}[entry.kind];
     date.textContent = shortDate(entry.at) + (entry.status ? ' · ' + statusFor[entry.status] : '');
     amount.textContent = entry.kind === 'pdf' && entry.amount === 0 ? 'Bepul' : walletAmount(entry.amount);
     detail.append(type, date);

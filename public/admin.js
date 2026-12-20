@@ -6,6 +6,7 @@ let sample;
 let candidate;
 let uploadBusy = false;
 let creditDraft;
+let telegramCreditDraft;
 let requests = [];
 let visibleLimit = 30;
 let topupSequence = 0;
@@ -223,6 +224,30 @@ el('credit-form').addEventListener('submit', event => {
       form.reset();
       note(el('credit-status'), '@' + result.login + ' balansi ' + money(result.balance) + '.');
     } catch (error) { handleError(el('credit-status'), error); }
+  });
+});
+
+el('telegram-credit-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const fields = {
+    telegramId: el('telegram-credit-id').value.trim(),
+    stars: el('telegram-credit-stars').valueAsNumber,
+    note: el('telegram-credit-note').value,
+  };
+  whileBusy(event.submitter || form.querySelector('button'), async () => {
+    const signature = JSON.stringify(fields);
+    if (telegramCreditDraft?.signature !== signature) telegramCreditDraft = {signature, id: requestId()};
+    if (!await confirmAction('Telegram balansiga bonus qo‘shilsinmi?',
+      'ID ' + fields.telegramId + ' · ' + fields.stars + ' Stars', 'Bonus qo‘shish')) return;
+    const status = el('telegram-credit-status');
+    note(status, 'Balans yangilanmoqda…');
+    try {
+      const result = await balanceApi('telegram-credit', {...fields, id: telegramCreditDraft.id});
+      telegramCreditDraft = undefined;
+      form.reset();
+      note(status, 'ID ' + fields.telegramId + ' balansi: ' + result.balance / 100 + ' Stars.');
+    } catch (error) { handleError(status, error); }
   });
 });
 
