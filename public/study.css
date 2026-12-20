@@ -126,3 +126,64 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
  .header-inner .wordmark{font-size:23px}
  .quick{font-size:0;gap:0;width:46px;padding:8px}
 }
+
+/* The cool glass rim is a separate background layer, with no continuous animation. */
+:root{--page:#09142b;--card:#162a50;--ink:#f8fbff;--muted:#c8daf5;--line:#a9d5ff45;--green:#88f4e3;--ring:#ffc28e;
+ --rim:linear-gradient(125deg,#c6edff 0%,#437ed6 12%,#8ca9dc38 38%,#8ec5ff85 74%,#b7eeff 92%,#468bf0 100%);
+ --lens:radial-gradient(ellipse 28% 4px at 19% 0%,#c9f6ffb8,transparent),radial-gradient(ellipse 4px 24% at 100% 78%,#8eccffa6,transparent);
+ --edge:inset 0 1px 1px #c8ecff44,inset 0 -3px 7px #030c2933,0 8px 24px #0008192e}
+.sky{background:radial-gradient(ellipse at 15% 18%,#23477c,transparent 54%),radial-gradient(ellipse at 90% 75%,#174963,transparent 54%),#071328}
+.site-header,.mobile-nav{background:#0a1b38ed}
+.glass,.entry-body,.method-link,dialog,.ref-card,.ref-banner,.ref-stats>div,.wallet-hero,.catalog .course-card{
+ background:radial-gradient(ellipse 34% 3px at 16% 0,#9ae3ff88,transparent),linear-gradient(145deg,#253f6bea,#101f43ee);
+ border:1px solid #8ebdff70;border-top-color:#b7dbffb5;box-shadow:var(--edge)}
+.primary,.secondary,.quick,.header-control,.exam-tabs,.step button,#quick-reset,#auth-submit,a.course-card .card-action{
+ border:1px solid transparent;
+ background:radial-gradient(ellipse 33% 4px at 17% 0,#d1f5ff9e,transparent) padding-box,
+ linear-gradient(154deg,#315897,#162e61) padding-box,var(--rim) border-box;
+ color:#fff;box-shadow:var(--edge)}
+.primary,a.course-card .card-action{background:linear-gradient(155deg,#15746e,#085260) padding-box,var(--rim) border-box}
+.catalog .ielts-card .card-action{background:linear-gradient(#ac4720,#823719) padding-box,var(--rim) border-box}
+@supports ((backdrop-filter:blur(10px)) or (-webkit-backdrop-filter:blur(10px))){
+ .primary,.secondary,.quick,.header-control,.exam-tabs,#auth-submit,a.course-card .card-action{
+  background:var(--lens),linear-gradient(150deg,#35609ec9,#12285cd9);
+  border-color:#83baff96;border-top-color:#bedfffcc;
+  backdrop-filter:blur(10px) saturate(135%);-webkit-backdrop-filter:blur(10px) saturate(135%)}
+ .primary,a.course-card .card-action{background:var(--lens),linear-gradient(155deg,#127369ed,#045362e3)}
+ .catalog .ielts-card .card-action{background:var(--lens),linear-gradient(#a64520f2,#763419f5)}
+}
+input:not([type=checkbox]),.entry-field,#results .preview-placeholder{background:#0b1a36;border-color:#89b4ed82}
+#personal{margin-bottom:24px;border-bottom:1px solid var(--line);padding-bottom:12px}
+#personal .panel-title{margin-bottom:8px}
+.private-hint,#personal small,#personal .optional-label{font-size:14px;color:#c7d9f5}
+.private-hint{margin-bottom:18px}
+#personal label{display:block;color:#f3f7ff}
+#personal input,#personal select{display:block;width:100%;min-height:46px;font-size:16px}
+#personal input[type=file]{font-size:14px;padding:10px}
+#personal input[type=range]{padding:0}
+#personal input:invalid:not(:focus):not(:placeholder-shown):user-invalid{border-color:#ffad99}
+#clear-personal{color:#a4edff;min-height:46px}
+#edit-personal{margin-top:14px}
+#personal .portrait-settings label{font-size:14px}
+#personal fieldset{min-inline-size:0}
+#personal .inline-label:before,#personal .date-label:before{display:none}
+#fund,.order b{color:#ffd1a9}
+#personal input[type=date]{appearance:none;-webkit-appearance:none;min-width:0}
+@media(max-width:530px){
+ #personal .field-grid{grid-template-columns:1fr}
+ #personal .portrait-editor{flex-direction:column}
+ #personal .portrait-settings{width:100%}
+ #personal #portrait-preview{width:45%}
+}
+/* Short specular edges avoid a moving shine over form labels. */
+.primary,.secondary,.catalog .course-card,.card-action{position:relative}
+.primary::before,.secondary::before,.catalog .course-card::after,.card-action::before{
+ content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ background:radial-gradient(ellipse 23% 2px at 23% 0,#eafaff 0%,#68aaff9c 50%,transparent),
+ radial-gradient(ellipse 2px 26% at 100% 72%,#d1eeff,#458dff66 55%,transparent),
+ radial-gradient(ellipse 17% 2px at 69% 100%,#8fc8ff,transparent)}
+.catalog .course-card::after{box-shadow:inset 2px 2px 12px #689cf633}
+#personal input,#personal select{scroll-margin-top:104px}
+#personal .portrait-field input[type=range]{accent-color:#92e2ff}
+#personal input[type=date]+small{font-variant-numeric:tabular-nums}
+#edit-personal{font-size:15px}

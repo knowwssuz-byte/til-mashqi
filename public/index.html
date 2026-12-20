@@ -10,8 +10,8 @@
   <link rel="preload" as="font" type="font/woff" href="/crystal/manrope.woff" crossorigin>
   <link rel="stylesheet" href="/prism.css?v=1">
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="/practice.js?v=study2" type="module"></script>
-<link rel="stylesheet" href="/study.css">
+  <script src="/practice.js?v=personal1" type="module"></script>
+<link rel="stylesheet" href="/study.css?v=personal1">
 </head>
 <body>
 <div class="sky" aria-hidden="true"></div>
@@ -176,7 +176,51 @@
     </div>
     <nav class="exam-tabs" aria-label="Imtihon"><a href="#cefr">CEFR</a><a href="#ielts">IELTS Academic</a></nav>
     <div class="workspace">
-      <form id="practice" class="panel glass" method="post" autocomplete="off">
+      <div class="panel glass">
+        <section spellcheck="false" id="personal" aria-label="Shaxsiy nusxa">
+        <h2 class="panel-title"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#file-check"></use></svg> PDF uchun ma’lumotlar</h2>
+        <p class="private-hint">Shaxsiy nusxa uchun ism va familiyani kiriting. Maydonlarni bo‘sh qoldirsangiz, ismsiz namuna olasiz. Ism, ID va surat faqat shu qurilmada nusxaga qo‘shiladi.</p>
+        <div class="field-grid">
+          <label>Ism<input name="firstName" autocomplete="off" maxlength="55" required placeholder="Aliya"></label>
+          <label>Familiya<input name="lastName" autocomplete="off" maxlength="55" required placeholder="Aliyeva"></label>
+        </div>
+        <label class="spaced-field">Otasining ismi <span class="optional-label">ixtiyoriy</span><input name="patronymic" autocomplete="off" maxlength="55" placeholder="Abror qizi"></label>
+        <div class="document-fields">
+          <label for="passport"><span id="id-caption">Pasport seriyasi va raqami</span> <span class="optional-label">ixtiyoriy</span>
+            <input id="passport" placeholder="AA 0000000" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" pattern="[A-Za-z]{2} ?[0-9]{7}" aria-describedby="passport-help">
+            <small id="passport-help">Faqat shaxsiy nusxada ko‘rinadi. Mashq uchun to‘qima raqam ishlating.</small>
+          </label>
+          <label class="date-label"><span id="date-caption">Boshlanish sanasi</span><input name="issued" type="date" min="1900-01-01" max="2097-12-31" required></label>
+          <fieldset id="ielts-details" hidden disabled>
+              <div class="field-grid">
+                <label>Tug‘ilgan sana<input name="birth" autocomplete="off" min="1900-01-01" type="date" required></label>
+                <label>Jins<select name="sex" autocomplete="off" required style="display:block;width:100%;padding:12px;margin-top:6px;border-radius:10px;border:1px solid var(--line);font:inherit">
+                  <option value="" disabled selected>Tanlang</option>
+                  <option value="M">Erkak (M)</option>
+                  <option value="F">Ayol (F)</option>
+                </select></label>
+              </div>
+              <small>Tug‘ilgan sana va jins QR orqali ulashilmaydi.</small>
+            </fieldset>
+          <div class="portrait-field">
+            <label for="portrait" class="inline-label"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#upload"></use></svg> Portret surat <span class="optional-label">ixtiyoriy</span></label>
+            <input id="portrait" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp,.heic,.heif" aria-describedby="portrait-help portrait-status">
+            <small id="portrait-help">JPG, PNG yoki WebP · 10 MB gacha</small>
+            <small id="portrait-status" role="status" hidden></small>
+            <div id="portrait-editor" class="portrait-editor" hidden>
+              <canvas id="portrait-preview" width="450" height="579" role="img" aria-label="Shaxsiy nusxadagi surat"></canvas>
+              <div class="portrait-settings">
+                <label>Kattalashtirish<input id="portrait-zoom" type="range" min="0" max="200" value="100"></label>
+                <label>Chap–o‘ng<input id="portrait-x" type="range" min="0" max="100" value="50"></label>
+                <label>Yuqori–past<input id="portrait-y" type="range" min="0" max="100" value="40"></label>
+              </div>
+            </div>
+            <button id="portrait-remove" class="portrait-remove" type="button" hidden>Suratni olib tashlash</button>
+          </div>
+        </div>
+          <button class="text-button" type="button" id="clear-personal">Shaxsiy ma’lumotlarni tozalash</button>
+        </section>
+        <form id="practice" method="post" autocomplete="off">
         <fieldset class="score-fields">
           <legend>Ko‘nikmalar <span class="optional-label">0–75 ball</span></legend>
           <div class="field-grid">
@@ -190,14 +234,15 @@
         <button class="primary" id="free" type="submit">Ballni bepul hisoblash</button>
         <div class="order">
           <b>NAMUNA / RASMIY HUJJAT EMAS</b>
-          <p>QR havolasi orqali faqat ballar va mashq sanasi ko‘rinadi.</p>
+          <p>QR havolasida faqat ballar va mashq sanasi ko‘rinadi. Ball yoki mashq sanasi o‘zgarsa, yangi buyurtma kerak.</p>
           <button id="calculate" class="secondary" type="button">
             PDF namuna olish <span id="calculate-price" class="price-pill"></span>
           </button>
           <a id="fund" hidden href="#topup">Balans yetarli emas. Hisobni to‘ldirish →</a>
         </div>
         <button id="add-balance" class="secondary spaced-button" type="button" hidden>Hisobni to‘ldirish</button>
-      </form>
+        </form>
+      </div>
 
       <section id="results" class="results glass" aria-labelledby="results-title">
         <div class="results-summary">
@@ -214,6 +259,7 @@
         <div id="preview-placeholder" class="preview-placeholder" aria-hidden="true">
           <img class="paper-placeholder" src="/clay/empty.webp" alt="" width="130" height="130" loading="lazy">
         </div>
+        <button type="button" id="edit-personal" class="secondary" hidden>Shaxsiy ma’lumotlarni bepul tahrirlash</button>
         <div id="result-actions" class="result-actions" hidden>
           <button id="download" class="download" type="button"><img class="gem" width="32" height="32" alt="" src="/clay/pdf.webp" loading="lazy">
             <span>PDF yuklab olish <small id="download-kind">QR kodli namuna</small></span><span class="download-arrow"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#download"></use></svg></span>
@@ -221,7 +267,7 @@
           <button id="download-image" class="download" type="button"><img class="gem" width="32" height="32" alt="" src="/crystal/photo.png" loading="lazy">
             <span>Rasm yuklab olish <small>PNG</small></span><span class="download-arrow"><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#download"></use></svg></span>
           </button>
-          <a id="pdf-link" class="pdf-link" target="_blank" rel="noopener" hidden><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#scan-line"></use></svg> QR havolasini ochish</a>
+          <a id="pdf-link" class="pdf-link" target="_blank" rel="noopener" hidden><svg aria-hidden="true" focusable="false"><use href="/icons/ui.svg#scan-line"></use></svg> Ismsiz QR nusxasini ochish</a>
         </div>
         <button id="preview-open" class="preview-open" type="button" aria-label="Namunani kattalashtirish" aria-haspopup="dialog" hidden>
           <img id="certificate-preview" alt="Natija namunasi" width="923" height="1305">

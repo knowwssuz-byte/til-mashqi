@@ -1,3 +1,4 @@
+import { configure, examDate, valid, attachCopy, forgetCopy, erase } from './personal.js?v=1';
 import { checkout, sessionEnded, syncAccount, updateBalance } from './account.js?v=study2';
 import { levelFor, requestId, responseError } from './account-client.js?v=live7';
 
@@ -25,6 +26,7 @@ let documentUrls;
 let lastOrder;
 
 function resetDocument() {
+  forgetCopy();
   if (activeRequest) activeRequest.abort();
   activeRequest = undefined;
   if (previewDialog.open) previewDialog.close();
@@ -62,6 +64,7 @@ function selectExam() {
   if (isIelts !== undefined) drafts[Number(isIelts)] = skills.map(key => form.elements[key].value);
   if (next === isIelts) return;
   isIelts = next;
+  configure(next);
   resetDocument();
   person.hidden = summary.hidden = validity.hidden = skillSummary.hidden = true;
   statusText.textContent = 'To‘rtta ko‘nikma ballarini kiriting.';
@@ -154,7 +157,7 @@ form.addEventListener('submit', event => {
   announce(document.getElementById('live-score'));
 });
 calculate.addEventListener('click', async event => {
-  if (!form.reportValidity()) return;
+  if (!valid() || !form.reportValidity()) return;
   event.preventDefault();
   const pricing = checkout(isIelts ? 'ielts' : 'cefr');
   if (activeRequest) return;
@@ -167,7 +170,7 @@ calculate.addEventListener('click', async event => {
   const payload = {
     scores: skills.map(key=>form.elements[key].valueAsNumber),
     exam: isIelts ? 'ielts' : 'cefr',
-    issued: new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tashkent'}).format(new Date())
+    issued: examDate()
   };
   const cost = document.getElementById('calculate-price').textContent;
   if (!confirm('NAMUNA / RASMIY HUJJAT EMAS. ' + (pricing.expectedPrice ? 'Balansingizdan ' + cost + ' yechiladi.' : 'Bepul.') + ' PDF olishni tasdiqlaysizmi?')) return;
@@ -206,8 +209,23 @@ calculate.addEventListener('click', async event => {
     if (activeRequest !== request) return;
     const balance = response.headers.get('X-Freeget-Balance');
     if (balance !== null) updateBalance(Number(balance));
+    // The server can fall back to a PDF-only response. Reuse the paid order
+    // for the PNG endpoint, which refuses to create or charge a new order.
+    if (!files.preview) {
+      try {
+        const picture = await fetch('/api/practice', {
+          method:'POST', body:requestBody, signal:request.signal,
+          headers:{'Content-Type':'application/json', Accept:'image/png', 'X-Freeget-Request':'1'}
+        });
+        if (picture.ok && picture.headers.get('Content-Type')?.startsWith('image/png')) {
+          files.preview = await picture.blob();
+        }
+      } catch { /* Retain the anonymous PDF even if its raster preview fails. */ }
+      if (activeRequest !== request) return;
+    }
     showDocument(files, response.headers.get('X-Practice-Url'), requestBody);
-    statusText.textContent = files.preview ? 'Ko‘rinish tayyor.' : 'PDF tayyor. Ko‘rinishni havola orqali oching.';
+    if (files.preview) attachCopy(documentUrls);
+    else statusText.textContent = 'Faqat ismsiz PDF tayyor. Shaxsiy ko‘rinish ochilmadi.';
   } catch (error) {
     if (activeRequest === request) {
       if (error.status === 401) return sessionEnded();
@@ -248,6 +266,7 @@ download.addEventListener('click', () => {
 
 downloadImage.addEventListener('click', async () => {
   const report = documentUrls;
+  const originalPreview = report?.preview;
   if (!report) return;
   const filename = isIelts ? 'IELTS-NAMUNA.png' : 'CEFR-namuna.png';
   try {
@@ -265,7 +284,7 @@ downloadImage.addEventListener('click', async () => {
       if (!response.ok) throw await responseError(response);
       const image = await response.blob();
       if (image.type !== 'image/png') throw new Error('Rasm fayli ochilmadi.');
-      if (documentUrls !== report) return;
+      if (documentUrls !== report || originalPreview !== report.preview) return;
       report.image = URL.createObjectURL(image);
     }
     saveDownload(report.image, filename);
@@ -304,6 +323,7 @@ window.addEventListener('freeget:session-ended', () => {
   if (dialog.open) dialog.close();
   resetDocument();
   form.reset();
+  erase();
   drafts[0] = drafts[1] = [];
   person.textContent = '';
   statusText.textContent = '';
